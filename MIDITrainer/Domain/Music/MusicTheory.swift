@@ -84,6 +84,17 @@ enum ScaleDegree: Int, CaseIterable, Hashable, Codable {
     case vi = 6
     case vii = 7
     case viii = 8  // Octave above root
+
+    /// Moves this degree by `steps` within the 7-tone diatonic scale (i...vii),
+    /// carrying into adjacent octaves at the boundaries. Returns nil for the
+    /// octave degree (viii), which has no place in the 7-tone cycle.
+    func shifted(by steps: Int, octave: Int) -> (degree: ScaleDegree, octave: Int)? {
+        guard self != .viii else { return nil }
+        let absolute = octave * 7 + (rawValue - 1) + steps
+        let index = ((absolute % 7) + 7) % 7
+        guard let degree = ScaleDegree(rawValue: index + 1) else { return nil }
+        return (degree, (absolute - index) / 7)
+    }
 }
 
 struct Scale: Equatable {

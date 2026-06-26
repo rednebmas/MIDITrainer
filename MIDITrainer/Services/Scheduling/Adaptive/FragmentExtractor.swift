@@ -19,28 +19,38 @@ struct ExtractedFragment: Equatable {
 }
 
 /// Turns a failed melody into drillable fragments: for each note missed on
-/// the first guess (index ≥ 1), the transition from the previous note.
-/// Index-0 failures have no incoming interval and yield nothing.
+/// the first guess (index ≥ 1), the transition from the previous note plus two
+/// variations that keep the start note fixed and step the target one scale
+/// degree up and down (in key), so the user hears the interval instead of
+/// memorizing the answer note. Index-0 failures have no incoming interval and
+/// yield nothing; unison transitions and variations are dropped.
 struct FragmentExtractor {
     private let scoringService = ScoringService()
+    private static let targetShifts = [0, 1, -1]
 
     func extract(notes: [UInt8], failedIndices: Set<Int>, scale: Scale) -> [ExtractedFragment] {
-        failedIndices.sorted().compactMap { index in
-            guard index >= 1, index < notes.count else { return nil }
-            return fragment(from: notes[index - 1], to: notes[index], scale: scale)
+        failedIndices.sorted().flatMap { index -> [ExtractedFragment] in
+            guard index >= 1, index < notes.count else { return [] }
+            return fragments(from: notes[index - 1], to: notes[index], scale: scale)
         }
     }
 
-    private func fragment(from: UInt8, to: UInt8, scale: Scale) -> ExtractedFragment? {
-        guard let fromPosition = degreePosition(of: from, in: scale),
-              let toPosition = degreePosition(of: to, in: scale) else { return nil }
-        return ExtractedFragment(
-            fromDegree: fromPosition.degree,
-            fromOctave: fromPosition.octave,
-            toDegree: toPosition.degree,
-            toOctave: toPosition.octave,
-            intervalSemitones: Int(to) - Int(from)
-        )
+    private func fragments(from: UInt8, to: UInt8, scale: Scale) -> [ExtractedFragment] {
+        guard from != to,
+              let start = degreePosition(of: from, in: scale),
+              let target = degreePosition(of: to, in: scale) else { return [] }
+        return Self.targetShifts.compactMap { shift in
+            guard let shifted = target.degree.shifted(by: shift, octave: target.octave),
+                  let toMidi = scale.midiNoteNumber(for: shifted.degree, octave: shifted.octave),
+                  toMidi != from else { return nil }
+            return ExtractedFragment(
+                fromDegree: start.degree,
+                fromOctave: start.octave,
+                toDegree: shifted.degree,
+                toOctave: shifted.octave,
+                intervalSemitones: Int(toMidi) - Int(from)
+            )
+        }
     }
 
     private func degreePosition(of midi: UInt8, in scale: Scale) -> (degree: ScaleDegree, octave: Int)? {
