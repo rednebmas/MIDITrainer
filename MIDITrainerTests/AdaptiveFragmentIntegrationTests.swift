@@ -72,7 +72,7 @@ final class AdaptiveFragmentIntegrationTests: XCTestCase {
         let sequence = try XCTUnwrap(playedSequence)
         XCTAssertEqual(sequence.notes.map(\.midiNoteNumber), [67, 72])
         XCTAssertEqual(sequence.sourceId, "fragment")
-        XCTAssertEqual(sequence.sourceName, "↑P4 drill from Dark Horse")
+        XCTAssertEqual(sequence.sourceName, "Interval drill from Dark Horse")
 
         for note in [UInt8(67), UInt8(72)] {
             midiService.injectNoteEvent(.noteOn(noteNumber: note, velocity: 100))

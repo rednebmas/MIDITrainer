@@ -209,7 +209,7 @@ final class AdaptiveScheduler: QuestionScheduler {
               let to = scale.midiNoteNumber(for: fragment.toDegree, octave: fragment.toOctave + delta) else {
             return nil
         }
-        var label = "\(IntervalName.label(semitones: Int(to) - Int(from))) drill"
+        var label = "Interval drill"
         if let source = fragment.sourceName {
             label += " from \(source)"
         }
@@ -263,7 +263,7 @@ final class AdaptiveScheduler: QuestionScheduler {
         )
         let ids = fragmentQueue.enqueue(extracted, parentMistakeId: parentMistakeId, sourceName: report.sourceName)
         if immediateDrills() {
-            pendingImmediateFragmentIds = ids
+            pendingImmediateFragmentIds = ids.shuffled()
         }
     }
 

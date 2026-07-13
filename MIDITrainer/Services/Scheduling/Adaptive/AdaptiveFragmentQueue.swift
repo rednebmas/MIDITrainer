@@ -21,8 +21,11 @@ final class AdaptiveFragmentQueue {
         fragments = (try? repository.loadAll()) ?? []
     }
 
+    /// A random due fragment rather than the first, so sibling variations
+    /// (original interval, target up, target down) can't be memorized by the
+    /// fixed order in which they're asked.
     var dueFragment: QueuedFragment? {
-        fragments.first { $0.isDue }
+        fragments.filter { $0.isDue }.randomElement()
     }
 
     func fragment(id: Int64) -> QueuedFragment? {

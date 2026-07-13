@@ -92,24 +92,27 @@ final class AdaptiveSchedulerTests: XCTestCase {
 
     // MARK: - Immediate drills toggle
 
-    func testImmediateDrillsServedInExtractionOrderWhenEnabled() {
+    func testImmediateDrillsServeEveryVariationInRandomOrderWhenEnabled() {
         immediateDrills = true
         let scheduler = makeScheduler()
         scheduler.record(report(.fresh, seed: 100, notes: [60, 64, 67, 72], failed: [1, 3]))
 
-        // Each miss expands to original + target-up + target-down, served as a
-        // group in failure order: the C4→E4 miss before the G4→C5 miss.
-        let expected: [[UInt8]] = [
+        // Each miss expands to original + target-up + target-down. Serving
+        // order is shuffled so the variations can't be memorized, so assert the
+        // full set is drilled rather than a fixed sequence.
+        let expected: Set<[UInt8]> = [
             [60, 64], [60, 65], [60, 62],
             [67, 72], [67, 74], [67, 71],
         ]
-        for notes in expected {
+        var served: Set<[UInt8]> = []
+        for _ in expected {
             guard case .fragment(let drill) = scheduler.nextQuestion(currentSettings: settings) else {
-                return XCTFail("Expected immediate drill for \(notes)")
+                return XCTFail("Expected immediate drill")
             }
-            XCTAssertEqual(drill.midiNotes, notes)
+            served.insert(drill.midiNotes)
             scheduler.record(report(.fragment(fragmentId: drill.fragmentId), notes: drill.midiNotes))
         }
+        XCTAssertEqual(served, expected)
     }
 
     func testNoImmediateDrillWhenDisabled() {
@@ -284,10 +287,17 @@ final class AdaptiveSchedulerTests: XCTestCase {
         scheduler.record(report(.fresh, seed: 100, notes: [60, 64], failed: [1]))
 
         let dMajor = PracticeSettingsSnapshot(key: Key(root: .d), melodySourceType: .random)
-        guard case .fragment(let drill) = scheduler.nextQuestion(currentSettings: dMajor) else {
-            return XCTFail("Expected drill")
+        // The C4→E4 miss expands to i→iii, i→iv, i→ii, all rendered in D major
+        // from the fixed start D4. Order is shuffled, so drill all three.
+        var served: Set<[UInt8]> = []
+        for _ in 0..<3 {
+            guard case .fragment(let drill) = scheduler.nextQuestion(currentSettings: dMajor) else {
+                return XCTFail("Expected drill")
+            }
+            served.insert(drill.midiNotes)
+            scheduler.record(report(.fragment(fragmentId: drill.fragmentId), notes: drill.midiNotes))
         }
-        XCTAssertEqual(drill.midiNotes, [62, 66], "i→iii in octave 4 renders as D4→F#4 in D major")
+        XCTAssertEqual(served, [[62, 66], [62, 67], [62, 64]], "i→iii/iv/ii in octave 4 render from D4 in D major")
     }
 
     // MARK: - Clear queue
