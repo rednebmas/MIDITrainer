@@ -121,6 +121,7 @@ final class PracticeModel: ObservableObject {
             spacedMistakeMinPasses: { settingsStore.spacedMistakeMinPasses },
             adaptiveTargetAccuracy: { settingsStore.adaptiveTargetAccuracy },
             adaptiveImmediateDrills: { settingsStore.adaptiveImmediateDrills },
+            adaptiveResetSiblingsOnMiss: { settingsStore.adaptiveResetSiblingsOnMiss },
             octaveMatters: { settingsStore.octaveMatters },
             onModeChange: { newMode in
                 settingsStore.schedulerMode = newMode
@@ -208,6 +209,14 @@ final class PracticeModel: ObservableObject {
 
     private func bindForegroundRefresh() {
         NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                self?.latestFeedback = nil
+                self?.refreshFirstTryAccuracy()
+            }
+            .store(in: &cancellables)
+
+        NotificationCenter.default.publisher(for: .NSCalendarDayChanged)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
                 self?.refreshFirstTryAccuracy()

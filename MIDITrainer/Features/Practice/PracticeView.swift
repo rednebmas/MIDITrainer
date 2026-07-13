@@ -37,6 +37,7 @@ struct PracticeView: View {
 
             StreakMilestoneBannerView(model: model)
             DailyGoalCelebrationView(model: model)
+            KeyChangePromptView()
         }
         .sheet(isPresented: $showingMIDISettings) {
             MIDISettingsSheet(

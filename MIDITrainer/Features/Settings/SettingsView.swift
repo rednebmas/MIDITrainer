@@ -51,6 +51,14 @@ struct SettingsView: View {
                             : "2-note drills surface through spaced rotation within a couple of questions")
                             .font(.caption)
                             .foregroundStyle(.secondary)
+
+                        Toggle("Missed drill resets its variations", isOn: $settingsStore.adaptiveResetSiblingsOnMiss)
+
+                        Text(settingsStore.adaptiveResetSiblingsOnMiss
+                            ? "Failing any variation of a drill (original, up, down) resets progress on all three"
+                            : "Each drill variation keeps its own streak independently")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
                     }
                 }
 

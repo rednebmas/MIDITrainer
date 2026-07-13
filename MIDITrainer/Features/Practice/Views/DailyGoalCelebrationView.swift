@@ -45,6 +45,9 @@ struct DailyGoalCelebrationView: View {
         }
         .allowsHitTesting(false)
         .onChange(of: model.questionsAnsweredToday) { oldValue, newValue in
+            if newValue < oldValue {
+                hasTriggered = false
+            }
             let goal = model.dailyGoal
             guard goal > 0 else { return }
             if !hasTriggered && oldValue < goal && newValue >= goal {

@@ -9,11 +9,17 @@ import Foundation
 final class AdaptiveFragmentQueue {
     private let repository: FragmentQueueRepository
     private let octaveMatters: () -> Bool
+    private let resetSiblingsOnMiss: () -> Bool
     private(set) var fragments: [QueuedFragment] = []
 
-    init(repository: FragmentQueueRepository, octaveMatters: @escaping () -> Bool) {
+    init(
+        repository: FragmentQueueRepository,
+        octaveMatters: @escaping () -> Bool,
+        resetSiblingsOnMiss: @escaping () -> Bool = { false }
+    ) {
         self.repository = repository
         self.octaveMatters = octaveMatters
+        self.resetSiblingsOnMiss = resetSiblingsOnMiss
         reload()
     }
 
@@ -89,7 +95,27 @@ final class AdaptiveFragmentQueue {
         }
 
         fragments = remaining
+        if !passed, resetSiblingsOnMiss() {
+            resetSiblings(of: asked)
+        }
         return clearedParents.filter { fragmentCount(forParent: $0) == 0 }
+    }
+
+    /// A miss on one variation wipes the streaks of the other variations that
+    /// share its anchor note (original interval, target up, target down), so
+    /// the whole group must be re-proven together.
+    private func resetSiblings(of asked: QueuedFragment) {
+        let askedIdentity = asked.identity(octaveMatters: octaveMatters())
+        for index in fragments.indices {
+            let row = fragments[index]
+            guard row.parentMistakeId == asked.parentMistakeId,
+                  row.fromDegree == asked.fromDegree,
+                  row.fromOctave == asked.fromOctave,
+                  row.identity(octaveMatters: octaveMatters()) != askedIdentity,
+                  row.consecutiveCorrect > 0 else { continue }
+            fragments[index].consecutiveCorrect = 0
+            persist(fragments[index])
+        }
     }
 
     func incrementCounters(excluding excludedId: Int64? = nil) {

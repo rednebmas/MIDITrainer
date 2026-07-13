@@ -29,6 +29,7 @@ final class SchedulingCoordinator: ObservableObject {
         spacedMistakeMinPasses: @escaping () -> Int = { 3 },
         adaptiveTargetAccuracy: @escaping () -> Double = { 0.70 },
         adaptiveImmediateDrills: @escaping () -> Bool = { false },
+        adaptiveResetSiblingsOnMiss: @escaping () -> Bool = { false },
         octaveMatters: @escaping () -> Bool = { true },
         onModeChange: @escaping (SchedulerMode) -> Void
     ) {
@@ -47,7 +48,11 @@ final class SchedulingCoordinator: ObservableObject {
         self.randomScheduler = RandomScheduler()
         self.adaptiveScheduler = AdaptiveScheduler(
             mistakeRepository: repository,
-            fragmentQueue: AdaptiveFragmentQueue(repository: fragmentRepository, octaveMatters: octaveMatters),
+            fragmentQueue: AdaptiveFragmentQueue(
+                repository: fragmentRepository,
+                octaveMatters: octaveMatters,
+                resetSiblingsOnMiss: adaptiveResetSiblingsOnMiss
+            ),
             statsRepository: statsRepository,
             seedPicker: DifficultyTargetedSeedPicker(generator: sequenceGenerator),
             targetAccuracy: adaptiveTargetAccuracy,

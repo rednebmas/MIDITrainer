@@ -119,8 +119,16 @@ final class SettingsStore: ObservableObject {
     @Published var adaptiveImmediateDrills: Bool {
         didSet { defaults.set(adaptiveImmediateDrills, forKey: adaptiveImmediateDrillsKey) }
     }
+    /// Whether missing one drill variation resets the streaks of its sibling variations
+    @Published var adaptiveResetSiblingsOnMiss: Bool {
+        didSet { defaults.set(adaptiveResetSiblingsOnMiss, forKey: adaptiveResetSiblingsOnMissKey) }
+    }
+    /// True when the app is opened after a multi-day break, suggesting a key change
+    /// before the session starts (mid-session key changes tank the score).
+    @Published var shouldPromptKeyChange: Bool = false
 
     private var deviceSettingsCache: [String: DeviceSettings] = [:]
+    private var cancellables: Set<AnyCancellable> = []
 
     private let defaults: UserDefaults
     private let key = "com.sambender.miditrainer.settings"
@@ -149,12 +157,19 @@ final class SettingsStore: ObservableObject {
     private let spacedMistakeMinPassesKey = "com.sambender.miditrainer.spacedMistakeMinPasses"
     private let adaptiveTargetAccuracyKey = "com.sambender.miditrainer.adaptiveTargetAccuracy"
     private let adaptiveImmediateDrillsKey = "com.sambender.miditrainer.adaptiveImmediateDrills"
+    private let adaptiveResetSiblingsOnMissKey = "com.sambender.miditrainer.adaptiveResetSiblingsOnMiss"
     private let deviceSettingsKey = "com.sambender.miditrainer.deviceSettings"
 
-    private var todayDateString: String {
+    private static let keyChangePromptGapDays = 2
+
+    private static let dayFormatter: DateFormatter = {
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyy-MM-dd"
-        return formatter.string(from: Date())
+        return formatter
+    }()
+
+    private var todayDateString: String {
+        Self.dayFormatter.string(from: Date())
     }
 
     init(defaults: UserDefaults = .standard) {
@@ -201,6 +216,7 @@ final class SettingsStore: ObservableObject {
         self.spacedMistakeMinPasses = defaults.object(forKey: spacedMistakeMinPassesKey) as? Int ?? 3
         self.adaptiveTargetAccuracy = defaults.object(forKey: adaptiveTargetAccuracyKey) as? Double ?? 0.70
         self.adaptiveImmediateDrills = defaults.object(forKey: adaptiveImmediateDrillsKey) as? Bool ?? false
+        self.adaptiveResetSiblingsOnMiss = defaults.object(forKey: adaptiveResetSiblingsOnMissKey) as? Bool ?? false
 
         if let data = defaults.data(forKey: deviceSettingsKey),
            let decoded = try? JSONDecoder().decode([String: DeviceSettings].self, from: data) {
@@ -208,16 +224,17 @@ final class SettingsStore: ObservableObject {
         }
 
         // Check if it's a new day and reset daily count if needed
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd"
-        let today = formatter.string(from: Date())
-        let lastDate = defaults.string(forKey: lastPracticeDateKey)
-
-        if lastDate == today {
+        if defaults.string(forKey: lastPracticeDateKey) == Self.dayFormatter.string(from: Date()) {
             self.questionsAnsweredToday = defaults.object(forKey: questionsAnsweredTodayKey) as? Int ?? 0
         } else {
             self.questionsAnsweredToday = 0
         }
+        self.shouldPromptKeyChange = (daysSinceLastUse() ?? 0) >= Self.keyChangePromptGapDays
+
+        NotificationCenter.default.publisher(for: .NSCalendarDayChanged)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.checkForDayRollover() }
+            .store(in: &cancellables)
     }
 
     func incrementQuestionsAnswered() {
@@ -225,13 +242,36 @@ final class SettingsStore: ObservableObject {
         questionsAnsweredToday += 1
     }
 
-    /// Checks if the day has changed since last practice and resets daily stats if so.
-    /// Call this when the app returns to foreground.
+    /// Whole days since the app was last used (nil before the first practice).
+    private func daysSinceLastUse() -> Int? {
+        guard let stored = defaults.string(forKey: lastPracticeDateKey),
+              let lastDate = Self.dayFormatter.date(from: stored) else { return nil }
+        let today = Calendar.current.startOfDay(for: Date())
+        return Calendar.current.dateComponents([.day], from: lastDate, to: today).day
+    }
+
+    /// Resets daily stats when the day has changed since last practice, and
+    /// raises the key-change prompt after a multi-day break. Runs on foreground
+    /// and at midnight via NSCalendarDayChanged.
     func checkForDayRollover() {
-        let lastDate = defaults.string(forKey: lastPracticeDateKey)
-        if lastDate != todayDateString {
-            questionsAnsweredToday = 0
+        guard let days = daysSinceLastUse(), days > 0 else { return }
+        if days >= Self.keyChangePromptGapDays {
+            shouldPromptKeyChange = true
         }
+        questionsAnsweredToday = 0
+    }
+
+    /// Switches practice to a random key different from the current one.
+    @discardableResult
+    func shuffleKey() -> Key {
+        if let root = NoteName.allCases.filter({ $0 != settings.key.root }).randomElement() {
+            settings.key = Key(root: root)
+        }
+        return settings.key
+    }
+
+    func dismissKeyChangePrompt() {
+        shouldPromptKeyChange = false
     }
 
     func incrementStreak() {

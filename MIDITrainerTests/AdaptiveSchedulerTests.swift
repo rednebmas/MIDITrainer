@@ -6,6 +6,7 @@ final class AdaptiveSchedulerTests: XCTestCase {
     private var mistakeRepo: MistakeQueueRepository!
     private var fragmentRepo: FragmentQueueRepository!
     private var immediateDrills = false
+    private var resetSiblingsOnMiss = false
     private var settings = PracticeSettingsSnapshot(melodySourceType: .random)
 
     override func setUp() {
@@ -15,12 +16,17 @@ final class AdaptiveSchedulerTests: XCTestCase {
         mistakeRepo = MistakeQueueRepository(db: db)
         fragmentRepo = FragmentQueueRepository(db: db)
         immediateDrills = false
+        resetSiblingsOnMiss = false
     }
 
     private func makeScheduler(minPasses: Int = 1) -> AdaptiveScheduler {
         AdaptiveScheduler(
             mistakeRepository: mistakeRepo,
-            fragmentQueue: AdaptiveFragmentQueue(repository: fragmentRepo, octaveMatters: { true }),
+            fragmentQueue: AdaptiveFragmentQueue(
+                repository: fragmentRepo,
+                octaveMatters: { true },
+                resetSiblingsOnMiss: { [unowned self] in self.resetSiblingsOnMiss }
+            ),
             statsRepository: StatsRepository(db: db),
             targetAccuracy: { 0.70 },
             clearance: { 3 },
@@ -170,6 +176,53 @@ final class AdaptiveSchedulerTests: XCTestCase {
         scheduler.record(report(.fragment(fragmentId: fragmentId), notes: [60, 64], failed: [1]))
         XCTAssertEqual(scheduler.debugSnapshot.fragments[0].consecutiveCorrect, 0)
         XCTAssertEqual(scheduler.debugSnapshot.fragments[0].totalFailures, 2)
+    }
+
+    // MARK: - Sibling reset on miss
+
+    func testMissedVariationResetsSiblingStreaksWhenEnabled() {
+        resetSiblingsOnMiss = true
+        let scheduler = makeScheduler()
+        scheduler.record(report(.fresh, seed: 100, notes: [60, 64], failed: [1]))
+        let group = scheduler.debugSnapshot.fragments
+        XCTAssertEqual(group.count, 3)
+
+        scheduler.record(report(.fragment(fragmentId: group[0].id), notes: [60, 64]))
+        scheduler.record(report(.fragment(fragmentId: group[1].id), notes: [60, 65]))
+        scheduler.record(report(.fragment(fragmentId: group[2].id), notes: [60, 62], failed: [1]))
+
+        for fragment in scheduler.debugSnapshot.fragments {
+            XCTAssertEqual(fragment.consecutiveCorrect, 0, "a miss on any variation resets the whole group")
+        }
+    }
+
+    func testMissedVariationLeavesSiblingStreaksWhenDisabled() {
+        let scheduler = makeScheduler()
+        scheduler.record(report(.fresh, seed: 100, notes: [60, 64], failed: [1]))
+        let group = scheduler.debugSnapshot.fragments
+
+        scheduler.record(report(.fragment(fragmentId: group[0].id), notes: [60, 64]))
+        scheduler.record(report(.fragment(fragmentId: group[2].id), notes: [60, 62], failed: [1]))
+
+        let survivor = scheduler.debugSnapshot.fragments.first { $0.id == group[0].id }
+        XCTAssertEqual(survivor?.consecutiveCorrect, 1, "siblings keep their streaks when the setting is off")
+    }
+
+    func testMissedVariationLeavesOtherGroupsUntouched() {
+        resetSiblingsOnMiss = true
+        let scheduler = makeScheduler()
+        scheduler.record(report(.fresh, seed: 100, notes: [60, 64, 67, 72], failed: [1, 3]))
+        let fragments = scheduler.debugSnapshot.fragments
+        let firstGroup = fragments.filter { $0.fromDegree == .i }
+        let secondGroup = fragments.filter { $0.fromDegree != .i }
+        XCTAssertEqual(firstGroup.count, 3)
+        XCTAssertEqual(secondGroup.count, 3)
+
+        scheduler.record(report(.fragment(fragmentId: firstGroup[0].id), notes: [60, 64]))
+        scheduler.record(report(.fragment(fragmentId: secondGroup[0].id), notes: [67, 72], failed: [1]))
+
+        let survivor = scheduler.debugSnapshot.fragments.first { $0.id == firstGroup[0].id }
+        XCTAssertEqual(survivor?.consecutiveCorrect, 1, "a miss only resets variations sharing its anchor note")
     }
 
     // MARK: - Spaced-success ladder
