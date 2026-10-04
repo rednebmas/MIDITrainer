@@ -15,20 +15,17 @@ platform :ios do
   lane :build do
     increment_build_number_if_needed
 
-    # Automatically fetch/create App Store distribution certificate
-    get_certificates(
-      platform: "ios"
-    )
-
-    # Automatically fetch/create App Store provisioning profile
-    get_provisioning_profile(
-      app_identifier: "com.sambender.TheMIDITrainer",
-      readonly: false
-    )
-
     build_app(
       scheme: "MIDITrainer",
       export_method: "app-store",
+      export_options: {
+        signingStyle: "automatic",
+        teamID: "2VJY2AJVXJ"
+      },
+      xcargs: "-allowProvisioningUpdates " \
+        "-authenticationKeyPath #{ENV['APP_STORE_CONNECT_API_KEY_KEY_FILEPATH']} " \
+        "-authenticationKeyID #{ENV['APP_STORE_CONNECT_API_KEY_KEY_ID']} " \
+        "-authenticationKeyIssuerID #{ENV['APP_STORE_CONNECT_API_KEY_ISSUER_ID']}",
       output_directory: "./build",
       output_name: "MIDITrainer.ipa"
     )

@@ -1,5 +1,10 @@
-Initial release featuring:
-- Real melody phrases from jazz and pop music
-- MIDI keyboard integration
-- Adaptive practice focusing on weak intervals
-- Detailed progress tracking
+MIDI Trainer 2.0 is a big update focused on helping you actually fix the mistakes you make.
+
+- New Adaptive practice mode: holds you near a target accuracy and drills the exact intervals you miss with short two-note fragments
+- Spaced repetition for missed melodies: melodies you miss come back on a schedule until you've cleared them for good
+- Study mode and configurable clearance settings
+- New Progress stats: practice streaks, queue strength, and melodies cleared over time
+- Prompt to change key after a break
+- Gameplay animations and a cleaner results flow
+- Bluetooth MIDI picker closes automatically once your keyboard connects
+- Many scheduling and stability fixes
