@@ -1,7 +1,7 @@
 import Foundation
 import SQLite3
 
-final class SessionRepository {
+nonisolated final class SessionRepository {
     private let db: Database
 
     init(db: Database) {

@@ -7,7 +7,7 @@ import Foundation
 /// - If no immediate re-ask, selects from historical weaknesses using weighted random selection
 /// - Weight is based on first-attempt failure count (more failures = higher weight)
 /// - Falls back to fresh questions if no weaknesses exist
-final class WeaknessFocusedScheduler: QuestionScheduler {
+nonisolated final class WeaknessFocusedScheduler: QuestionScheduler {
     private let spacedScheduler: SpacedMistakeScheduler
     private let statsRepository: StatsRepository
     private let matchExactSettings: () -> Bool

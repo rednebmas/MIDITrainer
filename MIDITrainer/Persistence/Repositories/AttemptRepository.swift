@@ -1,7 +1,7 @@
 import Foundation
 import SQLite3
 
-final class AttemptRepository {
+nonisolated final class AttemptRepository {
     private let db: Database
 
     init(db: Database) {

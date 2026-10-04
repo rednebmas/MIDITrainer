@@ -2,11 +2,10 @@ import Foundation
 import SQLite3
 
 /// Snapshot of the melody queue's strength: how well the queued melodies are
-/// known (average clearance gap) and how many have been mastered out.
+/// known (average clearance gap).
 struct QueueStrength: Equatable {
     let activeCount: Int
     let averageClearance: Double?
-    let clearedCount: Int
 }
 
 extension StatsRepository {
@@ -14,8 +13,7 @@ extension StatsRepository {
         try db.readWrite { handle in
             let sql = """
             SELECT SUM(CASE WHEN clearedAt IS NULL THEN 1 ELSE 0 END),
-                   AVG(CASE WHEN clearedAt IS NULL THEN currentClearance END),
-                   SUM(CASE WHEN clearedAt IS NOT NULL THEN 1 ELSE 0 END)
+                   AVG(CASE WHEN clearedAt IS NULL THEN currentClearance END)
             FROM mistake_queue;
             """
             var statement: OpaquePointer?
@@ -33,8 +31,7 @@ extension StatsRepository {
                 : sqlite3_column_double(statement, 1)
             return QueueStrength(
                 activeCount: Int(sqlite3_column_int(statement, 0)),
-                averageClearance: averageClearance,
-                clearedCount: Int(sqlite3_column_int(statement, 2))
+                averageClearance: averageClearance
             )
         }
     }

@@ -8,7 +8,7 @@ struct Migration {
     let statements: [String]
 }
 
-final class Database {
+nonisolated final class Database {
     private let db: OpaquePointer?
     private let queue = DispatchQueue(label: "com.sambender.miditrainer.sqlite")
     private let migrations: [Migration]
@@ -186,6 +186,32 @@ extension Database {
                 "ALTER TABLE mistake_queue DROP COLUMN clearanceDistance;",
                 "ALTER TABLE mistake_queue RENAME COLUMN currentClearanceDistance TO currentClearance;",
                 "ALTER TABLE mistake_queue RENAME COLUMN questionsSinceQueued TO questionsWaited;"
+            ]),
+            Migration(version: 11, statements: [
+                // Fragments are always due until cleared; the spacing counter is gone.
+                "ALTER TABLE fragment_queue DROP COLUMN questionsSinceAsked;"
+            ]),
+            Migration(version: 12, statements: [
+                // The clearance setting lived only in UserDefaults, so a stored rung
+                // could not be interpreted after the setting changed. Left NULL for
+                // existing rows: their unit is genuinely unknown, not the default.
+                "ALTER TABLE mistake_queue ADD COLUMN clearanceUnit INTEGER;"
+            ]),
+            Migration(version: 13, statements: [
+                """
+                CREATE TABLE IF NOT EXISTS mistake_clearance_event (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    mistakeId INTEGER,
+                    seed INTEGER NOT NULL,
+                    at REAL NOT NULL,
+                    kind TEXT NOT NULL,
+                    clearanceAfter INTEGER,
+                    clearanceUnit INTEGER,
+                    backfilled INTEGER NOT NULL DEFAULT 0
+                );
+                """,
+                "CREATE INDEX IF NOT EXISTS idx_mistake_clearance_event_seed ON mistake_clearance_event(seed);",
+                "CREATE INDEX IF NOT EXISTS idx_mistake_clearance_event_at ON mistake_clearance_event(at);"
             ])
         ]
     }()

@@ -54,8 +54,7 @@ struct AdaptiveDebugSection: View {
                 AdaptiveMelodyRow(
                     entry: entry,
                     openDrills: snapshot.fragments.lazy.filter { $0.parentMistakeId == entry.id }.count,
-                    clearance: model.spacedMistakeClearance,
-                    minPasses: model.spacedMistakeMinPasses
+                    clearance: model.spacedMistakeClearance
                 )
             }
         }
@@ -70,16 +69,13 @@ private struct AdaptiveMelodyRow: View {
     let entry: SchedulerDebugEntry
     let openDrills: Int
     let clearance: Int
-    let minPasses: Int
 
     private var displayName: String {
         entry.mistake.sourceName ?? String(format: "#%04d", entry.mistake.seed % 10000)
     }
 
     private var ladderProgress: String {
-        let rung = max(1, entry.mistake.currentClearance / max(1, clearance))
-        let required = max(minPasses, entry.mistake.totalFailures ?? 1)
-        return "pass \(rung)/\(required)"
+        "rung \(max(1, entry.mistake.currentClearance / max(1, clearance)))"
     }
 
     private var status: (text: String, color: Color) {
@@ -121,16 +117,11 @@ private struct FragmentDebugRow: View {
 
     private var status: String {
         if isActive { return "drilling now" }
-        let streak = "streak \(fragment.consecutiveCorrect)/\(AdaptiveTuning.clearStreak)"
-        let due = fragment.isDue
-            ? "ready"
-            : "due in \(AdaptiveTuning.fragmentSpacing - fragment.questionsSinceAsked)"
-        return "\(streak) • \(due) • failed \(fragment.totalFailures)x"
+        return "streak \(fragment.consecutiveCorrect)/\(AdaptiveTuning.clearStreak) • failed \(fragment.totalFailures)x"
     }
 
     private var chipColor: Color {
-        if isActive { return .green }
-        return fragment.isDue ? .orange : .purple
+        isActive ? .green : .orange
     }
 
     var body: some View {

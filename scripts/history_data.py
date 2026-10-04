@@ -20,7 +20,8 @@ ATTEMPT_SQL = """
 SELECT a.sequenceId, a.noteIndexInMelody AS noteIndex,
        a.expectedInterval, a.expectedScaleDegree,
        a.isCorrect, a.timestamp,
-       s.seed, s.sourceName, s.sessionId
+       s.seed, s.sourceName, s.sessionId,
+       (SELECT COUNT(*) FROM melody_note mn WHERE mn.sequenceId = s.id) AS seqNotes
 FROM note_attempt a
 JOIN melody_sequence s ON s.id = a.sequenceId
 WHERE a.melodyNoteId IS NOT NULL
@@ -33,12 +34,19 @@ def load_attempts(db_path: str) -> pd.DataFrame:
         df = pd.read_sql_query(ATTEMPT_SQL, conn)
     when = pd.to_datetime(df["timestamp"], unit="s", utc=True)
     df["when"] = when.dt.tz_convert(PACIFIC).dt.tz_localize(None)
+    df["kind"] = df["seed"].isna().map({True: "interval drill", False: "melody"})
     df["source"] = df["sourceName"].isna().map(
         {True: "random melodies", False: "real songs"}
     )
+    df.loc[df["kind"] == "interval drill", "source"] = "interval drill"
     mark_playthroughs(df)
     mark_ask_number(df)
     return df
+
+
+def melodies_only(df: pd.DataFrame) -> pd.DataFrame:
+    """Drop 2-note fragment drills, which have no generation seed."""
+    return df[df["kind"] == "melody"]
 
 
 def mark_playthroughs(df: pd.DataFrame) -> None:

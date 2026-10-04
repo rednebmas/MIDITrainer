@@ -37,21 +37,10 @@ final class FragmentQueueRepositoryTests: XCTestCase {
 
     func testUpdatePersistsCounters() throws {
         let inserted = try repo.insert(fragment, parentMistakeId: nil, sourceName: nil)
-        try repo.update(id: inserted.id, consecutiveCorrect: 2, questionsSinceAsked: 1, totalFailures: 3)
+        try repo.update(id: inserted.id, consecutiveCorrect: 2, totalFailures: 3)
         let loaded = try repo.loadAll()[0]
         XCTAssertEqual(loaded.consecutiveCorrect, 2)
-        XCTAssertEqual(loaded.questionsSinceAsked, 1)
         XCTAssertEqual(loaded.totalFailures, 3)
-    }
-
-    func testIncrementAllCountersWithExclusion() throws {
-        let first = try repo.insert(fragment, parentMistakeId: nil, sourceName: nil)
-        let second = try repo.insert(fragment, parentMistakeId: nil, sourceName: nil)
-        try repo.incrementAllCounters(excluding: first.id)
-        try repo.incrementAllCounters()
-        let byId = Dictionary(uniqueKeysWithValues: try repo.loadAll().map { ($0.id, $0) })
-        XCTAssertEqual(byId[first.id]?.questionsSinceAsked, 1)
-        XCTAssertEqual(byId[second.id]?.questionsSinceAsked, 2)
     }
 
     func testDelete() throws {

@@ -8,7 +8,7 @@ struct DebugAttempt: Equatable {
     let timestamp: Date
 }
 
-final class PracticeEngine: ObservableObject {
+nonisolated final class PracticeEngine: ObservableObject {
     enum State: Equatable {
         case idle
         case active(sequence: MelodySequence, isPlayingBack: Bool)
@@ -27,7 +27,7 @@ final class PracticeEngine: ObservableObject {
     private let sequenceRepository: SequenceRepository
     private let attemptRepository: AttemptRepository
     private let statsRepository: StatsRepository?
-    private let replayHotkeyNote: () -> UInt8?
+    private let replayHotkeyNotes: () -> Set<UInt8>
     private let chordAccompanimentEnabled: () -> Bool
     private let chordLoopDuringInput: () -> Bool
     private let chordVoicingStyle: () -> ChordVoicingStyle
@@ -94,7 +94,7 @@ final class PracticeEngine: ObservableObject {
         sequenceRepository: SequenceRepository,
         attemptRepository: AttemptRepository,
         statsRepository: StatsRepository? = nil,
-        replayHotkeyNote: @escaping () -> UInt8?,
+        replayHotkeyNotes: @escaping () -> Set<UInt8>,
         chordAccompanimentEnabled: @escaping () -> Bool = { true },
         chordLoopDuringInput: @escaping () -> Bool = { false },
         chordVoicingStyle: @escaping () -> ChordVoicingStyle = { .shell },
@@ -116,7 +116,7 @@ final class PracticeEngine: ObservableObject {
         self.sequenceRepository = sequenceRepository
         self.attemptRepository = attemptRepository
         self.statsRepository = statsRepository
-        self.replayHotkeyNote = replayHotkeyNote
+        self.replayHotkeyNotes = replayHotkeyNotes
         self.chordAccompanimentEnabled = chordAccompanimentEnabled
         self.chordLoopDuringInput = chordLoopDuringInput
         self.chordVoicingStyle = chordVoicingStyle
@@ -248,7 +248,7 @@ final class PracticeEngine: ObservableObject {
     }
 
     private func handleReplayHotkey(noteNumber: UInt8) -> Bool {
-        guard let hotkeyNote = replayHotkeyNote(), noteNumber == hotkeyNote else { return false }
+        guard replayHotkeyNotes().contains(noteNumber) else { return false }
         if studyMode {
             playQuestion(settings: currentSettingsProvider())
         } else if case .idle = state {

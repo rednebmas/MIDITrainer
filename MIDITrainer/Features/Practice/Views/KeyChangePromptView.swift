@@ -20,6 +20,9 @@ struct KeyChangePromptView: View {
         }
         .animation(.spring(response: 0.4, dampingFraction: 0.8), value: settingsStore.shouldPromptKeyChange)
         .animation(.spring(response: 0.35, dampingFraction: 0.8), value: shuffledKey?.root)
+        .onChange(of: settingsStore.shouldPromptKeyChange) { _, isShowing in
+            if isShowing { shuffledKey = nil }
+        }
     }
 
     private var card: some View {

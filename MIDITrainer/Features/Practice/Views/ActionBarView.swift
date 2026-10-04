@@ -4,6 +4,7 @@ struct ActionBarView: View {
     @ObservedObject var model: PracticeModel
     let onAction: () -> Void
     let onMidiSettingsTap: () -> Void
+    let onHistoryTap: () -> Void
 
     private var hasSequence: Bool { model.currentSequence != nil }
     private var isPlaying: Bool { model.isPlaying }
@@ -18,6 +19,8 @@ struct ActionBarView: View {
 
             HStack(spacing: 12) {
                 SkipButton(disabled: secondaryButtonsDisabled) { model.skip() }
+
+                CardHistoryButton(disabled: model.currentCardSeed == nil, onTap: onHistoryTap)
 
                 if isShowingAnswer {
                     NextButton(disabled: isPlaying) { model.playQuestion() }
@@ -138,6 +141,27 @@ private struct SkipButton: View {
     var body: some View {
         Button(action: onSkip) {
             Image(systemName: "forward.fill")
+                .font(.headline)
+                .frame(width: 54, height: 54)
+                .background(
+                    RoundedRectangle(cornerRadius: 16)
+                        .fill(Color.secondary.opacity(0.3))
+                )
+                .foregroundStyle(.secondary)
+        }
+        .buttonStyle(.plain)
+        .disabled(disabled)
+        .opacity(disabled ? 0.4 : 1)
+    }
+}
+
+private struct CardHistoryButton: View {
+    let disabled: Bool
+    let onTap: () -> Void
+
+    var body: some View {
+        Button(action: onTap) {
+            Image(systemName: "chart.bar.xaxis")
                 .font(.headline)
                 .frame(width: 54, height: 54)
                 .background(

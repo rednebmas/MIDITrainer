@@ -6,7 +6,7 @@ import Foundation
 /// skill): re-extracting an existing identity for the same parent resets its
 /// streak instead of inserting, and ask results apply to every row sharing
 /// the asked fragment's identity so the user never grinds one interval twice.
-final class AdaptiveFragmentQueue {
+nonisolated final class AdaptiveFragmentQueue {
     private let repository: FragmentQueueRepository
     private let octaveMatters: () -> Bool
     private let resetSiblingsOnMiss: () -> Bool
@@ -27,11 +27,16 @@ final class AdaptiveFragmentQueue {
         fragments = (try? repository.loadAll()) ?? []
     }
 
-    /// A random due fragment rather than the first, so sibling variations
-    /// (original interval, target up, target down) can't be memorized by the
-    /// fixed order in which they're asked.
-    var dueFragment: QueuedFragment? {
-        fragments.filter { $0.isDue }.randomElement()
+    /// One row per unique identity. Ask results apply to every row sharing an
+    /// identity, so each identity is a single due card — pooling raw rows
+    /// would bias selection toward duplicated identities.
+    var identityRepresentatives: [QueuedFragment] {
+        var seen: Set<FragmentIdentity> = []
+        return fragments.filter { seen.insert($0.identity(octaveMatters: octaveMatters())).inserted }
+    }
+
+    func identity(of fragment: QueuedFragment) -> FragmentIdentity {
+        fragment.identity(octaveMatters: octaveMatters())
     }
 
     func fragment(id: Int64) -> QueuedFragment? {
@@ -43,9 +48,8 @@ final class AdaptiveFragmentQueue {
     }
 
     /// Queues extracted fragments, deduplicating against existing rows for the
-    /// same parent. Returns the ids backing each extracted fragment.
-    func enqueue(_ extracted: [ExtractedFragment], parentMistakeId: Int64?, sourceName: String?) -> [Int64] {
-        var ids: [Int64] = []
+    /// same parent.
+    func enqueue(_ extracted: [ExtractedFragment], parentMistakeId: Int64?, sourceName: String?) {
         for fragment in extracted {
             let identity = fragment.identity(octaveMatters: octaveMatters())
             if let index = fragments.firstIndex(where: {
@@ -54,13 +58,10 @@ final class AdaptiveFragmentQueue {
                 fragments[index].consecutiveCorrect = 0
                 fragments[index].totalFailures += 1
                 persist(fragments[index])
-                ids.append(fragments[index].id)
             } else if let row = try? repository.insert(fragment, parentMistakeId: parentMistakeId, sourceName: sourceName) {
                 fragments.append(row)
-                ids.append(row.id)
             }
         }
-        return ids
     }
 
     /// Applies a drill result to all rows sharing the asked fragment's
@@ -76,7 +77,6 @@ final class AdaptiveFragmentQueue {
                 remaining.append(row)
                 continue
             }
-            row.questionsSinceAsked = 0
             if passed {
                 row.consecutiveCorrect += 1
                 if row.consecutiveCorrect >= AdaptiveTuning.clearStreak {
@@ -118,13 +118,6 @@ final class AdaptiveFragmentQueue {
         }
     }
 
-    func incrementCounters(excluding excludedId: Int64? = nil) {
-        try? repository.incrementAllCounters(excluding: excludedId)
-        for index in fragments.indices where fragments[index].id != excludedId {
-            fragments[index].questionsSinceAsked += 1
-        }
-    }
-
     /// Removes a fragment that can no longer be rendered (e.g. out of MIDI range).
     func remove(id: Int64) {
         try? repository.delete(id: id)
@@ -140,7 +133,6 @@ final class AdaptiveFragmentQueue {
         try? repository.update(
             id: row.id,
             consecutiveCorrect: row.consecutiveCorrect,
-            questionsSinceAsked: row.questionsSinceAsked,
             totalFailures: row.totalFailures
         )
     }

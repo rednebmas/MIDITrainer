@@ -15,7 +15,6 @@ enum AdaptiveTuning {
 
     // Fragment drills
     static let clearStreak = 3
-    static let fragmentSpacing = 2
 
     // Accuracy predictor smoothing
     static let smoothingWeight = 5.0

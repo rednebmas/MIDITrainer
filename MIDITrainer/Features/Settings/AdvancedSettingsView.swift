@@ -71,11 +71,10 @@ struct AdvancedSettingsView: View {
 
             Section {
                 Stepper("Clearance: \(settingsStore.spacedMistakeClearance)", value: $settingsStore.spacedMistakeClearance, in: 1...20)
-                Stepper("Min passes to clear: \(settingsStore.spacedMistakeMinPasses)", value: $settingsStore.spacedMistakeMinPasses, in: 1...10)
             } header: {
                 Text("Spaced Repetition")
             } footer: {
-                Text("Clearance sets how many fresh questions between re-asks. Min passes is the minimum number of successful re-asks required to clear a mistake — a card with more failures needs at least as many passes as failures.")
+                Text("Clearance sets how many fresh questions between re-asks. Each successful re-ask widens the gap by one clearance unit; mistakes stay in the queue forever.")
             }
         }
         .navigationTitle("Advanced")

@@ -10,12 +10,12 @@ final class SettingsStore: ObservableObject {
     @Published var settings: PracticeSettingsSnapshot {
         didSet { save(settings) }
     }
-    @Published var replayHotkeyNote: UInt8? {
+    @Published var replayHotkeyNotes: Set<UInt8> {
         didSet {
-            if let note = replayHotkeyNote {
-                defaults.set(Int(note), forKey: replayHotkeyNoteKey)
+            if replayHotkeyNotes.isEmpty {
+                defaults.removeObject(forKey: replayHotkeyNotesKey)
             } else {
-                defaults.removeObject(forKey: replayHotkeyNoteKey)
+                defaults.set(replayHotkeyNotes.map(Int.init).sorted(), forKey: replayHotkeyNotesKey)
             }
         }
     }
@@ -46,7 +46,7 @@ final class SettingsStore: ObservableObject {
     @Published var questionsAnsweredToday: Int {
         didSet {
             defaults.set(questionsAnsweredToday, forKey: questionsAnsweredTodayKey)
-            defaults.set(todayDateString, forKey: lastPracticeDateKey)
+            defaults.set(PracticeDay.identifier(), forKey: lastPracticeDateKey)
         }
     }
     /// Current streak of perfect sequences
@@ -107,17 +107,9 @@ final class SettingsStore: ObservableObject {
     @Published var spacedMistakeClearance: Int {
         didSet { defaults.set(spacedMistakeClearance, forKey: spacedMistakeClearanceKey) }
     }
-    /// Minimum successful passes required to clear a mistake (floor on clearance multiplier)
-    @Published var spacedMistakeMinPasses: Int {
-        didSet { defaults.set(spacedMistakeMinPasses, forKey: spacedMistakeMinPassesKey) }
-    }
     /// First-guess accuracy the adaptive mode steers toward (0.65–0.95)
     @Published var adaptiveTargetAccuracy: Double {
         didSet { defaults.set(adaptiveTargetAccuracy, forKey: adaptiveTargetAccuracyKey) }
-    }
-    /// Whether adaptive mode drills a failed melody's fragments immediately after the failure
-    @Published var adaptiveImmediateDrills: Bool {
-        didSet { defaults.set(adaptiveImmediateDrills, forKey: adaptiveImmediateDrillsKey) }
     }
     /// Whether missing one drill variation resets the streaks of its sibling variations
     @Published var adaptiveResetSiblingsOnMiss: Bool {
@@ -133,12 +125,14 @@ final class SettingsStore: ObservableObject {
     private let defaults: UserDefaults
     private let key = "com.sambender.miditrainer.settings"
     private let replayHotkeyNoteKey = "com.sambender.miditrainer.replayHotkeyNote"
+    private let replayHotkeyNotesKey = "com.sambender.miditrainer.replayHotkeyNotes"
     private let schedulerModeKey = "com.sambender.miditrainer.schedulerMode"
     private let lastOutputIDKey = "com.sambender.miditrainer.lastOutputID"
     private let lastOutputNameKey = "com.sambender.miditrainer.lastOutputName"
     private let dailyGoalKey = "com.sambender.miditrainer.dailyGoal"
     private let questionsAnsweredTodayKey = "com.sambender.miditrainer.questionsAnsweredToday"
     private let lastPracticeDateKey = "com.sambender.miditrainer.lastPracticeDate"
+    private let keyChangePromptHandledDayKey = "com.sambender.miditrainer.keyChangePromptHandledDay"
     private let currentStreakKey = "com.sambender.miditrainer.currentStreak"
     private let useOnScreenKeyboardKey = "com.sambender.miditrainer.useOnScreenKeyboard"
     private let midiOutputVolumeKey = "com.sambender.miditrainer.midiOutputVolume"
@@ -154,31 +148,21 @@ final class SettingsStore: ObservableObject {
     private let octaveMattersKey = "com.sambender.miditrainer.octaveMatters"
     private let showNoteOrbsKey = "com.sambender.miditrainer.showNoteOrbs"
     private let spacedMistakeClearanceKey = "com.sambender.miditrainer.spacedMistakeClearance"
-    private let spacedMistakeMinPassesKey = "com.sambender.miditrainer.spacedMistakeMinPasses"
     private let adaptiveTargetAccuracyKey = "com.sambender.miditrainer.adaptiveTargetAccuracy"
-    private let adaptiveImmediateDrillsKey = "com.sambender.miditrainer.adaptiveImmediateDrills"
     private let adaptiveResetSiblingsOnMissKey = "com.sambender.miditrainer.adaptiveResetSiblingsOnMiss"
     private let deviceSettingsKey = "com.sambender.miditrainer.deviceSettings"
 
     private static let keyChangePromptGapDays = 2
 
-    private static let dayFormatter: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd"
-        return formatter
-    }()
-
-    private var todayDateString: String {
-        Self.dayFormatter.string(from: Date())
-    }
-
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         self.settings = SettingsStore.load(defaults: defaults, key: key) ?? PracticeSettingsSnapshot()
-        if let storedNote = defaults.object(forKey: replayHotkeyNoteKey) as? Int {
-            self.replayHotkeyNote = UInt8(storedNote)
+        if let storedNotes = defaults.object(forKey: replayHotkeyNotesKey) as? [Int] {
+            self.replayHotkeyNotes = Set(storedNotes.compactMap { UInt8(exactly: $0) })
+        } else if let storedNote = defaults.object(forKey: replayHotkeyNoteKey) as? Int, let note = UInt8(exactly: storedNote) {
+            self.replayHotkeyNotes = [note]
         } else {
-            self.replayHotkeyNote = nil
+            self.replayHotkeyNotes = []
         }
         if let modeString = defaults.string(forKey: schedulerModeKey),
            let mode = SchedulerMode(rawValue: modeString) {
@@ -213,9 +197,7 @@ final class SettingsStore: ObservableObject {
         self.octaveMatters = defaults.object(forKey: octaveMattersKey) as? Bool ?? true
         self.showNoteOrbs = defaults.object(forKey: showNoteOrbsKey) as? Bool ?? true
         self.spacedMistakeClearance = defaults.object(forKey: spacedMistakeClearanceKey) as? Int ?? 3
-        self.spacedMistakeMinPasses = defaults.object(forKey: spacedMistakeMinPassesKey) as? Int ?? 3
         self.adaptiveTargetAccuracy = defaults.object(forKey: adaptiveTargetAccuracyKey) as? Double ?? 0.70
-        self.adaptiveImmediateDrills = defaults.object(forKey: adaptiveImmediateDrillsKey) as? Bool ?? false
         self.adaptiveResetSiblingsOnMiss = defaults.object(forKey: adaptiveResetSiblingsOnMissKey) as? Bool ?? false
 
         if let data = defaults.data(forKey: deviceSettingsKey),
@@ -224,12 +206,12 @@ final class SettingsStore: ObservableObject {
         }
 
         // Check if it's a new day and reset daily count if needed
-        if defaults.string(forKey: lastPracticeDateKey) == Self.dayFormatter.string(from: Date()) {
+        if defaults.string(forKey: lastPracticeDateKey) == PracticeDay.identifier() {
             self.questionsAnsweredToday = defaults.object(forKey: questionsAnsweredTodayKey) as? Int ?? 0
         } else {
             self.questionsAnsweredToday = 0
         }
-        self.shouldPromptKeyChange = (daysSinceLastUse() ?? 0) >= Self.keyChangePromptGapDays
+        self.shouldPromptKeyChange = shouldRaiseKeyChangePrompt()
 
         NotificationCenter.default.publisher(for: .NSCalendarDayChanged)
             .receive(on: DispatchQueue.main)
@@ -242,23 +224,31 @@ final class SettingsStore: ObservableObject {
         questionsAnsweredToday += 1
     }
 
-    /// Whole days since the app was last used (nil before the first practice).
+    /// Whole practice days since the app was last used (nil before the first practice).
     private func daysSinceLastUse() -> Int? {
-        guard let stored = defaults.string(forKey: lastPracticeDateKey),
-              let lastDate = Self.dayFormatter.date(from: stored) else { return nil }
-        let today = Calendar.current.startOfDay(for: Date())
-        return Calendar.current.dateComponents([.day], from: lastDate, to: today).day
+        guard let stored = defaults.string(forKey: lastPracticeDateKey) else { return nil }
+        return PracticeDay.daysBetween(stored, PracticeDay.identifier())
     }
 
-    /// Resets daily stats when the day has changed since last practice, and
-    /// raises the key-change prompt after a multi-day break. Runs on foreground
-    /// and at midnight via NSCalendarDayChanged.
+    /// Resets daily stats when the practice day (4am boundary) has changed
+    /// since last practice, and raises the key-change prompt after a multi-day
+    /// break. Runs on foreground, per answered question, and via
+    /// NSCalendarDayChanged (a no-op at midnight since the practice day is
+    /// unchanged until 4am).
     func checkForDayRollover() {
         guard let days = daysSinceLastUse(), days > 0 else { return }
-        if days >= Self.keyChangePromptGapDays {
+        if shouldRaiseKeyChangePrompt() {
             shouldPromptKeyChange = true
         }
         questionsAnsweredToday = 0
+    }
+
+    /// The prompt is raised at most once per practice day: dismissing it stamps
+    /// the day, so re-checks (per question, per foreground) can't re-raise a
+    /// prompt the user already answered.
+    private func shouldRaiseKeyChangePrompt() -> Bool {
+        guard let days = daysSinceLastUse(), days >= Self.keyChangePromptGapDays else { return false }
+        return defaults.string(forKey: keyChangePromptHandledDayKey) != PracticeDay.identifier()
     }
 
     /// Switches practice to a random key different from the current one.
@@ -271,6 +261,7 @@ final class SettingsStore: ObservableObject {
     }
 
     func dismissKeyChangePrompt() {
+        defaults.set(PracticeDay.identifier(), forKey: keyChangePromptHandledDayKey)
         shouldPromptKeyChange = false
     }
 

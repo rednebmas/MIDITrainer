@@ -30,6 +30,7 @@ final class PracticeModel: ObservableObject {
     @Published private(set) var firstTryAccuracy: FirstTryAccuracy?
     @Published private(set) var sequenceHistory: [SequenceHistoryEntry] = []
     @Published private(set) var currentStreak: Int = 0
+    @Published private(set) var dayStreak: Int = 0
     @Published private(set) var questionsAnsweredToday: Int = 0
     @Published private(set) var dailyGoal: Int = 30
     @Published private(set) var latestFeedback: SequenceFeedback?
@@ -41,7 +42,6 @@ final class PracticeModel: ObservableObject {
     @Published private(set) var schedulerMode: SchedulerMode = .spacedMistakes
     @Published private(set) var weaknessDebugEntries: [WeaknessEntry] = []
     @Published private(set) var spacedMistakeClearance: Int = 3
-    @Published private(set) var spacedMistakeMinPasses: Int = 3
     @Published private(set) var showChordSymbols: Bool = true
     @Published private(set) var showNoteOrbs: Bool = true
     @Published private(set) var isScanningMIDI: Bool = true
@@ -51,8 +51,10 @@ final class PracticeModel: ObservableObject {
     @Published private(set) var activeMistakeTotalFailures: Int?
     @Published private(set) var activeMistakeCurrentGap: Int?
     @Published private(set) var isShowingAnswer: Bool = false
+    @Published private(set) var isSourceNameRevealed: Bool = false
     @Published private(set) var adaptiveDebugSnapshot: AdaptiveDebugSnapshot?
     @Published private(set) var activeDrill: QueuedFragment?
+    @Published private(set) var cardHistory: CardHistory?
 
     var isReplaying: Bool { currentAttemptNumber > 1 }
 
@@ -67,6 +69,7 @@ final class PracticeModel: ObservableObject {
     private let settingsStore: SettingsStore
     let schedulingCoordinator: SchedulingCoordinator
     private let statsRepository: StatsRepository
+    private let clearanceEventRepository: MistakeClearanceEventRepository
     private let statsQueue = DispatchQueue(label: "com.sambender.miditrainer.practice.stats", qos: .userInitiated)
     private var cancellables: Set<AnyCancellable> = []
     private let pianoSamplePlayer = PianoSamplePlayer()
@@ -108,19 +111,19 @@ final class PracticeModel: ObservableObject {
         let mistakeQueueRepo = MistakeQueueRepository(db: database)
         let fragmentQueueRepo = FragmentQueueRepository(db: database)
         self.statsRepository = StatsRepository(db: database)
+        self.clearanceEventRepository = MistakeClearanceEventRepository(db: database)
 
         // Create the scheduling coordinator with persisted mode
         self.schedulingCoordinator = SchedulingCoordinator(
             initialMode: settingsStore.schedulerMode,
             repository: mistakeQueueRepo,
+            eventRepository: clearanceEventRepository,
             fragmentRepository: fragmentQueueRepo,
             statsRepository: self.statsRepository,
             sequenceGenerator: sequenceGenerator,
             weaknessMatchExactSettings: { settingsStore.weaknessMatchExactSettings },
             spacedMistakeClearance: { settingsStore.spacedMistakeClearance },
-            spacedMistakeMinPasses: { settingsStore.spacedMistakeMinPasses },
             adaptiveTargetAccuracy: { settingsStore.adaptiveTargetAccuracy },
-            adaptiveImmediateDrills: { settingsStore.adaptiveImmediateDrills },
             adaptiveResetSiblingsOnMiss: { settingsStore.adaptiveResetSiblingsOnMiss },
             octaveMatters: { settingsStore.octaveMatters },
             onModeChange: { newMode in
@@ -138,7 +141,7 @@ final class PracticeModel: ObservableObject {
             sequenceRepository: sequenceRepo,
             attemptRepository: attemptRepo,
             statsRepository: self.statsRepository,
-            replayHotkeyNote: { settingsStore.replayHotkeyNote },
+            replayHotkeyNotes: { settingsStore.replayHotkeyNotes },
             chordAccompanimentEnabled: { settingsStore.chordAccompanimentEnabled },
             chordLoopDuringInput: { settingsStore.chordLoopDuringInput },
             chordVoicingStyle: { settingsStore.chordVoicingStyle },
@@ -198,6 +201,15 @@ final class PracticeModel: ObservableObject {
         bindForegroundRefresh()
         refreshFirstTryAccuracy()
         refreshWeaknessEntries()
+
+        let backfill = ClearanceEventBackfill(
+            eventRepository: clearanceEventRepository,
+            statsRepository: statsRepository,
+            mistakeQueueRepository: mistakeQueueRepo
+        )
+        statsQueue.async {
+            backfill.runIfNeeded()
+        }
     }
 
     private func bindProperty<P: Publisher>(_ publisher: P, to keyPath: ReferenceWritableKeyPath<PracticeModel, P.Output>) where P.Failure == Never {
@@ -231,7 +243,6 @@ final class PracticeModel: ObservableObject {
         bindProperty(settingsStore.$showChordSymbols, to: \.showChordSymbols)
         bindProperty(settingsStore.$showNoteOrbs, to: \.showNoteOrbs)
         bindProperty(settingsStore.$spacedMistakeClearance, to: \.spacedMistakeClearance)
-        bindProperty(settingsStore.$spacedMistakeMinPasses, to: \.spacedMistakeMinPasses)
     }
 
     private func bindScheduler() {
@@ -364,6 +375,33 @@ final class PracticeModel: ObservableObject {
         engine.enterStudyMode()
     }
 
+    var currentCardSeed: UInt64? {
+        currentSequence?.seed
+    }
+
+    func refreshCardHistory() {
+        cardHistory = nil
+        guard let sequence = currentSequence, let seed = sequence.seed else { return }
+        let sourceTitle = sequence.sourceTitle
+        let queueEntry = schedulingCoordinator.queueSnapshot.first { $0.seed == seed }
+        let dueIn = queueEntry.map { max($0.currentClearance - $0.questionsWaited, 0) }
+        statsQueue.async { [weak self] in
+            guard let self else { return }
+            let askings = (try? self.statsRepository.cardAskings(seed: seed)) ?? []
+            let curve = ((try? self.clearanceEventRepository.events(seed: seed)) ?? [])
+                .filter { $0.clearanceAfter != nil }
+            DispatchQueue.main.async {
+                self.cardHistory = CardHistory(
+                    seed: seed,
+                    sourceTitle: sourceTitle,
+                    askings: askings,
+                    clearanceCurve: curve,
+                    dueInQuestions: dueIn
+                )
+            }
+        }
+    }
+
     func previewHistoryEntry(seed: UInt64) {
         engine.previewSequence(settings: settings, seed: seed)
     }
@@ -473,7 +511,7 @@ final class PracticeModel: ObservableObject {
                       !self.useOnScreenKeyboard,
                       self.currentDeviceSettings?.playSamplesForMIDIInput == true,
                       case .noteOn(let noteNumber, let velocity) = event,
-                      noteNumber != self.settingsStore.replayHotkeyNote else { return }
+                      !self.settingsStore.replayHotkeyNotes.contains(noteNumber) else { return }
                 self.pianoSamplePlayer.play(midiNote: noteNumber, velocity: velocity)
             }
             .store(in: &cancellables)
@@ -487,14 +525,19 @@ final class PracticeModel: ObservableObject {
                     self.isPlaying = false
                     self.currentSequence = nil
                     self.awaitingNoteIndex = nil
+                    self.isSourceNameRevealed = false
                 case .active(let sequence, let isPlayingBack):
                     self.isPlaying = isPlayingBack
+                    if sequence != self.currentSequence {
+                        self.isSourceNameRevealed = false
+                    }
                     self.currentSequence = sequence
                     self.awaitingNoteIndex = self.engine.currentInputIndex
                 case .completed(let sequence, let hadErrors):
                     self.isPlaying = false
                     self.currentSequence = sequence
                     self.awaitingNoteIndex = nil
+                    self.isSourceNameRevealed = true
                     self.handleSequenceCompleted(hadErrorsInSequence: hadErrors)
                     self.refreshFirstTryAccuracy()
                     self.refreshWeaknessEntries()
@@ -549,14 +592,16 @@ final class PracticeModel: ObservableObject {
 
     private func refreshFirstTryAccuracy() {
         let snapshot = settings
-        let startOfToday = Calendar.current.startOfDay(for: Date())
+        let startOfToday = PracticeDay.startOfCurrentPracticeDay()
         statsQueue.async { [weak self] in
             guard let self else { return }
             let accuracy = try? self.statsRepository.firstTryAccuracy(for: snapshot, limit: 1000, since: startOfToday)
             let history = try? self.statsRepository.sequenceHistory(for: snapshot, limit: 20)
+            let dayStreak = (try? self.statsRepository.practiceDays()).map { PracticeDay.streak(playedDays: $0) } ?? 0
             DispatchQueue.main.async {
                 self.firstTryAccuracy = accuracy
                 self.sequenceHistory = history ?? []
+                self.dayStreak = dayStreak
             }
         }
     }

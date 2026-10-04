@@ -19,7 +19,6 @@ final class SchedulingCoordinatorTests: XCTestCase {
 
     private func makeCoordinator(
         clearance: Int = 3,
-        minPasses: Int = 3,
         initialMode: SchedulerMode = .spacedMistakes
     ) -> SchedulingCoordinator {
         SchedulingCoordinator(
@@ -28,7 +27,6 @@ final class SchedulingCoordinatorTests: XCTestCase {
             fragmentRepository: fragmentRepo,
             statsRepository: statsRepo,
             spacedMistakeClearance: { clearance },
-            spacedMistakeMinPasses: { minPasses },
             onModeChange: { _ in }
         )
     }

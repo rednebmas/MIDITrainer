@@ -58,7 +58,7 @@ extension QuestionScheduler {
 }
 
 /// A scheduler that only generates fresh questions (no reinforcement).
-final class RandomScheduler: QuestionScheduler {
+nonisolated final class RandomScheduler: QuestionScheduler {
     func nextQuestion(currentSettings: PracticeSettingsSnapshot) -> NextQuestion {
         .fresh(seed: nil)
     }

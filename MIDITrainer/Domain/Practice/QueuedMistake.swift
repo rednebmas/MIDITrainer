@@ -5,9 +5,7 @@ import Foundation
 /// Ladder semantics: `currentClearance` is the gap (in questions) before the
 /// next re-ask. It starts at the base clearance setting and grows by one
 /// clearance unit per successful re-ask; a failure steps it back one unit
-/// (floor at base). The mistake clears once a successful re-ask happens at
-/// `requiredClearance(clearance:minPasses:)` — a derived value, never stored,
-/// so clearance/minPasses setting changes apply immediately to every row.
+/// (floor at base). Mistakes never clear — the ladder climbs indefinitely.
 struct QueuedMistake: Equatable, Codable {
     /// Shared initial spacing for new mistakes (kept in one place to avoid drift between runtime and persistence).
     static let initialClearanceDistance = 3
@@ -27,6 +25,11 @@ struct QueuedMistake: Equatable, Codable {
     /// Questions to wait between re-asks; one rung of the ladder per clearance unit.
     var currentClearance: Int
 
+    /// The clearance setting `currentClearance` is denominated in, recorded on
+    /// every ladder step so a rung stays interpretable after the setting changes.
+    /// Nil for rows written before the unit was persisted.
+    var clearanceUnit: Int?
+
     /// Exact number of failures for this queued mistake (the initial failure counts as 1).
     var totalFailures: Int?
 
@@ -41,22 +44,6 @@ struct QueuedMistake: Equatable, Codable {
     /// The timestamp when this mistake was first queued.
     let queuedAt: Date
 
-    /// The clearance `currentClearance` must reach before a successful re-ask
-    /// clears this mistake. Failures inflate the requirement.
-    func requiredClearance(clearance: Int, minPasses: Int) -> Int {
-        clearance * max(minPasses, totalFailures ?? 1)
-    }
-
-    /// Clamps `currentClearance` into the valid ladder range for the given settings.
-    func normalized(clearance: Int, minPasses: Int) -> QueuedMistake {
-        var copy = self
-        copy.currentClearance = min(
-            max(clearance, currentClearance),
-            requiredClearance(clearance: clearance, minPasses: minPasses)
-        )
-        return copy
-    }
-
     /// Creates a new queued mistake with default initial values.
     init(id: Int64, seed: UInt64, settings: PracticeSettingsSnapshot, sourceName: String? = nil, queuedAt: Date = Date()) {
         self.id = id
@@ -64,6 +51,7 @@ struct QueuedMistake: Equatable, Codable {
         self.settings = settings
         self.sourceName = sourceName
         self.currentClearance = Self.initialClearanceDistance
+        self.clearanceUnit = Self.initialClearanceDistance
         self.totalFailures = 1
         self.questionsWaited = 0
         self.queuedAt = queuedAt
@@ -76,6 +64,7 @@ struct QueuedMistake: Equatable, Codable {
         settings: PracticeSettingsSnapshot,
         sourceName: String?,
         currentClearance: Int,
+        clearanceUnit: Int? = nil,
         totalFailures: Int?,
         questionsWaited: Int,
         queuedAt: Date
@@ -85,6 +74,7 @@ struct QueuedMistake: Equatable, Codable {
         self.settings = settings
         self.sourceName = sourceName
         self.currentClearance = currentClearance
+        self.clearanceUnit = clearanceUnit
         self.totalFailures = totalFailures.map { max(1, $0) }
         self.questionsWaited = questionsWaited
         self.queuedAt = queuedAt

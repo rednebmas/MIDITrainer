@@ -5,7 +5,6 @@ final class AdaptiveSchedulerTests: XCTestCase {
     private var db: Database!
     private var mistakeRepo: MistakeQueueRepository!
     private var fragmentRepo: FragmentQueueRepository!
-    private var immediateDrills = false
     private var resetSiblingsOnMiss = false
     private var settings = PracticeSettingsSnapshot(melodySourceType: .random)
 
@@ -15,11 +14,10 @@ final class AdaptiveSchedulerTests: XCTestCase {
         db = try! Database(path: path)
         mistakeRepo = MistakeQueueRepository(db: db)
         fragmentRepo = FragmentQueueRepository(db: db)
-        immediateDrills = false
         resetSiblingsOnMiss = false
     }
 
-    private func makeScheduler(minPasses: Int = 1) -> AdaptiveScheduler {
+    private func makeScheduler(rngSeed: UInt64 = 0xFEED) -> AdaptiveScheduler {
         AdaptiveScheduler(
             mistakeRepository: mistakeRepo,
             fragmentQueue: AdaptiveFragmentQueue(
@@ -30,8 +28,7 @@ final class AdaptiveSchedulerTests: XCTestCase {
             statsRepository: StatsRepository(db: db),
             targetAccuracy: { 0.70 },
             clearance: { 3 },
-            minPasses: { minPasses },
-            immediateDrills: { [unowned self] in self.immediateDrills }
+            rng: SeededGenerator(seed: rngSeed)
         )
     }
 
@@ -96,43 +93,59 @@ final class AdaptiveSchedulerTests: XCTestCase {
         XCTAssertEqual(seed, 100)
     }
 
-    // MARK: - Immediate drills toggle
+    // MARK: - Due-card pooling
 
-    func testImmediateDrillsServeEveryVariationInRandomOrderWhenEnabled() {
-        immediateDrills = true
-        let scheduler = makeScheduler()
-        scheduler.record(report(.fresh, seed: 100, notes: [60, 64, 67, 72], failed: [1, 3]))
-
-        // Each miss expands to original + target-up + target-down. Serving
-        // order is shuffled so the variations can't be memorized, so assert the
-        // full set is drilled rather than a fixed sequence.
-        let expected: Set<[UInt8]> = [
-            [60, 64], [60, 65], [60, 62],
-            [67, 72], [67, 74], [67, 71],
-        ]
-        var served: Set<[UInt8]> = []
-        for _ in expected {
-            guard case .fragment(let drill) = scheduler.nextQuestion(currentSettings: settings) else {
-                return XCTFail("Expected immediate drill")
-            }
-            served.insert(drill.midiNotes)
-            scheduler.record(report(.fragment(fragmentId: drill.fragmentId), notes: drill.midiNotes))
-        }
-        XCTAssertEqual(served, expected)
-    }
-
-    func testNoImmediateDrillWhenDisabled() {
+    func testFailedMelodyDrillsImmediately() {
         let scheduler = makeScheduler()
         scheduler.record(report(.fresh, seed: 100, notes: [60, 64, 67], failed: [1]))
 
-        guard case .fresh = scheduler.nextQuestion(currentSettings: settings) else {
-            return XCTFail("Fragment is not yet due and parent is gated — expected fresh")
+        guard case .fragment = scheduler.nextQuestion(currentSettings: settings) else {
+            return XCTFail("Open fragments are always due")
         }
     }
 
-    // MARK: - Full lifecycle: spacing, streak, rescue
+    func testJustAskedCardNeverRepeatsWhileOthersAreDue() {
+        let scheduler = makeScheduler()
+        scheduler.record(report(.fresh, seed: 100, notes: [60, 64, 67, 72], failed: [1, 3]))
 
-    func testFragmentSpacingStreakAndRescueLifecycle() {
+        var last: [UInt8]?
+        for _ in 0..<20 {
+            guard case .fragment(let drill) = scheduler.nextQuestion(currentSettings: settings) else {
+                return XCTFail("Failing every drill keeps all six identities due")
+            }
+            XCTAssertNotEqual(drill.midiNotes, last, "the just-asked card is excluded while others are due")
+            last = drill.midiNotes
+            scheduler.record(report(.fragment(fragmentId: drill.fragmentId), notes: drill.midiNotes, failed: [1]))
+        }
+    }
+
+    func testSoleDueCardMayRepeat() {
+        let scheduler = makeScheduler()
+        scheduler.record(report(.fresh, seed: 100, notes: [60, 64], failed: [1]))
+
+        var attempts = 0
+        while Set(scheduler.debugSnapshot.fragments.map { $0.identity(octaveMatters: true) }).count > 1 {
+            attempts += 1
+            XCTAssertLessThan(attempts, 50, "draining should converge")
+            guard case .fragment(let drill) = scheduler.nextQuestion(currentSettings: settings) else {
+                return XCTFail("Expected drill while identities remain open")
+            }
+            scheduler.record(report(.fragment(fragmentId: drill.fragmentId), notes: drill.midiNotes))
+        }
+
+        guard case .fragment(let first) = scheduler.nextQuestion(currentSettings: settings) else {
+            return XCTFail("Expected the last open drill")
+        }
+        scheduler.record(report(.fragment(fragmentId: first.fragmentId), notes: first.midiNotes, failed: [1]))
+        guard case .fragment(let second) = scheduler.nextQuestion(currentSettings: settings) else {
+            return XCTFail("Expected the last open drill again")
+        }
+        XCTAssertEqual(second.midiNotes, first.midiNotes, "the only due card may repeat back-to-back")
+    }
+
+    // MARK: - Full lifecycle: drain drills, rescue, melody stays queued
+
+    func testFragmentsDrainBeforeRescueAndMelodyStaysQueued() {
         let scheduler = makeScheduler()
         scheduler.record(report(.fresh, seed: 100, notes: [60, 64, 67], failed: [1], sourceName: "Dark Horse"))
         let parentId = scheduler.queueSnapshot[0].id
@@ -148,9 +161,9 @@ final class AdaptiveSchedulerTests: XCTestCase {
             switch scheduler.nextQuestion(currentSettings: settings) {
             case .fragment(let drill):
                 XCTAssertEqual(drill.midiNotes.first, 60, "every variation keeps the fixed start note C4")
-                XCTAssertFalse(scheduler.debugSnapshot.fragments.isEmpty, "parent stays gated while any fragment is open")
                 scheduler.record(report(.fragment(fragmentId: drill.fragmentId), notes: drill.midiNotes))
             case .fresh:
+                XCTAssertTrue(scheduler.debugSnapshot.fragments.isEmpty, "fragments are always due — fresh appears only once they've all cleared")
                 passFresh(scheduler, seed: freshSeed)
                 freshSeed += 1
             case .reask(let seed, _, let mistakeId):
@@ -162,7 +175,9 @@ final class AdaptiveSchedulerTests: XCTestCase {
             }
         }
 
-        XCTAssertEqual(scheduler.pendingCount, 0, "passing the rescue is the only way out of the queue")
+        XCTAssertEqual(scheduler.queueSnapshot.count, 1, "melodies never clear from the queue")
+        XCTAssertEqual(scheduler.queueSnapshot[0].currentClearance, 6, "passing the rescue widens the gap")
+        XCTAssertEqual(scheduler.queueSnapshot[0].questionsWaited, 0)
     }
 
     func testFailedFragmentResetsStreak() {
@@ -225,39 +240,33 @@ final class AdaptiveSchedulerTests: XCTestCase {
         XCTAssertEqual(survivor?.consecutiveCorrect, 1, "a miss only resets variations sharing its anchor note")
     }
 
-    // MARK: - Spaced-success ladder
+    // MARK: - Spaced-success ladder (never clears)
 
-    func testRescuePassClimbsLadderUntilMinPasses() {
-        let scheduler = makeScheduler(minPasses: 2)
+    func testRescuePassesClimbLadderForever() {
+        let scheduler = makeScheduler()
         scheduler.record(report(.fresh, seed: 100, notes: [60, 64, 67], failed: [0]))
 
-        for seed in UInt64(200)...202 {
-            passFresh(scheduler, seed: seed)
-        }
-        guard case .reask(_, _, let mistakeId) = scheduler.nextQuestion(currentSettings: settings) else {
-            return XCTFail("Expected first rescue")
-        }
-        scheduler.record(report(.reask(mistakeId: mistakeId), seed: 100, notes: [60, 64, 67]))
-
-        XCTAssertEqual(scheduler.queueSnapshot.count, 1, "one pass is not enough with minPasses=2")
-        XCTAssertEqual(scheduler.queueSnapshot[0].currentClearance, 6, "gap widens after a pass")
-        XCTAssertEqual(scheduler.queueSnapshot[0].questionsWaited, 0)
-
-        for seed in UInt64(300)...305 {
-            guard case .fresh = scheduler.nextQuestion(currentSettings: settings) else {
-                return XCTFail("Second rescue should wait the widened 6-question gap")
+        var freshSeed: UInt64 = 200
+        var questionsAsked = 0
+        for expectedClearance in [6, 9, 12] {
+            while true {
+                questionsAsked += 1
+                XCTAssertLessThan(questionsAsked, 100, "ladder climb should converge")
+                if case .reask(_, _, let mistakeId) = scheduler.nextQuestion(currentSettings: settings) {
+                    scheduler.record(report(.reask(mistakeId: mistakeId), seed: 100, notes: [60, 64, 67]))
+                    break
+                }
+                passFresh(scheduler, seed: freshSeed)
+                freshSeed += 1
             }
-            passFresh(scheduler, seed: seed)
+            XCTAssertEqual(scheduler.queueSnapshot.count, 1, "melodies never leave the queue")
+            XCTAssertEqual(scheduler.queueSnapshot[0].currentClearance, expectedClearance)
+            XCTAssertEqual(scheduler.queueSnapshot[0].questionsWaited, 0)
         }
-        guard case .reask(_, _, let secondId) = scheduler.nextQuestion(currentSettings: settings) else {
-            return XCTFail("Expected second rescue after 6 questions")
-        }
-        scheduler.record(report(.reask(mistakeId: secondId), seed: 100, notes: [60, 64, 67]))
-        XCTAssertEqual(scheduler.pendingCount, 0, "second spaced pass clears the melody")
     }
 
     func testFailedRescueStepsLadderBackOneRung() {
-        let scheduler = makeScheduler(minPasses: 3)
+        let scheduler = makeScheduler()
         scheduler.record(report(.fresh, seed: 100, notes: [60, 64, 67], failed: [0]))
 
         for seed in UInt64(200)...202 {
@@ -283,9 +292,9 @@ final class AdaptiveSchedulerTests: XCTestCase {
         XCTAssertEqual(scheduler.debugSnapshot.gatedParentIds, [secondId], "failure re-gates with fragments")
     }
 
-    // MARK: - Rescue failure re-gates and inflates like spaced mode
+    // MARK: - Rescue failure re-gates like spaced mode
 
-    func testFailedRescueRegatesAndInflatesRequirement() {
+    func testFailedRescueRegatesWithFreshFragments() {
         let scheduler = makeScheduler()
         scheduler.record(report(.fresh, seed: 100, notes: [60, 64, 67], failed: [0]))
         let parent = scheduler.queueSnapshot[0]
@@ -303,7 +312,6 @@ final class AdaptiveSchedulerTests: XCTestCase {
         XCTAssertEqual(after.questionsWaited, 0)
         XCTAssertEqual(after.totalFailures, 2)
         XCTAssertEqual(after.currentClearance, parent.currentClearance, "current steps back, floored at base")
-        XCTAssertEqual(after.requiredClearance(clearance: 3, minPasses: 1), 6, "2 failures × clearance 3 inflate the requirement (minPasses 1)")
         XCTAssertEqual(scheduler.debugSnapshot.fragments.count, 3, "failed rescue re-gates with fresh fragment variations")
         XCTAssertEqual(scheduler.debugSnapshot.gatedParentIds, [mistakeId])
     }
@@ -325,7 +333,6 @@ final class AdaptiveSchedulerTests: XCTestCase {
         for fragment in scheduler.debugSnapshot.fragments {
             if fragment.identity(octaveMatters: true) == askedIdentity {
                 XCTAssertEqual(fragment.consecutiveCorrect, 1, "results apply to every row sharing the identity")
-                XCTAssertEqual(fragment.questionsSinceAsked, 0, "shared identity is never asked twice in a row")
             } else {
                 XCTAssertEqual(fragment.consecutiveCorrect, 0, "other variations are untouched")
             }
@@ -335,15 +342,17 @@ final class AdaptiveSchedulerTests: XCTestCase {
     // MARK: - Key changes
 
     func testQueuedFragmentTransposesToCurrentKey() {
-        immediateDrills = true
         let scheduler = makeScheduler()
         scheduler.record(report(.fresh, seed: 100, notes: [60, 64], failed: [1]))
 
         let dMajor = PracticeSettingsSnapshot(key: Key(root: .d), melodySourceType: .random)
         // The C4→E4 miss expands to i→iii, i→iv, i→ii, all rendered in D major
-        // from the fixed start D4. Order is shuffled, so drill all three.
+        // from the fixed start D4. Order is random, so draw until all three served.
         var served: Set<[UInt8]> = []
-        for _ in 0..<3 {
+        var attempts = 0
+        while served.count < 3 {
+            attempts += 1
+            XCTAssertLessThan(attempts, 50, "all variations should eventually be served")
             guard case .fragment(let drill) = scheduler.nextQuestion(currentSettings: dMajor) else {
                 return XCTFail("Expected drill")
             }

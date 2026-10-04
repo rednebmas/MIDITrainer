@@ -6,7 +6,7 @@ struct PersistedSequenceIDs {
     let noteIds: [Int64]
 }
 
-final class SequenceRepository {
+nonisolated final class SequenceRepository {
     private let db: Database
 
     init(db: Database) {

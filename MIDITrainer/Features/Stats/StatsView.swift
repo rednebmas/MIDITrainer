@@ -19,9 +19,17 @@ struct StatsView: View {
                     .pickerStyle(.segmented)
                 }
                 
+                ProgressSummarySection(summary: model.progressSummary, streak: model.practiceDayStreak)
+
+                DailyVolumeSection(points: model.dailyProgress)
+
+                AccuracyTrendSection(points: model.dailyProgress)
+
                 FirstTrySection(firstTry: model.firstTryAccuracy)
 
                 QueueStrengthSection(strength: model.queueStrength)
+
+                QueueStrengthTrendSection(points: model.queueStrengthTrend)
 
                 RecoverySection(recovery: model.recoveryStats)
 
@@ -70,7 +78,7 @@ struct StatsView: View {
                 case .confirmReset:
                     return Alert(
                         title: Text("Reset history?"),
-                        message: Text("This will clear your practice attempts, sessions, sequences, queued mistakes, and daily progress."),
+                        message: Text("This will clear your practice attempts, sessions, sequences, queued mistakes, queue strength history, and daily progress."),
                         primaryButton: .destructive(Text("Reset my history")) {
                             model.resetHistory()
                             settingsStore.resetDailyStats()
@@ -147,12 +155,6 @@ private struct QueueStrengthSection: View {
                             .foregroundStyle(.secondary)
                     }
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("\(strength.clearedCount)")
-                            .font(.title2.bold())
-                        Text("Melodies cleared")
-                            .foregroundStyle(.secondary)
-                    }
-                    VStack(alignment: .leading, spacing: 6) {
                         Text("\(strength.activeCount)")
                             .font(.title2.bold())
                         Text("In queue")
@@ -164,6 +166,40 @@ private struct QueueStrengthSection: View {
                     .foregroundStyle(.secondary)
             } else {
                 Text("No queue data yet.")
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+private struct QueueStrengthTrendSection: View {
+    let points: [DailyQueueStrengthPoint]
+
+    private var chartPoints: [DailyQueueStrengthPoint] {
+        points.filter { $0.averageClearance != nil }
+    }
+
+    var body: some View {
+        Section("Queue strength over time") {
+            if chartPoints.count < 2 {
+                Text("Practice on a few different days to see your trend.")
+                    .foregroundStyle(.secondary)
+            } else {
+                Chart(chartPoints) { point in
+                    LineMark(
+                        x: .value("Day", point.day, unit: .day),
+                        y: .value("Average clearance", point.averageClearance ?? 0)
+                    )
+                    .interpolationMethod(.monotone)
+                    PointMark(
+                        x: .value("Day", point.day, unit: .day),
+                        y: .value("Average clearance", point.averageClearance ?? 0)
+                    )
+                    .symbolSize(30)
+                }
+                .frame(height: 180)
+                Text("Average re-ask gap across queued melodies at the end of each practice day. History before today is estimated from your attempt records.")
+                    .font(.caption)
                     .foregroundStyle(.secondary)
             }
         }

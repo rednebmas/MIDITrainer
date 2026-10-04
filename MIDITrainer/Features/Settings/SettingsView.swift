@@ -44,14 +44,6 @@ struct SettingsView: View {
                             .font(.caption)
                             .foregroundStyle(.secondary)
 
-                        Toggle("Drill mistakes immediately", isOn: $settingsStore.adaptiveImmediateDrills)
-
-                        Text(settingsStore.adaptiveImmediateDrills
-                            ? "After a failed melody, its 2-note drills are asked right away, then spaced until cleared"
-                            : "2-note drills surface through spaced rotation within a couple of questions")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-
                         Toggle("Missed drill resets its variations", isOn: $settingsStore.adaptiveResetSiblingsOnMiss)
 
                         Text(settingsStore.adaptiveResetSiblingsOnMiss
@@ -186,40 +178,35 @@ struct SettingsView: View {
                     }
                 }
 
-                Section("Replay Hotkey") {
-                    HStack {
-                        Text("Key")
-                        Spacer()
-                        if isListeningForHotkey {
-                            Text("Press a key...")
-                                .foregroundStyle(.secondary)
-                        } else if let note = settingsStore.replayHotkeyNote {
+                Section("Replay Hotkeys") {
+                    ForEach(settingsStore.replayHotkeyNotes.sorted(), id: \.self) { note in
+                        HStack {
                             Text(midiNoteName(note))
-                                .foregroundStyle(.secondary)
-                        } else {
-                            Text("Not set")
-                                .foregroundStyle(.secondary)
+                            Spacer()
+                            Button("Remove", role: .destructive) {
+                                settingsStore.replayHotkeyNotes.remove(note)
+                            }
                         }
                     }
 
-                    HStack {
-                        Button(isListeningForHotkey ? "Cancel" : "Set Key") {
-                            isListeningForHotkey.toggle()
-                        }
+                    if settingsStore.replayHotkeyNotes.isEmpty && !isListeningForHotkey {
+                        Text("Not set")
+                            .foregroundStyle(.secondary)
+                    }
 
-                        Spacer()
+                    if isListeningForHotkey {
+                        Text("Press a key...")
+                            .foregroundStyle(.secondary)
+                    }
 
-                        if settingsStore.replayHotkeyNote != nil && !isListeningForHotkey {
-                            Button("Clear", role: .destructive) {
-                                settingsStore.replayHotkeyNote = nil
-                            }
-                        }
+                    Button(isListeningForHotkey ? "Cancel" : "Add Key") {
+                        isListeningForHotkey.toggle()
                     }
                 }
                 .onReceive(midiService.noteEvents) { event in
                     guard isListeningForHotkey else { return }
                     if case .noteOn(let noteNumber, _) = event {
-                        settingsStore.replayHotkeyNote = noteNumber
+                        settingsStore.replayHotkeyNotes.insert(noteNumber)
                         isListeningForHotkey = false
                     }
                 }

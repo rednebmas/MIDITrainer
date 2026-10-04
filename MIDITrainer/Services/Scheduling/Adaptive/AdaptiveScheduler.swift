@@ -11,44 +11,55 @@ struct AdaptiveDebugSnapshot {
 /// Keeps practice near the user's target accuracy and remediates failures
 /// with 2-note fragment drills instead of grinding full melodies.
 ///
-/// Question priority: immediate drills (optional) → due spaced fragments →
-/// rescue re-asks of melodies whose fragments are cleared → fresh melodies
-/// generated at the difficulty dial. Melodies are never retired: they leave
-/// the queue only by climbing the same spaced-success ladder as
-/// spacedMistakes mode (clearance × max(minPasses, failures)), with fragment
-/// drills remediating the underlying interval between attempts.
-final class AdaptiveScheduler: QuestionScheduler {
+/// Every open fragment drill and every due melody rescue is a due card;
+/// each question draws uniformly at random from that pool (never the same
+/// card twice in a row while others are due). A melody is not due while its
+/// fragments are open, and fresh melodies — generated at the difficulty
+/// dial — appear only when the pool is empty. Melodies never clear: each
+/// passed rescue widens the gap by one clearance unit indefinitely, with
+/// fragment drills remediating the underlying interval between attempts.
+nonisolated final class AdaptiveScheduler: QuestionScheduler {
     private let mistakeRepository: MistakeQueueRepository
+    private let eventRepository: MistakeClearanceEventRepository?
     private let fragmentQueue: AdaptiveFragmentQueue
     private let statsRepository: StatsRepository
     private let seedPicker: DifficultyTargetedSeedPicker
     private let extractor = FragmentExtractor()
     private let targetAccuracy: () -> Double
     private let clearanceProvider: () -> Int
-    private let minPassesProvider: () -> Int
-    private let immediateDrills: () -> Bool
     private let dial: DifficultyDial
+    private var rng: any RandomNumberGenerator
     private var melodyQueue: [QueuedMistake] = []
-    private var pendingImmediateFragmentIds: [Int64] = []
+    private var lastAskedCard: AskedCard?
+
+    private enum DueCard {
+        case fragment(QueuedFragment)
+        case melody(QueuedMistake)
+    }
+
+    private enum AskedCard: Equatable {
+        case fragment(FragmentIdentity)
+        case melody(Int64)
+    }
 
     init(
         mistakeRepository: MistakeQueueRepository,
+        eventRepository: MistakeClearanceEventRepository? = nil,
         fragmentQueue: AdaptiveFragmentQueue,
         statsRepository: StatsRepository,
         seedPicker: DifficultyTargetedSeedPicker = DifficultyTargetedSeedPicker(),
         targetAccuracy: @escaping () -> Double,
         clearance: @escaping () -> Int = { 3 },
-        minPasses: @escaping () -> Int = { 3 },
-        immediateDrills: @escaping () -> Bool = { false }
+        rng: any RandomNumberGenerator = SystemRandomNumberGenerator()
     ) {
         self.mistakeRepository = mistakeRepository
+        self.eventRepository = eventRepository
         self.fragmentQueue = fragmentQueue
         self.statsRepository = statsRepository
         self.seedPicker = seedPicker
         self.targetAccuracy = targetAccuracy
         self.clearanceProvider = clearance
-        self.minPassesProvider = minPasses
-        self.immediateDrills = immediateDrills
+        self.rng = rng
         let warmStart = (try? statsRepository.recentFirstGuessResults(
             filter: .allKeys, limit: AdaptiveTuning.rollingWindowSize
         )) ?? []
@@ -58,38 +69,50 @@ final class AdaptiveScheduler: QuestionScheduler {
     }
 
     private func loadMelodyQueue() -> [QueuedMistake] {
-        ((try? mistakeRepository.loadAll()) ?? []).map {
-            $0.normalized(clearance: clearance, minPasses: minPasses)
-        }
-    }
-
-    private func required(for mistake: QueuedMistake) -> Int {
-        mistake.requiredClearance(clearance: clearance, minPasses: minPasses)
+        (try? mistakeRepository.loadAll()) ?? []
     }
 
     private var clearance: Int { max(1, clearanceProvider()) }
-    private var minPasses: Int { max(1, minPassesProvider()) }
 
     // MARK: - QuestionScheduler
 
     func nextQuestion(currentSettings: PracticeSettingsSnapshot) -> NextQuestion {
-        if let drill = nextImmediateDrill(settings: currentSettings) {
-            return .fragment(drill)
-        }
-        if let due = fragmentQueue.dueFragment {
-            if let drill = resolveDrill(due, settings: currentSettings) {
-                return .fragment(drill)
+        while let card = pickDueCard() {
+            switch card {
+            case .fragment(let fragment):
+                if let drill = resolveDrill(fragment, settings: currentSettings) {
+                    lastAskedCard = .fragment(fragmentQueue.identity(of: fragment))
+                    return .fragment(drill)
+                }
+                fragmentQueue.remove(id: fragment.id)
+            case .melody(let mistake):
+                lastAskedCard = .melody(mistake.id)
+                return .reask(seed: mistake.seed, settings: currentSettings, mistakeId: mistake.id)
             }
-            fragmentQueue.remove(id: due.id)
-        }
-        if let rescue = melodyQueue.first(where: { isRescueDue($0) }) {
-            return .reask(seed: rescue.seed, settings: currentSettings, mistakeId: rescue.id)
         }
         return freshQuestion(settings: currentSettings)
     }
 
+    /// Uniform pick across all due cards. The just-asked card is excluded
+    /// unless it's the only one due; identities and mistake ids are unique
+    /// within the pool, so the exclusion removes at most one entry.
+    private func pickDueCard() -> DueCard? {
+        var pool: [DueCard] = fragmentQueue.identityRepresentatives.map { .fragment($0) }
+            + melodyQueue.filter { isRescueDue($0) }.map { .melody($0) }
+        if pool.count > 1, let last = lastAskedCard {
+            pool.removeAll { asked($0) == last }
+        }
+        return pool.randomElement(using: &rng)
+    }
+
+    private func asked(_ card: DueCard) -> AskedCard {
+        switch card {
+        case .fragment(let fragment): return .fragment(fragmentQueue.identity(of: fragment))
+        case .melody(let mistake): return .melody(mistake.id)
+        }
+    }
+
     func record(_ report: CompletionReport) {
-        fragmentQueue.incrementCounters(excluding: report.question.fragmentId)
         incrementMelodyCounters(excluding: report.question.mistakeId)
         dial.record(noteResults: report.firstGuessResults)
 
@@ -138,13 +161,13 @@ final class AdaptiveScheduler: QuestionScheduler {
         try? mistakeRepository.deleteAll()
         melodyQueue = []
         fragmentQueue.clear()
-        pendingImmediateFragmentIds = []
+        lastAskedCard = nil
     }
 
     func reload() {
         melodyQueue = loadMelodyQueue()
         fragmentQueue.reload()
-        pendingImmediateFragmentIds = []
+        lastAskedCard = nil
     }
 
     var debugSnapshot: AdaptiveDebugSnapshot {
@@ -158,18 +181,6 @@ final class AdaptiveScheduler: QuestionScheduler {
     }
 
     // MARK: - Question selection
-
-    private func nextImmediateDrill(settings: PracticeSettingsSnapshot) -> FragmentDrill? {
-        while immediateDrills(), !pendingImmediateFragmentIds.isEmpty {
-            let id = pendingImmediateFragmentIds.removeFirst()
-            guard let fragment = fragmentQueue.fragment(id: id) else { continue }
-            if let drill = resolveDrill(fragment, settings: settings) {
-                return drill
-            }
-            fragmentQueue.remove(id: id)
-        }
-        return nil
-    }
 
     private func isRescueDue(_ mistake: QueuedMistake) -> Bool {
         mistake.isDue && fragmentQueue.fragmentCount(forParent: mistake.id) == 0
@@ -227,30 +238,31 @@ final class AdaptiveScheduler: QuestionScheduler {
             clearance: clearance
         ) else { return }
         melodyQueue.append(mistake)
+        logEvent(kind: .queued, mistake: mistake)
         queueFragments(from: report, parentMistakeId: mistake.id)
     }
 
-    /// Success climbs the same spaced-repetition ladder as spacedMistakes
-    /// mode: each pass widens the gap by one clearance unit, clearing once it
-    /// reaches clearance × max(minPasses, totalFailures) — so failures inflate
-    /// the required proof. Failure steps the ladder back one rung (floor at
-    /// base) and additionally re-gates the melody behind fragment drills.
+    /// Success climbs the spaced-repetition ladder forever: each pass widens
+    /// the gap by one clearance unit and the melody stays queued. Failure
+    /// steps the ladder back one rung (floor at base) and additionally
+    /// re-gates the melody behind fragment drills.
     private func handleRescueCompletion(mistakeId: Int64, report: CompletionReport) {
         guard let index = melodyQueue.firstIndex(where: { $0.id == mistakeId }) else { return }
         melodyQueue[index].questionsWaited = 0
         if report.hadErrors {
             melodyQueue[index].totalFailures = (melodyQueue[index].totalFailures ?? 1) + 1
-            melodyQueue[index].currentClearance = max(
-                clearance, melodyQueue[index].currentClearance - clearance
+            melodyQueue[index].currentClearance = ClearanceLadder.failed(
+                current: melodyQueue[index].currentClearance, unit: clearance
             )
             persist(melodyQueue[index])
+            logEvent(kind: .fail, mistake: melodyQueue[index])
             queueFragments(from: report, parentMistakeId: mistakeId)
-        } else if melodyQueue[index].currentClearance >= required(for: melodyQueue[index]) {
-            try? mistakeRepository.markCleared(id: mistakeId)
-            melodyQueue.remove(at: index)
         } else {
-            melodyQueue[index].currentClearance += clearance
+            melodyQueue[index].currentClearance = ClearanceLadder.passed(
+                current: melodyQueue[index].currentClearance, unit: clearance
+            )
             persist(melodyQueue[index])
+            logEvent(kind: .pass, mistake: melodyQueue[index])
         }
     }
 
@@ -261,10 +273,7 @@ final class AdaptiveScheduler: QuestionScheduler {
             failedIndices: report.firstAttemptFailedIndices,
             scale: scale
         )
-        let ids = fragmentQueue.enqueue(extracted, parentMistakeId: parentMistakeId, sourceName: report.sourceName)
-        if immediateDrills() {
-            pendingImmediateFragmentIds = ids.shuffled()
-        }
+        fragmentQueue.enqueue(extracted, parentMistakeId: parentMistakeId, sourceName: report.sourceName)
     }
 
     private func armRescue(parentId: Int64) {
@@ -280,10 +289,23 @@ final class AdaptiveScheduler: QuestionScheduler {
         }
     }
 
+    private func logEvent(kind: MistakeClearanceEvent.Kind, mistake: QueuedMistake) {
+        try? eventRepository?.record(MistakeClearanceEvent(
+            mistakeId: mistake.id,
+            seed: mistake.seed,
+            at: Date(),
+            kind: kind,
+            clearanceAfter: mistake.currentClearance,
+            clearanceUnit: clearance,
+            backfilled: false
+        ))
+    }
+
     private func persist(_ mistake: QueuedMistake) {
         try? mistakeRepository.update(
             id: mistake.id,
             currentClearance: mistake.currentClearance,
+            clearanceUnit: clearance,
             totalFailures: mistake.totalFailures,
             questionsWaited: mistake.questionsWaited
         )

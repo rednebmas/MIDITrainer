@@ -15,15 +15,12 @@ final class AdaptiveFragmentIntegrationTests: XCTestCase {
         let statsRepo = StatsRepository(db: db)
         let settings = PracticeSettingsSnapshot()
 
-        // Queue a due ↑P4 fragment: v/oct4 → i/oct5 (G4 → C5 in C major)
+        // Queue a ↑P4 fragment: v/oct4 → i/oct5 (G4 → C5 in C major).
+        // Open fragments are always due.
         let fragment = ExtractedFragment(
             fromDegree: .v, fromOctave: 4, toDegree: .i, toOctave: 5, intervalSemitones: 5
         )
-        let row = try fragmentRepo.insert(fragment, parentMistakeId: nil, sourceName: "Dark Horse")
-        try fragmentRepo.update(
-            id: row.id, consecutiveCorrect: 0,
-            questionsSinceAsked: AdaptiveTuning.fragmentSpacing, totalFailures: 1
-        )
+        _ = try fragmentRepo.insert(fragment, parentMistakeId: nil, sourceName: "Dark Horse")
 
         let coordinator = SchedulingCoordinator(
             initialMode: .adaptive,
@@ -43,7 +40,7 @@ final class AdaptiveFragmentIntegrationTests: XCTestCase {
             sequenceRepository: SequenceRepository(db: db),
             attemptRepository: AttemptRepository(db: db),
             statsRepository: statsRepo,
-            replayHotkeyNote: { nil },
+            replayHotkeyNotes: { [] },
             currentSettingsProvider: { settings },
             schedulingCoordinator: coordinator
         )
@@ -83,7 +80,6 @@ final class AdaptiveFragmentIntegrationTests: XCTestCase {
         let after = try fragmentRepo.loadAll()
         XCTAssertEqual(after.count, 1)
         XCTAssertEqual(after[0].consecutiveCorrect, 1, "clean first-guess pass advances the streak")
-        XCTAssertEqual(after[0].questionsSinceAsked, 0)
 
         let history = try statsRepo.sequenceHistory(for: settings, limit: 5)
         let drillEntry = try XCTUnwrap(history.first { $0.sourceName?.contains("drill") == true })

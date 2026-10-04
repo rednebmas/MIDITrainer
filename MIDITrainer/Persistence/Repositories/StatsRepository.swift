@@ -35,7 +35,7 @@ struct WeaknessEntry: Equatable {
     }
 }
 
-final class StatsRepository {
+nonisolated final class StatsRepository {
     let db: Database
 
     init(db: Database) {

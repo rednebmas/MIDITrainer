@@ -104,6 +104,7 @@ struct NoteOrbsContainerView: View {
                                 .font(.caption)
                                 .foregroundStyle(.tertiary)
                         }
+                        .opacity(model.isSourceNameRevealed ? 1 : 0)
                     }
 
                     if let chords = chordSymbolsText {

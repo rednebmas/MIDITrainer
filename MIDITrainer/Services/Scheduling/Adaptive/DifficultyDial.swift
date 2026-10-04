@@ -5,7 +5,7 @@ import Foundation
 ///
 /// When the user runs hot (above target), the dial lowers — harder melodies.
 /// When they run cold, it raises — easier melodies.
-final class DifficultyDial {
+nonisolated final class DifficultyDial {
     private let target: () -> Double
     private var window: [Bool]
     private(set) var value: Double

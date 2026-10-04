@@ -2,7 +2,7 @@ import Foundation
 import Combine
 
 /// Coordinates question scheduling, managing the active scheduler and mode switching.
-final class SchedulingCoordinator: ObservableObject {
+nonisolated final class SchedulingCoordinator: ObservableObject {
     @Published private(set) var mode: SchedulerMode
     @Published private(set) var pendingCount: Int = 0
     @Published private(set) var questionsUntilNextReask: Int?
@@ -21,14 +21,13 @@ final class SchedulingCoordinator: ObservableObject {
     init(
         initialMode: SchedulerMode,
         repository: MistakeQueueRepository,
+        eventRepository: MistakeClearanceEventRepository? = nil,
         fragmentRepository: FragmentQueueRepository,
         statsRepository: StatsRepository,
         sequenceGenerator: SequenceGenerator = SequenceGenerator(),
         weaknessMatchExactSettings: @escaping () -> Bool = { false },
         spacedMistakeClearance: @escaping () -> Int = { 3 },
-        spacedMistakeMinPasses: @escaping () -> Int = { 3 },
         adaptiveTargetAccuracy: @escaping () -> Double = { 0.70 },
-        adaptiveImmediateDrills: @escaping () -> Bool = { false },
         adaptiveResetSiblingsOnMiss: @escaping () -> Bool = { false },
         octaveMatters: @escaping () -> Bool = { true },
         onModeChange: @escaping (SchedulerMode) -> Void
@@ -37,8 +36,8 @@ final class SchedulingCoordinator: ObservableObject {
         self.onModeChange = onModeChange
         self.spacedScheduler = SpacedMistakeScheduler(
             repository: repository,
-            clearanceProvider: spacedMistakeClearance,
-            minPassesProvider: spacedMistakeMinPasses
+            eventRepository: eventRepository,
+            clearanceProvider: spacedMistakeClearance
         )
         self.weaknessScheduler = WeaknessFocusedScheduler(
             spacedScheduler: spacedScheduler,
@@ -48,6 +47,7 @@ final class SchedulingCoordinator: ObservableObject {
         self.randomScheduler = RandomScheduler()
         self.adaptiveScheduler = AdaptiveScheduler(
             mistakeRepository: repository,
+            eventRepository: eventRepository,
             fragmentQueue: AdaptiveFragmentQueue(
                 repository: fragmentRepository,
                 octaveMatters: octaveMatters,
@@ -56,9 +56,7 @@ final class SchedulingCoordinator: ObservableObject {
             statsRepository: statsRepository,
             seedPicker: DifficultyTargetedSeedPicker(generator: sequenceGenerator),
             targetAccuracy: adaptiveTargetAccuracy,
-            clearance: spacedMistakeClearance,
-            minPasses: spacedMistakeMinPasses,
-            immediateDrills: adaptiveImmediateDrills
+            clearance: spacedMistakeClearance
         )
 
         self.activeScheduler = randomScheduler

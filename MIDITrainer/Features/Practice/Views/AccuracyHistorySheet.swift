@@ -65,7 +65,7 @@ private struct HistoryEntryRow: View {
                     .fontWeight(.medium)
 
                 // Time ago
-                Text(timeAgo(from: entry.createdAt))
+                Text(RelativeTime.ago(entry.createdAt))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -90,12 +90,6 @@ private struct HistoryEntryRow: View {
         let noteIndex = Int(midi) % 12
         let octave = Int(midi) / 12 - 1
         return "\(noteNames[noteIndex])\(octave)"
-    }
-
-    private func timeAgo(from date: Date) -> String {
-        let formatter = RelativeDateTimeFormatter()
-        formatter.unitsStyle = .abbreviated
-        return formatter.localizedString(for: date, relativeTo: Date())
     }
 }
 

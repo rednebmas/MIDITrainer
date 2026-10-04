@@ -22,11 +22,8 @@ struct QueuedFragment: Equatable, Identifiable {
     let intervalSemitones: Int
     let sourceName: String?
     var consecutiveCorrect: Int
-    var questionsSinceAsked: Int
     var totalFailures: Int
     let queuedAt: Date
-
-    var isDue: Bool { questionsSinceAsked >= AdaptiveTuning.fragmentSpacing }
 
     func identity(octaveMatters: Bool) -> FragmentIdentity {
         FragmentIdentity(

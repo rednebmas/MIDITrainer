@@ -8,6 +8,7 @@ struct GameStatsBarView: View {
     private var questionsToday: Int { model.questionsAnsweredToday }
     private var dailyGoal: Int { model.dailyGoal }
     private var streak: Int { model.currentStreak }
+    private var dayStreak: Int { model.dayStreak }
 
     var body: some View {
         HStack(spacing: 40) {
@@ -19,6 +20,8 @@ struct GameStatsBarView: View {
             dailyGoalView
 
             streakView
+
+            dayStreakView
         }
         .padding(.horizontal, 40)
         .padding(.vertical, 16)
@@ -177,6 +180,27 @@ struct GameStatsBarView: View {
         if streak >= 10 { return .orange }
         if streak > 0 { return .yellow }
         return .gray
+    }
+
+    // MARK: - Day Streak View
+
+    private var dayStreakView: some View {
+        HStack(spacing: 8) {
+            VStack(alignment: .trailing, spacing: 2) {
+                Text("\(dayStreak)")
+                    .font(.system(size: 18, weight: .bold, design: .rounded))
+                    .foregroundStyle(.primary)
+                    .contentTransition(.numericText())
+                    .animation(.spring(response: 0.3), value: dayStreak)
+
+                Text(dayStreak == 1 ? "day" : "days")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(.secondary)
+            }
+
+            Text("🗓️")
+                .font(.system(size: 20))
+        }
     }
 }
 

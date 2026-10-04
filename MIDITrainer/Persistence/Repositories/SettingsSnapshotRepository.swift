@@ -1,7 +1,7 @@
 import Foundation
 import SQLite3
 
-final class SettingsSnapshotRepository {
+nonisolated final class SettingsSnapshotRepository {
     private let db: Database
 
     init(db: Database) {

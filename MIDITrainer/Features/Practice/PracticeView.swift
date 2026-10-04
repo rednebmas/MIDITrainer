@@ -10,6 +10,7 @@ struct PracticeView: View {
     @State private var showingMissingOutput = false
     @State private var showingDebug = false
     @State private var showingAccuracyHistory = false
+    @State private var showingCardHistory = false
     @State private var bluetoothPickerBaselineEndpoints: Set<MIDIUniqueID> = []
 
     init(midiService: MIDIService, settingsStore: SettingsStore) {
@@ -64,6 +65,10 @@ struct PracticeView: View {
             Button("OK", role: .cancel) {}
         } message: {
             Text("Please select a MIDI destination before playing.")
+        }
+        .sheet(isPresented: $showingCardHistory) {
+            CardHistorySheet(model: model)
+                .presentationDetents([.medium, .large])
         }
         .sheet(isPresented: $showingAccuracyHistory) {
             AccuracyHistorySheet(
@@ -121,7 +126,11 @@ struct PracticeView: View {
             ActionBarView(
                 model: model,
                 onAction: handleAction,
-                onMidiSettingsTap: { showingMIDISettings = true }
+                onMidiSettingsTap: { showingMIDISettings = true },
+                onHistoryTap: {
+                    model.refreshCardHistory()
+                    showingCardHistory = true
+                }
             )
             .padding(.bottom, 8)
 

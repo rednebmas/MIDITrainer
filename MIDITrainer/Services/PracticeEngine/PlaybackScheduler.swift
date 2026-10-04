@@ -1,6 +1,6 @@
 import Foundation
 
-final class PlaybackScheduler {
+nonisolated final class PlaybackScheduler {
     private let midiService: MIDIService
     private let samplePlayer: PianoSamplePlayer?
     private let useSamples: () -> Bool

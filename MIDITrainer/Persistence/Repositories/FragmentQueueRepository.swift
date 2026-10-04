@@ -2,7 +2,7 @@ import Foundation
 import SQLite3
 
 /// Repository for persisting 2-note fragment drills queued by adaptive mode.
-final class FragmentQueueRepository {
+nonisolated final class FragmentQueueRepository {
     private let db: Database
 
     init(db: Database) {
@@ -18,8 +18,8 @@ final class FragmentQueueRepository {
         try db.readWrite { handle in
             let sql = """
             INSERT INTO fragment_queue (parentMistakeId, fromDegree, fromOctave, toDegree, toOctave,
-                intervalSemitones, sourceName, consecutiveCorrect, questionsSinceAsked, totalFailures, queuedAt)
-            VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0, 1, ?);
+                intervalSemitones, sourceName, consecutiveCorrect, totalFailures, queuedAt)
+            VALUES (?, ?, ?, ?, ?, ?, ?, 0, 1, ?);
             """
             var statement: OpaquePointer?
             guard sqlite3_prepare_v2(handle, sql, -1, &statement, nil) == SQLITE_OK else {
@@ -58,7 +58,6 @@ final class FragmentQueueRepository {
                 intervalSemitones: fragment.intervalSemitones,
                 sourceName: sourceName,
                 consecutiveCorrect: 0,
-                questionsSinceAsked: 0,
                 totalFailures: 1,
                 queuedAt: now
             )
@@ -69,7 +68,7 @@ final class FragmentQueueRepository {
         try db.readWrite { handle in
             let sql = """
             SELECT id, parentMistakeId, fromDegree, fromOctave, toDegree, toOctave,
-                   intervalSemitones, sourceName, consecutiveCorrect, questionsSinceAsked, totalFailures, queuedAt
+                   intervalSemitones, sourceName, consecutiveCorrect, totalFailures, queuedAt
             FROM fragment_queue
             ORDER BY queuedAt ASC, id ASC;
             """
@@ -97,20 +96,19 @@ final class FragmentQueueRepository {
                     intervalSemitones: Int(sqlite3_column_int(statement, 6)),
                     sourceName: sourceName,
                     consecutiveCorrect: Int(sqlite3_column_int(statement, 8)),
-                    questionsSinceAsked: Int(sqlite3_column_int(statement, 9)),
-                    totalFailures: Int(sqlite3_column_int(statement, 10)),
-                    queuedAt: Date(timeIntervalSince1970: sqlite3_column_double(statement, 11))
+                    totalFailures: Int(sqlite3_column_int(statement, 9)),
+                    queuedAt: Date(timeIntervalSince1970: sqlite3_column_double(statement, 10))
                 ))
             }
             return fragments
         }
     }
 
-    func update(id: Int64, consecutiveCorrect: Int, questionsSinceAsked: Int, totalFailures: Int) throws {
+    func update(id: Int64, consecutiveCorrect: Int, totalFailures: Int) throws {
         try db.readWrite { handle in
             let sql = """
             UPDATE fragment_queue
-            SET consecutiveCorrect = ?, questionsSinceAsked = ?, totalFailures = ?
+            SET consecutiveCorrect = ?, totalFailures = ?
             WHERE id = ?;
             """
             var statement: OpaquePointer?
@@ -120,31 +118,11 @@ final class FragmentQueueRepository {
             defer { sqlite3_finalize(statement) }
 
             sqlite3_bind_int(statement, 1, Int32(consecutiveCorrect))
-            sqlite3_bind_int(statement, 2, Int32(questionsSinceAsked))
-            sqlite3_bind_int(statement, 3, Int32(totalFailures))
-            sqlite3_bind_int64(statement, 4, id)
+            sqlite3_bind_int(statement, 2, Int32(totalFailures))
+            sqlite3_bind_int64(statement, 3, id)
 
             guard sqlite3_step(statement) == SQLITE_DONE else {
                 throw DatabaseError.statementFailed(message: "Failed to update fragment_queue")
-            }
-        }
-    }
-
-    func incrementAllCounters(excluding excludedId: Int64? = nil) throws {
-        try db.readWrite { handle in
-            if let excludedId {
-                let sql = "UPDATE fragment_queue SET questionsSinceAsked = questionsSinceAsked + 1 WHERE id != ?;"
-                var statement: OpaquePointer?
-                guard sqlite3_prepare_v2(handle, sql, -1, &statement, nil) == SQLITE_OK else {
-                    throw DatabaseError.statementFailed(message: "Failed to prepare fragment_queue increment")
-                }
-                defer { sqlite3_finalize(statement) }
-                sqlite3_bind_int64(statement, 1, excludedId)
-                guard sqlite3_step(statement) == SQLITE_DONE else {
-                    throw DatabaseError.statementFailed(message: "Failed to increment fragment_queue")
-                }
-            } else {
-                try Database.execute(statement: "UPDATE fragment_queue SET questionsSinceAsked = questionsSinceAsked + 1;", db: handle)
             }
         }
     }
