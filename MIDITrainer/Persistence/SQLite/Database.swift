@@ -252,6 +252,12 @@ extension Database {
                 "ALTER TABLE sing_result_v15 RENAME TO sing_result;",
                 "CREATE INDEX IF NOT EXISTS idx_sing_result_at ON sing_result(at);",
                 "COMMIT;"
+            ]),
+            Migration(version: 16, statements: [
+                // Harmony results: the interval and which side of the root the target was.
+                // NULL for every other drill and for rows from before Harmony existed.
+                "ALTER TABLE sing_result ADD COLUMN intervalSemitones INTEGER;",
+                "ALTER TABLE sing_result ADD COLUMN direction TEXT;"
             ])
         ]
     }()

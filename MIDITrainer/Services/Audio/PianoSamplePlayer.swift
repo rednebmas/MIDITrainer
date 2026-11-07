@@ -4,8 +4,6 @@ import Foundation
 /// Plays piano samples for given MIDI note numbers. One shared instance serves every feature.
 final class PianoSamplePlayer {
     static let shared = PianoSamplePlayer()
-    /// Notes with a real sample (E2 to C6); others play the nearest sample at the wrong pitch.
-    static let sampledNotes = 40...84
 
     private let engine: PianoAudioEngine
     private var sampleBuffers: [UInt8: AVAudioPCMBuffer] = [:]

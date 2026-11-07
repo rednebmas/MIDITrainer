@@ -22,8 +22,11 @@ struct SingResultView: View {
 
     private var title: String {
         guard let result = model.lastResult else { return "Last note" }
-        let name = NoteName.label(midiNote: result.targetMidi)
-        return result.grade == nil ? "Last note: \(name), skipped" : "Last note: \(name)"
+        let name = NoteName.label(midiNote: result.prompt.target)
+        let note = result.prompt.harmony.map {
+            "Last: \($0.interval.name) \($0.directionWord) \(NoteName.label(midiNote: $0.root)), \(name)"
+        } ?? "Last note: \(name)"
+        return result.grade == nil ? "\(note), skipped" : note
     }
 
     private var center: String {

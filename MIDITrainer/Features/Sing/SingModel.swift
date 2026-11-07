@@ -5,11 +5,13 @@ final class SingModel: ObservableObject {
     static let resultSeconds = 2.0
 
     @Published var drill: SingDrill = .random
+    @Published var harmony = HarmonyOptions()
     @Published private(set) var phase: Phase = .idle
-    @Published private(set) var targetMidi: Int?
+    @Published private(set) var prompt: SingPrompt?
     @Published private(set) var live = LiveReading.none
     @Published private(set) var lastResult: LastResult?
     @Published private(set) var progress: [SingDayProgress] = []
+    @Published private(set) var intervalStats: [HarmonyIntervalStats] = []
     @Published private(set) var notice: Notice?
     @Published private(set) var isRunning = false
 
@@ -61,6 +63,7 @@ final class SingModel: ObservableObject {
 
     func refreshProgress() {
         progress = (try? repository.dailyProgress()) ?? []
+        intervalStats = (try? repository.harmonyIntervalStats()) ?? []
     }
 
     private func run(seed: UInt64) async {
@@ -85,27 +88,25 @@ final class SingModel: ObservableObject {
             drill: drill,
             range: settingsStore.singingRange,
             scale: Scale(key: settings.key, type: settings.scaleType),
+            harmony: harmony,
             rng: SeededGenerator(seed: seed)
         )
         while !Task.isCancelled {
-            let target = sequence.next()
-            guard let outcome = await runNote(target: target), !Task.isCancelled else { return }
-            switch outcome {
-            case .silent: return finish(notice: .noVoiceHeard)
-            case .held(let grade, let seconds): record(target: target, grade: grade, secondsToHold: seconds)
-            case .skipped: record(target: target, grade: nil, secondsToHold: nil)
-            }
+            let prompt = sequence.next()
+            guard let outcome = await run(prompt), !Task.isCancelled else { return }
+            guard outcome != .silent else { return finish(notice: .noVoiceHeard) }
+            record(outcome, prompt: prompt)
             await sleep(Self.resultSeconds)
         }
     }
 
-    private func runNote(target: Int) async -> SingAttemptOutcome? {
-        targetMidi = target
+    private func run(_ prompt: SingPrompt) async -> SingAttemptOutcome? {
+        self.prompt = prompt
         live = .none
         trace.reset()
         let note = SingNoteSession(
-            target: target,
-            plan: SingTrialPlan(outputIsHeadphones: audio.outputIsHeadphones),
+            prompt: prompt,
+            plan: SingTrialPlan(outputIsHeadphones: audio.outputIsHeadphones, drill: drill),
             holdSeconds: settingsStore.singingHoldSeconds,
             audio: audio, listener: listener, sleep: sleep,
             onPhase: { [weak self] in self?.phase = $0 }
@@ -115,15 +116,11 @@ final class SingModel: ObservableObject {
         return await note.run()
     }
 
-    private func record(target: Int, grade: SungNoteGrade?, secondsToHold: TimeInterval?) {
-        if let grade, let secondsToHold {
-            try? repository.save(grade, secondsToHold: secondsToHold, drill: drill, targetMidi: target)
-        } else {
-            try? repository.saveSkip(drill: drill, targetMidi: target)
-            live = .none
-        }
+    private func record(_ outcome: SingAttemptOutcome, prompt: SingPrompt) {
+        try? repository.save(outcome, prompt: prompt, drill: drill)
+        if outcome == .skipped { live = .none }
         refreshProgress()
-        lastResult = LastResult(targetMidi: target, grade: grade, secondsToHold: secondsToHold)
+        lastResult = LastResult(prompt: prompt, outcome: outcome)
         phase = .result
     }
 
@@ -138,7 +135,7 @@ final class SingModel: ObservableObject {
             audioActive = false
         }
         phase = .idle
-        targetMidi = nil
+        prompt = nil
         live = .none
         trace.reset()
         self.notice = notice

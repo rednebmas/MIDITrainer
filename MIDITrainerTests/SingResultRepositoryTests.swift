@@ -35,9 +35,9 @@ final class SingResultRepositoryTests: XCTestCase {
 
     func testDailyProgressAveragesAbsoluteMissPerPracticeDay() throws {
         let boundary = PracticeDay.startOfCurrentPracticeDay()
-        try repository.save(grade(center: 20), secondsToHold: 1.5, drill: .random, targetMidi: 45, at: boundary.addingTimeInterval(60))
-        try repository.save(grade(center: -10), secondsToHold: 2.5, drill: .scale, targetMidi: 45, at: boundary.addingTimeInterval(120))
-        try repository.save(grade(center: 40), secondsToHold: 4, drill: .random, targetMidi: 45, at: boundary.addingTimeInterval(-60))
+        try repository.save(.held(grade(center: 20), secondsToHold: 1.5), prompt: SingPrompt(target: 45), drill: .random, at: boundary.addingTimeInterval(60))
+        try repository.save(.held(grade(center: -10), secondsToHold: 2.5), prompt: SingPrompt(target: 45), drill: .scale, at: boundary.addingTimeInterval(120))
+        try repository.save(.held(grade(center: 40), secondsToHold: 4), prompt: SingPrompt(target: 45), drill: .random, at: boundary.addingTimeInterval(-60))
 
         let days = try repository.dailyProgress()
         XCTAssertEqual(days.map(\.noteCount), [1, 2], "oldest first; before 4am belongs to the previous day")
@@ -50,14 +50,14 @@ final class SingResultRepositoryTests: XCTestCase {
     func testDailyProgressIsLimitedToRecentDays() throws {
         let now = Date()
         for day in 0..<20 {
-            try repository.save(grade(center: 5), secondsToHold: 1, drill: .random, targetMidi: 45, at: now.addingTimeInterval(-Double(day) * 86_400))
+            try repository.save(.held(grade(center: 5), secondsToHold: 1), prompt: SingPrompt(target: 45), drill: .random, at: now.addingTimeInterval(-Double(day) * 86_400))
         }
         XCTAssertEqual(try repository.dailyProgress(limit: 14).count, 14)
     }
 
     func testSkipsAreStoredButLeftOutOfProgress() throws {
-        try repository.save(grade(center: 10), secondsToHold: 3.4, drill: .random, targetMidi: 45)
-        try repository.saveSkip(drill: .scale, targetMidi: 50)
+        try repository.save(.held(grade(center: 10), secondsToHold: 3.4), prompt: SingPrompt(target: 45), drill: .random)
+        try repository.save(.skipped, prompt: SingPrompt(target: 50), drill: .scale)
         XCTAssertEqual(try rows(), ["graded 3 10", "skipped -1 -1"])
         let today = try XCTUnwrap(try repository.dailyProgress().last)
         XCTAssertEqual(today.noteCount, 1)
@@ -78,7 +78,7 @@ final class SingResultRepositoryTests: XCTestCase {
         repository = SingResultRepository(db: db)
         XCTAssertEqual(try rows(), ["graded -1 -12"])
         XCTAssertEqual(try repository.dailyProgress().last?.averageWobbleCents ?? 0, 30, accuracy: 0.01)
-        try repository.saveSkip(drill: .random, targetMidi: 45)
+        try repository.save(.skipped, prompt: SingPrompt(target: 45), drill: .random)
         XCTAssertEqual(try rows().count, 2)
     }
 
@@ -91,7 +91,7 @@ final class SingResultRepositoryTests: XCTestCase {
                 """, db: handle)
             }
         }
-        try repository.save(grade(center: 0), secondsToHold: 1, drill: .random, targetMidi: 45)
+        try repository.save(.held(grade(center: 0), secondsToHold: 1), prompt: SingPrompt(target: 45), drill: .random)
         let today = try XCTUnwrap(try repository.dailyProgress().last)
         XCTAssertEqual(today.noteCount, 4)
         XCTAssertEqual(today.averageMissCents, 22.5, accuracy: 0.5)

@@ -13,7 +13,7 @@ decode "$session/TRACK03.WAV" "$work/piano.f32"
 
 swiftc -O -o "$work/sing_check" \
     "$root"/MIDITrainer/Domain/Singing/*.swift \
-    "$root/MIDITrainer/Domain/Music/MusicTheory.swift" \
-    "$root/scripts/sing_check/main.swift"
+    "$root/MIDITrainer/Domain/Music/MusicTheory.swift" "$root/MIDITrainer/Domain/Music/IntervalName.swift" \
+    "$root/scripts/sing_check/main.swift" "$root/scripts/sing_check/Recording.swift"
 
 "$work/sing_check" "$work/voice.f32" "$work/piano.f32" 44100

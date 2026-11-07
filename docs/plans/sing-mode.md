@@ -16,10 +16,19 @@ Measured from Sam's voice on 2026-11-07 (C, C#, and A major scales against a pia
 - **Drills:** chosen from a drop-down menu (no segmented controls).
   - **Random notes:** seeded random notes in range, never the same note twice in a row.
   - **Scales:** up and back down in the Practice key and scale, within range.
+  - **Harmony:** the piano sounds a root, and the prompt names only the job, such as "Sing a major 3rd above". The singer holds the target using the same hold, Replay, Skip, and held-part grading.
+    - Intervals: minor 3rd, major 3rd, perfect 4th, perfect 5th, minor 6th, major 6th, and octave. An Interval menu offers "Random (common)" (seeded random from that set, the default) or one interval to drill. A Direction menu offers Above (the default), Below, or Above or below.
+    - The two menus sit on the Sing screen beside the drill menu, shown only for Harmony and locked while a drill runs. They're changed between runs and aren't persisted, like the drill itself.
+    - The target always lies in the singing range, and the root is derived from it. The root may fall outside the singing range but must be a sampled piano note (E2–C6). A direction whose root would leave the piano falls back to the other side, which always fits for intervals up to an octave. Any octave of the target counts, and the target never repeats twice in a row.
+    - The graph labels the zone "target", not a note name, and draws a dashed "root" line where the root sits in the nearest octave. The vertical scale widens to keep that line on screen.
+    - A "By interval" section, shown only for Harmony, lists each interval's average miss and average time to hold (held notes only) and its skip rate across all Harmony attempts. A miss over 25 cents or a skip rate over 25% is shown in orange.
   - Held notes and Jumps were merged into Random notes: both drew random notes in range, and Jumps only ruled out steps under a minor third. From memory was removed.
   - Stored rows from retired drills ("held", "jumps", "fromMemory") are kept as they are. The drill column is never decoded back into a drill, and those rows still count in progress.
 - **Grading:** once held, the center, in-zone share, and wobble are measured over the held window only (from when the smoothed center entered the zone to the hold's completion), so the slide in doesn't skew them. The wobble needs at least 0.8 s of held frames, so it reads "–" with holds shorter than that. Six seconds with no voice stops the drill with a message instead of looping the piano.
-- **Speaker bleed:** through the speaker, the reference plays for 1.5 s and stops, with a 0.15 s tail, before any frame is graded or drawn. With headphones (wired, A2DP, BLE, or HFP outputs), the reference keeps sounding while Sam sings.
+- **Speaker bleed:** through the speaker, the reference (a Harmony root included) plays for 1.5 s and stops, with a 0.15 s tail, before any frame is graded or drawn. With headphones (wired, A2DP, BLE, or HFP outputs), the reference keeps sounding while Sam sings, and a Harmony root is re-struck every 2 s as the sample decays.
+  - Measured with `scripts/sing_check/bleed.sh`, which mixed Sam's recorded scales with the app's piano samples as a root (280 trials: 26 sung notes × 7 intervals, above and below where the root is sampled). The tracker followed the voice on 91%, 77%, 57%, and 40% of voiced frames with the voice 12, 6, 0, and −6 dB over the piano.
+  - Held centers shifted by up to 3, 5, 9, and 16 cents at those levels. With the root alone and nobody singing, an octave "held" in 12 to 28 of 28 trials, because the root is the target's pitch class.
+  - An iPad's speakers sit centimeters from its mics, so a level near 0 dB is the realistic assumption. No real iPad level was measured. The root therefore stops on the speaker.
 - **Range:** a Settings "Singing" section sets the lowest and highest note, defaulting to A2–C4 and limited to the sampled piano range E2–C6. The range is stored only once a stepper moves, so the earlier A2–A3 default was never saved on its own. A stored A2–A3 is moved to A2–C4 once, behind a migration flag; any other stored range stays.
 - **Progress:** the Sing screen charts the average absolute miss and the average wobble of graded notes per practice day (4 am rollover), for the last 14 days sung.
 - **Microphone:** the mic runs only while a drill runs. It stops on Stop, on leaving the tab, on backgrounding, and on an audio interruption. A denied permission shows an explanation and an Open Settings link.
@@ -38,9 +47,10 @@ Measured from Sam's voice on 2026-11-07 (C, C#, and A major scales against a pia
 
 - Domain: `MIDITrainer/Domain/Singing/` (tracker, wobble meter, grade, recorder, drills, trial plan, sequence)
 - Audio: `MIDITrainer/Services/Audio/` (`AudioSessionMode`, `MicrophoneCapture`, `SingAudio`, `PianoSamplePlayer`)
-- Persistence: `sing_result(id, outcome 'graded'|'skipped', drill, targetMidi, centerCents NULL, zoneShare NULL, wobbleCents NULL, secondsToHold NULL, at)` with an index on `at`. Migration 14 created it, and migration 15 rebuilt it so skips can leave the measurements null, keeping existing rows as graded. Read and written through `SingResultRepository`.
+- Persistence: `sing_result(id, outcome 'graded'|'skipped', drill, targetMidi, centerCents NULL, zoneShare NULL, wobbleCents NULL, secondsToHold NULL, at, intervalSemitones NULL, direction 'above'|'below' NULL)` with an index on `at`. Migration 14 created it, migration 15 rebuilt it so skips can leave the measurements null (keeping existing rows as graded), and migration 16 added the Harmony interval and direction, null for every other row. Read and written through `SingResultRepository`.
 - Feature: `MIDITrainer/Features/Sing/` (`SingModel` runs the drill, `SingNoteSession` runs one note with Replay and Skip, and `SingNoteListener` turns frames into an outcome)
-- Real-data harness: `scripts/sing_check/run.sh <session dir>` compiles the domain code and compares against the spike's numbers, and reports how many recorded notes reach a 0.5 s and a 1.0 s hold. Recordings are never committed.
+- Domain: `HarmonyInterval`, `HarmonyStep`, and `SingPrompt` (target and optional root), with `HarmonyPicker` choosing prompts for `SingDrillSequence`.
+- Real-data harness: `scripts/sing_check/run.sh <session dir>` compiles the domain code and compares against the spike's numbers, and reports how many recorded notes reach a 0.5 s and a 1.0 s hold. `scripts/sing_check/bleed.sh <session dir>` measures tracking with a piano root mixed in. Recordings are never committed.
 
 ## Acceptance criteria
 
@@ -52,3 +62,6 @@ Measured from Sam's voice on 2026-11-07 (C, C#, and A major scales against a pia
 - A stored A2–A3 range becomes A2–C4 once. Other stored ranges are untouched.
 - Practice playback and MIDI work after switching to Sing and back, in both directions.
 - The microphone usage string is present in Debug and Release. PRIVACY.md states that audio is analyzed on the device and never recorded or transmitted.
+- Harmony targets stay in the singing range, and roots stay on sampled notes. Each direction and interval choice is respected, and sequences are reproducible from the seed.
+- In Harmony, singing the root never completes a hold. Any octave of the target does.
+- Harmony results store the interval and direction. Rows from before migration 16 stay valid, and the per-interval section excludes other drills.
