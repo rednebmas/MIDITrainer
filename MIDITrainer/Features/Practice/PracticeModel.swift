@@ -343,6 +343,11 @@ final class PracticeModel: ObservableObject {
         settingsStore.setDeviceSettings(settings, for: name)
     }
 
+    /// Practice reacts to MIDI input only while its tab is on screen.
+    func setVisible(_ isVisible: Bool) {
+        engine.acceptsInput = isVisible
+    }
+
     func injectNoteOn(_ noteNumber: UInt8) {
         // Convert volume (0.0-1.0) to MIDI velocity (0-127)
         let velocity = UInt8(min(max(settingsStore.midiOutputVolume * 127.0, 0), 127))
@@ -508,6 +513,7 @@ final class PracticeModel: ObservableObject {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] event in
                 guard let self,
+                      self.engine.acceptsInput,
                       !self.useOnScreenKeyboard,
                       self.currentDeviceSettings?.playSamplesForMIDIInput == true,
                       case .noteOn(let noteNumber, let velocity) = event,

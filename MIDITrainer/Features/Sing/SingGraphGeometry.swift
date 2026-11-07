@@ -47,4 +47,12 @@ nonisolated struct SingGraphGeometry: Equatable {
         runs.append(current)
         return runs.filter { $0.count >= minimumRunFrames }
     }
+
+    /// One run per stretch of a MIDI note held on consecutive frames, at the note's exact pitch.
+    static func keySegments(_ keys: [KeyFrame], target: Int) -> [[(time: TimeInterval, cents: Double)]] {
+        let notes = keys.reduce(into: Set<Int>()) { $0.formUnion($1.notes) }
+        return notes.sorted().flatMap { note in
+            segments(keys.map { PitchFrame(time: $0.time, midi: $0.notes.contains(note) ? Double(note) : nil) }, target: target)
+        }
+    }
 }

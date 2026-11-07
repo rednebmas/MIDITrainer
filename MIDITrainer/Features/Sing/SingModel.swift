@@ -14,6 +14,9 @@ final class SingModel: ObservableObject {
     @Published private(set) var intervalStats: [HarmonyIntervalStats] = []
     @Published private(set) var notice: Notice?
     @Published private(set) var isRunning = false
+    @Published private(set) var isFocused = false {
+        didSet { listener.isFocused = isFocused }
+    }
 
     let settingsStore: SettingsStore
 
@@ -26,9 +29,8 @@ final class SingModel: ObservableObject {
     private var audioActive = false
 
     init(
-        settingsStore: SettingsStore,
-        audio: SingAudio,
-        repository: SingResultRepository,
+        settingsStore: SettingsStore, audio: SingAudio, repository: SingResultRepository,
+        keyboardEvents: AnyPublisher<KeyboardEvent, Never> = Empty().eraseToAnyPublisher(),
         sleep: @escaping (TimeInterval) async -> Void = { try? await Task.sleep(for: .seconds($0)) }
     ) {
         self.settingsStore = settingsStore
@@ -36,6 +38,7 @@ final class SingModel: ObservableObject {
         self.repository = repository
         self.sleep = sleep
         listener.onLive = { [weak self] in self?.live = $0 }
+        listener.observe(keyboardEvents)
         refreshProgress()
     }
 
@@ -53,12 +56,13 @@ final class SingModel: ObservableObject {
         finish(notice: nil)
     }
 
-    func replay() {
-        currentNote?.replay()
-    }
+    func replay() { currentNote?.replay() }
+    func skip() { currentNote?.skip() }
 
-    func skip() {
-        currentNote?.skip()
+    /// Focus repeats the note ungraded; turning it off starts a fresh, graded attempt.
+    func toggleFocus() {
+        guard isRunning else { return }
+        isFocused.toggle()
     }
 
     func refreshProgress() {
@@ -127,6 +131,7 @@ final class SingModel: ObservableObject {
     private func finish(notice: Notice?) {
         drillTask = nil
         isRunning = false
+        isFocused = false
         currentNote?.cancel()
         listener.cancel()
         if audioActive {

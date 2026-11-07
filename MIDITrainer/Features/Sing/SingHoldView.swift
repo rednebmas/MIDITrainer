@@ -33,11 +33,14 @@ struct SingHoldView: View {
 
     private var holdLabel: String {
         let held = model.live.holdProgress * holdSeconds
-        return "Hold \(held.formatted(.number.precision(.fractionLength(1)))) / \(holdSeconds.formatted(.number.precision(.fractionLength(1)))) s"
+        let hold = "Hold \(held.formatted(.number.precision(.fractionLength(1)))) / \(holdSeconds.formatted(.number.precision(.fractionLength(1)))) s"
+        return model.isFocused ? "\(hold)   Held ×\(model.live.focusedHolds)" : hold
     }
 
     private var hint: (text: String, color: Color) {
-        guard model.phase == .sing, let cents = model.live.smoothedCents else { return ("", .secondary) }
+        guard model.phase == .sing else { return ("", .secondary) }
+        if model.live.keysDown { return ("Keys down: release to be graded", SingPitchGraphView.keysColor) }
+        guard let cents = model.live.smoothedCents else { return ("", .secondary) }
         if cents > SungNoteGrade.zoneCents { return ("Sharp: come down", .orange) }
         if cents < -SungNoteGrade.zoneCents { return ("Flat: come up", .orange) }
         return ("In the zone", .green)

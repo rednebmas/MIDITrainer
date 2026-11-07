@@ -9,6 +9,8 @@ protocol MIDIService: AnyObject {
     var selectedOutputPublisher: AnyPublisher<MIDIEndpoint?, Never> { get }
     var isScanningPublisher: AnyPublisher<Bool, Never> { get }
     var noteEvents: AnyPublisher<MIDINoteEvent, Never> { get }
+    /// Sustain pedal (CC64) changes: true when pressed (value 64 or more).
+    var sustainEvents: AnyPublisher<Bool, Never> { get }
 
     func start()
     func stop()

@@ -59,6 +59,8 @@ struct PracticeView: View {
         }) {
             BluetoothMIDIPicker()
         }
+        .onAppear { model.setVisible(true) }
+        .onDisappear { model.setVisible(false) }
         .onChange(of: model.availableOutputs) { _, _ in dismissBluetoothPickerIfNewEndpoint() }
         .onChange(of: model.availableInputs) { _, _ in dismissBluetoothPickerIfNewEndpoint() }
         .alert("MIDI output not available", isPresented: $showingMissingOutput) {

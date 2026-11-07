@@ -4,8 +4,8 @@ struct SingView: View {
     @StateObject private var model: SingModel
     @Environment(\.scenePhase) private var scenePhase
 
-    init(settingsStore: SettingsStore) {
-        _model = StateObject(wrappedValue: SingModel.live(settingsStore: settingsStore))
+    init(settingsStore: SettingsStore, midiService: MIDIService) {
+        _model = StateObject(wrappedValue: SingModel.live(settingsStore: settingsStore, midiService: midiService))
     }
 
     var body: some View {
@@ -39,6 +39,7 @@ struct SingView: View {
             Spacer()
 
             if model.isRunning {
+                SingFocusButton(model: model)
                 Group {
                     Button("Replay", systemImage: "speaker.wave.2.fill") { model.replay() }
                     Button("Skip", systemImage: "forward.end.fill") { model.skip() }

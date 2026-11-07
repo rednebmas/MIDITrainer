@@ -219,6 +219,12 @@ nonisolated final class PracticeEngine: ObservableObject {
         }
     }
 
+    /// Off while Practice isn't on screen, so keys played in another tab (such as Sing) can't
+    /// answer a question or advance one. Releases are still tracked so held keys stay accurate.
+    var acceptsInput = true {
+        didSet { if acceptsInput { checkPendingCompletionAction() } }
+    }
+
     private func bindMIDI() {
         midiService.noteEvents
             .receive(on: DispatchQueue.main)
@@ -226,11 +232,13 @@ nonisolated final class PracticeEngine: ObservableObject {
                 guard let self else { return }
                 switch event {
                 case .noteOn(let noteNumber, _):
+                    guard self.acceptsInput else { return }
                     self.heldNotes.insert(noteNumber)
                     if self.handleReplayHotkey(noteNumber: noteNumber) { return }
                     self.handle(noteOn: noteNumber)
                 case .noteOff(let noteNumber):
                     self.heldNotes.remove(noteNumber)
+                    guard self.acceptsInput else { return }
                     if self.pendingCorrectNoteNumbers.remove(noteNumber) != nil {
                         self.errorNoteIndex = nil
                     }
