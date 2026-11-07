@@ -35,8 +35,7 @@ struct SingPromptView: View {
             case .audioFailed: return "Couldn't start the microphone"
             case nil: return "Ready"
             }
-        case .listenToPiano: return "Listen: \(noteName)"
-        case .silence: return model.drill == .fromMemory ? "Hold it in your head" : "Listen: \(noteName)"
+        case .listenToPiano, .silence: return "Listen: \(noteName)"
         case .sing: return "Sing \(noteName)"
         case .result: return "Next note coming"
         }

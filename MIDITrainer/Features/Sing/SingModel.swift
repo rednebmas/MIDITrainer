@@ -4,7 +4,7 @@ import Foundation
 final class SingModel: ObservableObject {
     static let resultSeconds = 2.0
 
-    @Published var drill: SingDrill = .held
+    @Published var drill: SingDrill = .random
     @Published private(set) var phase: Phase = .idle
     @Published private(set) var targetMidi: Int?
     @Published private(set) var live = LiveReading.none
@@ -105,7 +105,7 @@ final class SingModel: ObservableObject {
         trace.reset()
         let note = SingNoteSession(
             target: target,
-            plan: SingTrialPlan(drill: drill, outputIsHeadphones: audio.outputIsHeadphones),
+            plan: SingTrialPlan(outputIsHeadphones: audio.outputIsHeadphones),
             holdSeconds: settingsStore.singingHoldSeconds,
             audio: audio, listener: listener, sleep: sleep,
             onPhase: { [weak self] in self?.phase = $0 }
