@@ -39,8 +39,20 @@ struct SingView: View {
                     Text(drill.displayName).tag(drill)
                 }
             }
-            .pickerStyle(.segmented)
+            .pickerStyle(.menu)
             .disabled(model.isRunning)
+
+            Spacer()
+
+            if model.isRunning {
+                Group {
+                    Button("Replay", systemImage: "speaker.wave.2.fill") { model.replay() }
+                    Button("Skip", systemImage: "forward.end.fill") { model.skip() }
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.large)
+                .disabled(model.phase != .sing)
+            }
 
             Button(model.isRunning ? "Stop" : "Start") {
                 if model.isRunning { model.stop() } else { model.start() }
@@ -54,6 +66,7 @@ struct SingView: View {
     private var practiceColumn: some View {
         VStack(spacing: 12) {
             SingPromptView(model: model)
+            SingHoldView(model: model)
             SingPitchGraphView(model: model)
             StraightnessMeterView(model: model)
         }

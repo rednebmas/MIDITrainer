@@ -29,8 +29,10 @@ This repo is a SwiftUI iPad app: a MIDI-based piano trainer. The app plays a 1-b
 
 ## Sing mode rules
 
-- **Grade the settled note:** skip 0.25 s after voice onset; any octave counts (wrap to ±6 semitones); zone is ±25 cents.
-- **Speaker bleed:** never grade or draw mic frames while the reference plays through the speaker; it stops first. With headphones it may keep sounding.
+- **Grade the held note:** center, zone share, and wobble come from the held window only; any octave counts (wrap to ±6 semitones); zone is ±25 cents.
+- **Hold to advance:** the next note comes only after the 0.25 s rolling-median center stays in the zone for `singingHoldSeconds` (default 1.0 s), or Sam taps Skip. Time to hold counts from the first sing prompt, including replays.
+- **Skips:** store skips as `outcome = 'skipped'` with null measurements, and keep them out of progress averages.
+- **Speaker bleed:** never grade or draw mic frames while the reference plays through the speaker, Replay included; it stops first. With headphones it may keep sounding.
 - **Wobble:** use `WobbleMeter` (ported from SongCoach's validated `vibrato_check.py`); a plain standard deviation reports false wobble. Check changes with `scripts/sing_check/run.sh`.
 - **Audio session:** only `AudioSessionMode` sets the session, and only `PianoSamplePlayer.switchSession` applies it, because the shared piano engine must stop across the switch. Always pass explicit, validated formats to connects and taps.
 - **Mic lifetime:** the mic runs only during a drill, and stops on Stop, tab change, backgrounding, or interruption. Silence stops the drill instead of looping the piano.

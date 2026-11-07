@@ -14,20 +14,14 @@ final class SingDrillTests: XCTestCase {
         for drill in SingDrill.allCases {
             XCTAssertEqual(notes(drill, seed: 42), notes(drill, seed: 42), "\(drill)")
         }
-        XCTAssertNotEqual(notes(.held, seed: 1), notes(.held, seed: 2))
+        XCTAssertNotEqual(notes(.random, seed: 1), notes(.random, seed: 2))
     }
 
-    func testRandomDrillsStayInRangeWithoutRepeatingANote() {
-        for drill in [SingDrill.held, .jumps, .fromMemory] {
-            let sung = notes(drill)
-            XCTAssertTrue(sung.allSatisfy(range.contains), "\(drill)")
-            XCTAssertTrue(zip(sung, sung.dropFirst()).allSatisfy { $0 != $1 }, "\(drill)")
-        }
-    }
-
-    func testJumpsLeapAtLeastAMinorThirdAndAtMostAnOctave() {
-        let sung = notes(.jumps)
-        XCTAssertTrue(zip(sung, sung.dropFirst()).allSatisfy { (3...12).contains(abs($0 - $1)) })
+    func testRandomNotesStayInRangeWithoutRepeatingAndCoverIt() {
+        let sung = notes(.random, count: 200)
+        XCTAssertTrue(sung.allSatisfy(range.contains))
+        XCTAssertTrue(zip(sung, sung.dropFirst()).allSatisfy { $0 != $1 })
+        XCTAssertEqual(Set(sung), Set(range))
     }
 
     func testScalesWalkUpAndBackDownInsideTheRange() {
@@ -35,17 +29,14 @@ final class SingDrillTests: XCTestCase {
     }
 
     func testSingleNoteRangeStillProducesNotes() {
-        XCTAssertEqual(notes(.jumps, count: 3, range: 50...50), [50, 50, 50])
+        XCTAssertEqual(notes(.random, count: 3, range: 50...50), [50, 50, 50])
         XCTAssertEqual(notes(.scale, count: 2, range: 49...49), [49, 49])
     }
 
     func testSpeakerPlaybackNeverOverlapsGrading() {
-        for drill in SingDrill.allCases {
-            XCTAssertTrue(SingTrialPlan(drill: drill, outputIsHeadphones: false).stopsReference, "\(drill)")
-        }
-        XCTAssertFalse(SingTrialPlan(drill: .held, outputIsHeadphones: true).stopsReference)
-        let memory = SingTrialPlan(drill: .fromMemory, outputIsHeadphones: true)
-        XCTAssertTrue(memory.stopsReference)
-        XCTAssertGreaterThanOrEqual(memory.silenceSeconds, 1)
+        let speaker = SingTrialPlan(outputIsHeadphones: false)
+        XCTAssertTrue(speaker.stopsReference)
+        XCTAssertGreaterThan(speaker.silenceSeconds, 0)
+        XCTAssertFalse(SingTrialPlan(outputIsHeadphones: true).stopsReference)
     }
 }

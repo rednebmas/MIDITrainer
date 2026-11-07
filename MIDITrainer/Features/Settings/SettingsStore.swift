@@ -117,10 +117,14 @@ final class SettingsStore: ObservableObject {
     }
     /// Lowest and highest notes the Sing drills may ask for (MIDI note numbers)
     @Published var singingRangeLow: Int {
-        didSet { defaults.set(singingRangeLow, forKey: singingRangeLowKey) }
+        didSet { defaults.set(singingRangeLow, forKey: Self.singingRangeLowKey) }
     }
     @Published var singingRangeHigh: Int {
-        didSet { defaults.set(singingRangeHigh, forKey: singingRangeHighKey) }
+        didSet { defaults.set(singingRangeHigh, forKey: Self.singingRangeHighKey) }
+    }
+    /// Seconds a sung note must stay in the zone before the Sing drill moves on
+    @Published var singingHoldSeconds: Double {
+        didSet { defaults.set(singingHoldSeconds, forKey: singingHoldSecondsKey) }
     }
     /// True when the app is opened after a multi-day break, suggesting a key change
     /// before the session starts (mid-session key changes tank the score).
@@ -157,8 +161,10 @@ final class SettingsStore: ObservableObject {
     private let spacedMistakeClearanceKey = "com.sambender.miditrainer.spacedMistakeClearance"
     private let adaptiveTargetAccuracyKey = "com.sambender.miditrainer.adaptiveTargetAccuracy"
     private let adaptiveResetSiblingsOnMissKey = "com.sambender.miditrainer.adaptiveResetSiblingsOnMiss"
-    private let singingRangeLowKey = "com.sambender.miditrainer.singingRangeLow"
-    private let singingRangeHighKey = "com.sambender.miditrainer.singingRangeHigh"
+    private static let singingRangeLowKey = "com.sambender.miditrainer.singingRangeLow"
+    private static let singingRangeHighKey = "com.sambender.miditrainer.singingRangeHigh"
+    private static let singingRangeMigratedKey = "com.sambender.miditrainer.singingRangeMigratedToC4"
+    private let singingHoldSecondsKey = "com.sambender.miditrainer.singingHoldSeconds"
     private let deviceSettingsKey = "com.sambender.miditrainer.deviceSettings"
 
     private static let keyChangePromptGapDays = 2
@@ -208,8 +214,10 @@ final class SettingsStore: ObservableObject {
         self.spacedMistakeClearance = defaults.object(forKey: spacedMistakeClearanceKey) as? Int ?? 3
         self.adaptiveTargetAccuracy = defaults.object(forKey: adaptiveTargetAccuracyKey) as? Double ?? 0.70
         self.adaptiveResetSiblingsOnMiss = defaults.object(forKey: adaptiveResetSiblingsOnMissKey) as? Bool ?? false
-        self.singingRangeLow = defaults.object(forKey: singingRangeLowKey) as? Int ?? 45
-        self.singingRangeHigh = defaults.object(forKey: singingRangeHighKey) as? Int ?? 57
+        Self.migrateOldSingingRangeDefault(defaults)
+        self.singingRangeLow = defaults.object(forKey: Self.singingRangeLowKey) as? Int ?? 45
+        self.singingRangeHigh = defaults.object(forKey: Self.singingRangeHighKey) as? Int ?? 60
+        self.singingHoldSeconds = defaults.object(forKey: singingHoldSecondsKey) as? Double ?? 1.0
 
         if let data = defaults.data(forKey: deviceSettingsKey),
            let decoded = try? JSONDecoder().decode([String: DeviceSettings].self, from: data) {
@@ -228,6 +236,16 @@ final class SettingsStore: ObservableObject {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.checkForDayRollover() }
             .store(in: &cancellables)
+    }
+
+    /// The range used to default to A2–A3. It is only stored once a stepper moves, so a stored
+    /// A2–A3 means it was set by hand; it still moves to the new A2–C4 default once.
+    private static func migrateOldSingingRangeDefault(_ defaults: UserDefaults) {
+        guard !defaults.bool(forKey: singingRangeMigratedKey) else { return }
+        defaults.set(true, forKey: singingRangeMigratedKey)
+        if defaults.object(forKey: singingRangeLowKey) as? Int == 45, defaults.object(forKey: singingRangeHighKey) as? Int == 57 {
+            defaults.set(60, forKey: singingRangeHighKey)
+        }
     }
 
     var singingRange: ClosedRange<Int> {

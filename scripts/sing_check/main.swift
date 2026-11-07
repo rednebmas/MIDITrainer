@@ -77,6 +77,30 @@ func report(_ label: String, _ centers: [Double]) {
     print(line)
 }
 
+func reportHolds(voice: [PitchFrame], notes: [PianoNote]) {
+    for holdSeconds in [0.5, 1.0] {
+        var grades: [(seconds: Double, grade: SungNoteGrade)] = []
+        var longest: [Double] = []
+        for note in notes {
+            var recorder = SungNoteRecorder(targetMidi: note.target, holdSeconds: holdSeconds)
+            var detector = HoldDetector(targetMidi: note.target, holdSeconds: .infinity)
+            var best = 0.0
+            for frame in voice where frame.time >= note.start && frame.time < note.end {
+                recorder.append(frame)
+                detector.append(frame)
+                best = max(best, detector.heldSeconds)
+            }
+            longest.append(best)
+            if case .finished(.held(let grade, let seconds)) = recorder.status { grades.append((seconds, grade)) }
+        }
+        print(String(format: "%.1f s hold reached within the piano note: %d of %d notes (median %.1f s after the piano); longest in-zone run per note median %.2f s",
+                     holdSeconds, grades.count, notes.count, PitchMath.median(grades.map(\.seconds)), PitchMath.median(longest)))
+        let wobbles = grades.compactMap(\.grade.wobbleCents)
+        print(String(format: "  held-window grades: median |center| %.0fc, median wobble %.0fc (%d measurable)",
+                     PitchMath.median(grades.map { abs($0.grade.centerCents) }), PitchMath.median(wobbles), wobbles.count))
+    }
+}
+
 func noteCenters(voice: [PitchFrame], piano: [PitchFrame]) {
     let notes = pianoNotes(piano)
     var pythonWindow: [Double] = []
@@ -102,6 +126,7 @@ func noteCenters(voice: [PitchFrame], piano: [PitchFrame]) {
             if let wobble = grade.wobbleCents { wobbles.append(wobble) }
         }
     }
+    reportHolds(voice: voice, notes: notes)
     report("note centers, spike's window (0.25 s after piano)", pythonWindow)
     report("note centers, app grader     (0.25 s after voice)", appGrader)
     print(String(format: "app grader: median in-zone share %.0f%%, median per-note wobble %.0fc over %d notes",

@@ -221,18 +221,7 @@ struct SettingsView: View {
                         .foregroundStyle(.secondary)
                 }
 
-                Section("Singing") {
-                    Stepper(
-                        "Lowest note: \(NoteName.label(midiNote: settingsStore.singingRangeLow))",
-                        value: $settingsStore.singingRangeLow,
-                        in: PianoSamplePlayer.sampledNotes.lowerBound...(settingsStore.singingRangeHigh - 1)
-                    )
-                    Stepper(
-                        "Highest note: \(NoteName.label(midiNote: settingsStore.singingRangeHigh))",
-                        value: $settingsStore.singingRangeHigh,
-                        in: (settingsStore.singingRangeLow + 1)...PianoSamplePlayer.sampledNotes.upperBound
-                    )
-                }
+                SingingSettingsSection()
 
                 Section {
                     NavigationLink {

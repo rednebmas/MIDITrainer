@@ -2,8 +2,6 @@ import Foundation
 
 /// Endless, seed-reproducible stream of target notes for a drill.
 nonisolated struct SingDrillSequence {
-    private static let jumpSemitones = 3...12
-
     private let drill: SingDrill
     private let notes: [Int]
     private let scaleCycle: [Int]
@@ -36,11 +34,7 @@ nonisolated struct SingDrillSequence {
     }
 
     private func randomCandidates() -> [Int] {
-        guard let previous else { return notes }
         let different = notes.filter { $0 != previous }
-        guard drill == .jumps else { return different.isEmpty ? notes : different }
-        let jumps = notes.filter { Self.jumpSemitones.contains(abs($0 - previous)) }
-        if !jumps.isEmpty { return jumps }
         return different.isEmpty ? notes : different
     }
 

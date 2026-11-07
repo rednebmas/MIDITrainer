@@ -8,12 +8,20 @@ Measured from Sam's voice on 2026-11-07 (C, C#, and A major scales against a pia
 
 ## Behavior
 
-- **Note flow:** the target plays on the shared piano. Sam sings. A pitch line scrolls against a ±25-cent green zone, and a straightness meter shows live wobble width. After the note, a result shows the settled center (cents sharp or flat), the share of settled time in the zone, and the wobble width. The next note follows after about 2 s.
-- **Drills:** held notes (random, no immediate repeat), scales (up and back down in the Practice key and scale, within range), jumps (seeded random, a minor third to an octave), and from memory (the reference stops, then 1.5 s of silence before singing).
-- **Grading:** the first 0.25 s after voice onset is ignored. Any octave counts: the gap wraps to ±6 semitones. An attempt ends after 3 s of singing or 0.6 s of silence. Six seconds with no voice stops the drill with a message instead of looping the piano.
+- **Note flow:** the target plays on the shared piano. Sam sings, and a pitch line scrolls against a ±25-cent green zone. A hold bar fills while the note stays in the zone and shows "Sharp: come down" or "Flat: come up" when it's off. A straightness meter shows live wobble width. The next note comes only once the note has been held, then a result shows the settled center, the share of settled time in the zone, the wobble width, and the time to hold.
+- **Hold to advance:** the smoothed center is a rolling median over 0.25 s, so a ~5 Hz vibrato doesn't break it. It must stay within ±25 cents continuously for the hold time: 1.0 s by default, adjustable from 0.5 to 3 s in Settings. Any octave counts: the gap wraps to ±6 semitones. Going out of the zone, or a gap in the voice, resets the bar. The median can drift by up to about 8 cents under Sam's 32-cent, 5 Hz vibrato, so his center must sit within roughly ±17 cents to hold reliably.
+- **Time to hold:** measured from the moment Sam is prompted to sing (the end of the reference through the speaker) to the hold's completion. Replays count toward it. Stored with each graded note.
+- **Replay:** sounds the target again whenever Sam is prompted to sing. Through the speaker, grading pauses while the piano sounds and resumes after the tail. With headphones, the note just sounds again.
+- **Skip:** moves on from a note. A skipped note is stored as skipped, with no measurements, and is left out of the progress averages.
+- **Drills:** chosen from a drop-down menu (no segmented controls).
+  - **Random notes:** seeded random notes in range, never the same note twice in a row.
+  - **Scales:** up and back down in the Practice key and scale, within range.
+  - Held notes and Jumps were merged into Random notes: both drew random notes in range, and Jumps only ruled out steps under a minor third. From memory was removed.
+  - Stored rows from retired drills ("held", "jumps", "fromMemory") are kept as they are. The drill column is never decoded back into a drill, and those rows still count in progress.
+- **Grading:** once held, the center, in-zone share, and wobble are measured over the held window only (from when the smoothed center entered the zone to the hold's completion), so the slide in doesn't skew them. The wobble needs at least 0.8 s of held frames, so it reads "–" with holds shorter than that. Six seconds with no voice stops the drill with a message instead of looping the piano.
 - **Speaker bleed:** through the speaker, the reference plays for 1.5 s and stops, with a 0.15 s tail, before any frame is graded or drawn. With headphones (wired, A2DP, BLE, or HFP outputs), the reference keeps sounding while Sam sings.
-- **Range:** a Settings "Singing" section sets the lowest and highest note, defaulting to A2–A3 and limited to the sampled piano range E2–C6.
-- **Progress:** each graded note is stored locally. The Sing screen charts average absolute miss and average wobble per practice day (4 am rollover) for the last 14 days sung.
+- **Range:** a Settings "Singing" section sets the lowest and highest note, defaulting to A2–C4 and limited to the sampled piano range E2–C6. The range is stored only once a stepper moves, so the earlier A2–A3 default was never saved on its own. A stored A2–A3 is moved to A2–C4 once, behind a migration flag; any other stored range stays.
+- **Progress:** the Sing screen charts the average absolute miss and the average wobble of graded notes per practice day (4 am rollover), for the last 14 days sung.
 - **Microphone:** the mic runs only while a drill runs. It stops on Stop, on leaving the tab, on backgrounding, and on an audio interruption. A denied permission shows an explanation and an Open Settings link.
 
 ## Measurement
@@ -30,14 +38,17 @@ Measured from Sam's voice on 2026-11-07 (C, C#, and A major scales against a pia
 
 - Domain: `MIDITrainer/Domain/Singing/` (tracker, wobble meter, grade, recorder, drills, trial plan, sequence)
 - Audio: `MIDITrainer/Services/Audio/` (`AudioSessionMode`, `MicrophoneCapture`, `SingAudio`, `PianoSamplePlayer`)
-- Persistence: migration 14 `sing_result(id, drill, targetMidi, centerCents, zoneShare, wobbleCents NULL, at)` with an index on `at`, and `SingResultRepository`
-- Feature: `MIDITrainer/Features/Sing/`
-- Real-data harness: `scripts/sing_check/run.sh <session dir>` compiles the domain code and compares against the spike's numbers. Recordings are never committed.
+- Persistence: `sing_result(id, outcome 'graded'|'skipped', drill, targetMidi, centerCents NULL, zoneShare NULL, wobbleCents NULL, secondsToHold NULL, at)` with an index on `at`. Migration 14 created it, and migration 15 rebuilt it so skips can leave the measurements null, keeping existing rows as graded. Read and written through `SingResultRepository`.
+- Feature: `MIDITrainer/Features/Sing/` (`SingModel` runs the drill, `SingNoteSession` runs one note with Replay and Skip, and `SingNoteListener` turns frames into an outcome)
+- Real-data harness: `scripts/sing_check/run.sh <session dir>` compiles the domain code and compares against the spike's numbers, and reports how many recorded notes reach a 0.5 s and a 1.0 s hold. Recordings are never committed.
 
 ## Acceptance criteria
 
 - Pure tones read within 1 cent, and 3-cent steps are resolved. A steady tone reads about 0 cents of wobble, and 5.5 Hz, 60-cent vibrato reads 57–60 cents.
 - On the 2026-11-07 session, note centers match the spike's Praat figures (25 notes, about +11 median, 28 mean absolute, 48% within 25, 92% within 50). Voice wobble reads about 32 cents at about 5 Hz, and the piano reads about 0.
-- No frame is graded while the reference plays through the speaker.
+- No frame is graded while the reference plays through the speaker, including during a Replay.
+- A 32-cent, 5 Hz vibrato around an in-zone center completes the hold. A center drifting out of the zone resets the hold to zero.
+- The drill advances only after the hold completes or Sam taps Skip. Skips are stored but left out of the averages.
+- A stored A2–A3 range becomes A2–C4 once. Other stored ranges are untouched.
 - Practice playback and MIDI work after switching to Sing and back, in both directions.
 - The microphone usage string is present in Debug and Release. PRIVACY.md states that audio is analyzed on the device and never recorded or transmitted.

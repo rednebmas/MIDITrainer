@@ -1,19 +1,17 @@
 import Foundation
 
+/// Stored by raw value; older rows may hold retired drills ("held", "jumps", "fromMemory"),
+/// which are never read back as a `SingDrill`.
 nonisolated enum SingDrill: String, CaseIterable, Identifiable, Sendable {
-    case held
+    case random
     case scale
-    case jumps
-    case fromMemory
 
     var id: String { rawValue }
 
     var displayName: String {
         switch self {
-        case .held: return "Held notes"
+        case .random: return "Random notes"
         case .scale: return "Scales"
-        case .jumps: return "Jumps"
-        case .fromMemory: return "From memory"
         }
     }
 }
@@ -24,25 +22,14 @@ nonisolated struct SingTrialPlan: Equatable {
     static let referenceSeconds = 1.5
     static let headphoneLeadInSeconds = 0.5
     static let speakerTailSeconds = 0.15
-    static let memoryGapSeconds = 1.5
 
     let leadInSeconds: TimeInterval
     let stopsReference: Bool
     let silenceSeconds: TimeInterval
 
-    init(drill: SingDrill, outputIsHeadphones: Bool) {
-        if drill == .fromMemory {
-            leadInSeconds = Self.referenceSeconds
-            stopsReference = true
-            silenceSeconds = Self.memoryGapSeconds
-        } else if outputIsHeadphones {
-            leadInSeconds = Self.headphoneLeadInSeconds
-            stopsReference = false
-            silenceSeconds = 0
-        } else {
-            leadInSeconds = Self.referenceSeconds
-            stopsReference = true
-            silenceSeconds = Self.speakerTailSeconds
-        }
+    init(outputIsHeadphones: Bool) {
+        leadInSeconds = outputIsHeadphones ? Self.headphoneLeadInSeconds : Self.referenceSeconds
+        stopsReference = !outputIsHeadphones
+        silenceSeconds = outputIsHeadphones ? 0 : Self.speakerTailSeconds
     }
 }

@@ -226,6 +226,32 @@ extension Database {
                 );
                 """,
                 "CREATE INDEX IF NOT EXISTS idx_sing_result_at ON sing_result(at);"
+            ]),
+            Migration(version: 15, statements: [
+                // Skipped notes have no measurements, so those columns become nullable;
+                // SQLite can only relax NOT NULL by rebuilding the table.
+                "BEGIN;",
+                """
+                CREATE TABLE sing_result_v15 (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    outcome TEXT NOT NULL DEFAULT 'graded',
+                    drill TEXT NOT NULL,
+                    targetMidi INTEGER NOT NULL,
+                    centerCents REAL,
+                    zoneShare REAL,
+                    wobbleCents REAL,
+                    secondsToHold REAL,
+                    at REAL NOT NULL
+                );
+                """,
+                """
+                INSERT INTO sing_result_v15 (id, drill, targetMidi, centerCents, zoneShare, wobbleCents, at)
+                SELECT id, drill, targetMidi, centerCents, zoneShare, wobbleCents, at FROM sing_result;
+                """,
+                "DROP TABLE sing_result;",
+                "ALTER TABLE sing_result_v15 RENAME TO sing_result;",
+                "CREATE INDEX IF NOT EXISTS idx_sing_result_at ON sing_result(at);",
+                "COMMIT;"
             ])
         ]
     }()

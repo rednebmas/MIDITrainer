@@ -1,49 +1,71 @@
 import Foundation
 
-/// Turns live pitch frames into one graded attempt: it feeds the recorder, keeps the
-/// scrolling trace, and throttles the live wobble reading.
+/// Turns live pitch frames into one attempt's outcome: it feeds the recorder, keeps the
+/// scrolling trace, and throttles the live readings.
 final class SingNoteListener {
-    private static let liveMeterFrameInterval = 10
+    private static let liveUpdateFrameInterval = 5
 
     let trace = SingPitchTrace()
-    var onLiveWobble: ((Double?) -> Void)?
+    var onLive: ((SingModel.LiveReading) -> Void)?
 
     private var recorder: SungNoteRecorder?
-    private var finished: CheckedContinuation<SungNoteGrade?, Never>?
-    private var framesSinceMeterUpdate = 0
+    private var finished: CheckedContinuation<SingAttemptOutcome?, Never>?
+    private var framesSinceUpdate = 0
+    private var isPaused = false
 
-    /// Resumes with the grade once the attempt ends, or nil if nothing gradable was sung or it was cancelled.
-    func listen(target: Int) async -> SungNoteGrade? {
-        framesSinceMeterUpdate = 0
+    /// Resumes with the outcome, or nil when cancelled.
+    func listen(target: Int, holdSeconds: TimeInterval) async -> SingAttemptOutcome? {
+        framesSinceUpdate = 0
+        isPaused = false
         return await withCheckedContinuation { continuation in
             finished = continuation
-            recorder = SungNoteRecorder(targetMidi: target)
+            recorder = SungNoteRecorder(targetMidi: target, holdSeconds: holdSeconds)
         }
     }
 
     func receive(_ frames: [PitchFrame]) {
-        guard recorder != nil else { return }
+        guard recorder != nil, !isPaused else { return }
         trace.append(frames, at: Date())
         for frame in frames {
             recorder?.append(frame)
-            if case .finished(let grade) = recorder?.status {
-                return complete(with: grade)
+            if case .finished(let outcome) = recorder?.status {
+                return complete(with: outcome)
             }
         }
-        framesSinceMeterUpdate += frames.count
-        if framesSinceMeterUpdate >= Self.liveMeterFrameInterval, let recorded = recorder?.frames {
-            framesSinceMeterUpdate = 0
-            onLiveWobble?(WobbleMeter.liveWidth(recorded))
+        framesSinceUpdate += frames.count
+        if framesSinceUpdate >= Self.liveUpdateFrameInterval, let recorder {
+            framesSinceUpdate = 0
+            onLive?(SingModel.LiveReading(
+                wobbleCents: WobbleMeter.liveWidth(recorder.frames),
+                holdProgress: recorder.hold.progress,
+                smoothedCents: recorder.hold.smoothedCents
+            ))
         }
+    }
+
+    /// Ignores frames while the reference sounds through the speaker.
+    func pause() {
+        isPaused = true
+        onLive?(.none)
+    }
+
+    func resume() {
+        isPaused = false
+        recorder?.markGap()
+    }
+
+    func skip() {
+        guard recorder != nil else { return }
+        complete(with: .skipped)
     }
 
     func cancel() {
         complete(with: nil)
     }
 
-    private func complete(with grade: SungNoteGrade?) {
+    private func complete(with outcome: SingAttemptOutcome?) {
         recorder = nil
-        finished?.resume(returning: grade)
+        finished?.resume(returning: outcome)
         finished = nil
     }
 }
