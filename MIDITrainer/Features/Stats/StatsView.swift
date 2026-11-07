@@ -16,7 +16,7 @@ struct StatsView: View {
                             Text(scope.rawValue).tag(scope)
                         }
                     }
-                    .pickerStyle(.segmented)
+                    .pickerStyle(.menu)
                 }
                 
                 ProgressSummarySection(summary: model.progressSummary, streak: model.practiceDayStreak)
