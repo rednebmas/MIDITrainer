@@ -2,27 +2,7 @@ import Combine
 import Foundation
 
 final class SingModel: ObservableObject {
-    enum Phase: Equatable {
-        case idle
-        case listenToPiano
-        case silence
-        case sing
-        case result
-    }
-
-    enum Notice: Equatable {
-        case microphoneDenied
-        case noVoiceHeard
-        case audioFailed
-    }
-
-    struct LastResult: Equatable {
-        let targetMidi: Int
-        let grade: SungNoteGrade
-    }
-
     static let resultSeconds = 2.0
-    private static let liveMeterFrameInterval = 10
 
     @Published var drill: SingDrill = .held
     @Published private(set) var phase: Phase = .idle
@@ -33,7 +13,6 @@ final class SingModel: ObservableObject {
     @Published private(set) var notice: Notice?
     @Published private(set) var isRunning = false
 
-    let trace = SingPitchTrace()
     let settingsStore: SettingsStore
 
     private let audio: SingAudio
@@ -41,9 +20,7 @@ final class SingModel: ObservableObject {
     private let sleep: (TimeInterval) async -> Void
     private var drillTask: Task<Void, Never>?
     private var audioActive = false
-    private var recorder: SungNoteRecorder?
-    private var recorderFinished: CheckedContinuation<SungNoteGrade?, Never>?
-    private var framesSinceMeterUpdate = 0
+    private let listener = SingNoteListener()
 
     init(
         settingsStore: SettingsStore,
@@ -55,8 +32,11 @@ final class SingModel: ObservableObject {
         self.audio = audio
         self.repository = repository
         self.sleep = sleep
+        listener.onLiveWobble = { [weak self] in self?.liveWobbleCents = $0 }
         refreshProgress()
     }
+
+    var trace: SingPitchTrace { listener.trace }
 
     func start(seed: UInt64 = UInt64.random(in: .min ... .max)) {
         guard drillTask == nil else { return }
@@ -80,7 +60,7 @@ final class SingModel: ObservableObject {
         guard permitted else { return finish(notice: .microphoneDenied) }
         do {
             try audio.begin(
-                onFrames: { [weak self] in self?.receive($0) },
+                onFrames: { [weak self] in self?.listener.receive($0) },
                 onInterrupted: { [weak self] in self?.stop() }
             )
             audioActive = true
@@ -132,11 +112,7 @@ final class SingModel: ObservableObject {
 
     private func listen(target: Int) async -> SungNoteGrade? {
         phase = .sing
-        framesSinceMeterUpdate = 0
-        return await withCheckedContinuation { continuation in
-            recorderFinished = continuation
-            recorder = SungNoteRecorder(targetMidi: target)
-        }
+        return await listener.listen(target: target)
     }
 
     private func record(_ grade: SungNoteGrade, target: Int) {
@@ -146,32 +122,10 @@ final class SingModel: ObservableObject {
         phase = .result
     }
 
-    private func receive(_ frames: [PitchFrame]) {
-        guard recorder != nil else { return }
-        trace.append(frames, at: Date())
-        for frame in frames {
-            recorder?.append(frame)
-            if case .finished(let grade) = recorder?.status {
-                return completeListening(with: grade)
-            }
-        }
-        framesSinceMeterUpdate += frames.count
-        if framesSinceMeterUpdate >= Self.liveMeterFrameInterval, let recorded = recorder?.frames {
-            framesSinceMeterUpdate = 0
-            liveWobbleCents = WobbleMeter.liveWidth(recorded)
-        }
-    }
-
-    private func completeListening(with grade: SungNoteGrade?) {
-        recorder = nil
-        recorderFinished?.resume(returning: grade)
-        recorderFinished = nil
-    }
-
     private func finish(notice: Notice?) {
         drillTask = nil
         isRunning = false
-        completeListening(with: nil)
+        listener.cancel()
         if audioActive {
             audio.stopReference()
             audio.end()
