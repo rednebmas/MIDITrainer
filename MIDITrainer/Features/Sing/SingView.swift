@@ -16,11 +16,11 @@ struct SingView: View {
                 if isWide {
                     HStack(alignment: .top, spacing: 20) {
                         practiceColumn
-                        summaryColumn.frame(width: geometry.size.width * 0.32)
+                        summaryColumn.frame(width: geometry.size.width * 0.32, alignment: .top)
                     }
                 } else {
                     practiceColumn
-                    summaryColumn.frame(height: geometry.size.height * 0.34)
+                    summaryColumn.frame(height: geometry.size.height * 0.34, alignment: .top)
                 }
             }
             .padding(20)
