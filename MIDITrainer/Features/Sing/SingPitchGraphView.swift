@@ -1,16 +1,13 @@
 import SwiftUI
 
 /// Scrolls the sung pitch past the target. Line, zone and grid all derive from the one
-/// timeline date, so everything moves rigidly. In Harmony a faint line marks the root where
-/// it would sit in the nearest octave, since any octave of the sung note counts.
+/// timeline date, so everything moves rigidly. In Harmony a faint line marks the root at its
+/// true distance from the target.
 struct SingPitchGraphView: View {
     @ObservedObject var model: SingModel
 
-    private static let minimumVisibleCents = 150.0
-    private static let rootMarginCents = 75.0
     private static let visibleSeconds = 5.0
     private static let displayDelay = 0.15
-    private static let lineBreakCents = 100.0
     private static let lineWidth = 4.0
 
     var body: some View {
@@ -26,18 +23,10 @@ struct SingPitchGraphView: View {
     }
 
     private var target: Int? { model.prompt?.target }
-
-    private var rootCents: Double? {
-        guard let prompt = model.prompt, let root = prompt.harmony?.root else { return nil }
-        return PitchMath.wrappedSemitones(Double(root), from: Double(prompt.target)) * 100
-    }
-
-    private var visibleCents: Double {
-        max(Self.minimumVisibleCents, abs(rootCents ?? 0) + Self.rootMarginCents)
-    }
+    private var geometry: SingGraphGeometry { SingGraphGeometry(prompt: model.prompt) }
 
     private func y(cents: Double, size: CGSize) -> CGFloat {
-        size.height / 2 * (1 - cents / visibleCents)
+        size.height * geometry.fraction(cents: cents)
     }
 
     private func zoneRect(size: CGSize) -> CGRect {
@@ -47,16 +36,17 @@ struct SingPitchGraphView: View {
 
     private func drawZone(in context: inout GraphicsContext, size: CGSize) {
         context.fill(Path(zoneRect(size: size)), with: .color(.green.opacity(0.25)))
+        let centerY = y(cents: 0, size: size)
         var center = Path()
-        center.move(to: CGPoint(x: 0, y: size.height / 2))
-        center.addLine(to: CGPoint(x: size.width, y: size.height / 2))
+        center.move(to: CGPoint(x: 0, y: centerY))
+        center.addLine(to: CGPoint(x: size.width, y: centerY))
         context.stroke(center, with: .color(.green.opacity(0.7)), lineWidth: 1)
         if let target {
             let name = model.prompt?.harmony == nil ? NoteName.label(midiNote: target) : "target"
             let label = Text(name).font(.headline).foregroundStyle(.green)
-            context.draw(label, at: CGPoint(x: 12, y: size.height / 2 - 4), anchor: .bottomLeading)
+            context.draw(label, at: CGPoint(x: 12, y: centerY - 4), anchor: .bottomLeading)
         }
-        if let rootCents { drawRoot(at: rootCents, in: &context, size: size) }
+        if let rootCents = geometry.rootCents { drawRoot(at: rootCents, in: &context, size: size) }
     }
 
     private func drawRoot(at cents: Double, in context: inout GraphicsContext, size: CGSize) {
@@ -84,20 +74,9 @@ struct SingPitchGraphView: View {
 
     private func linePath(target: Int, pointsPerSecond: CGFloat, size: CGSize) -> Path {
         var path = Path()
-        var previous: Double?
-        for frame in model.trace.frames {
-            guard let midi = frame.midi else {
-                previous = nil
-                continue
-            }
-            let cents = PitchMath.wrappedSemitones(midi, from: Double(target)) * 100
-            let point = CGPoint(x: frame.time * pointsPerSecond, y: y(cents: cents, size: size))
-            if let previous, abs(cents - previous) < Self.lineBreakCents {
-                path.addLine(to: point)
-            } else {
-                path.move(to: point)
-            }
-            previous = cents
+        for run in SingGraphGeometry.segments(model.trace.frames, target: target) {
+            let points = run.map { CGPoint(x: $0.time * pointsPerSecond, y: y(cents: $0.cents, size: size)) }
+            path.addLines(points)
         }
         return path
     }

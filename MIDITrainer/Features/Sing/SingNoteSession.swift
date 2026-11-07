@@ -76,6 +76,7 @@ final class SingNoteSession {
 
     private func presentReference() async -> Bool {
         onPhase(.listenToPiano)
+        audio.prepareToListen(for: prompt.target)
         audio.playReference(midiNote: prompt.reference)
         await sleep(plan.leadInSeconds)
         guard !Task.isCancelled else { return false }
@@ -85,7 +86,6 @@ final class SingNoteSession {
             await sleep(plan.silenceSeconds)
             guard !Task.isCancelled else { return false }
         }
-        audio.prepareToListen(for: prompt.target)
         return true
     }
 }
