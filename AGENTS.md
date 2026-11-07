@@ -29,7 +29,7 @@ This repo is a SwiftUI iPad app: a MIDI-based piano trainer. The app plays a 1-b
 
 ## Sing mode rules
 
-- **Grade the settled note:** skip 0.25 s after voice onset; any octave counts (wrap to ±6 semitones); zone is ±25 cents.
+- **Grade the held note:** center, zone share, and wobble come from the held window only; any octave counts (wrap to ±6 semitones); zone is ±25 cents.
 - **Hold to advance:** the next note comes only after the 0.25 s rolling-median center stays in the zone for `singingHoldSeconds` (default 1.0 s), or Sam taps Skip. Time to hold counts from the first sing prompt, including replays.
 - **Skips:** store skips as `outcome = 'skipped'` with null measurements, and keep them out of progress averages.
 - **Speaker bleed:** never grade or draw mic frames while the reference plays through the speaker, Replay included; it stops first. With headphones it may keep sounding.

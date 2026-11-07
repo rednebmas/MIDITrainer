@@ -6,8 +6,9 @@ nonisolated enum SingAttemptOutcome: Equatable {
     case skipped
 }
 
-/// Follows one sung attempt from pitch frames alone: it finds the voice onset, finishes once
-/// the note has been held in the zone, and gives up after six seconds without voice.
+/// Follows one sung attempt from pitch frames alone: it finds the voice onset, finishes and
+/// grades the held window once the note has been held in the zone, and gives up after six
+/// seconds without voice.
 nonisolated struct SungNoteRecorder {
     enum Status: Equatable {
         case waitingForVoice
@@ -38,7 +39,7 @@ nonisolated struct SungNoteRecorder {
         silenceSince = frame.midi == nil ? (silenceSince ?? frame.time) : frame.time
         hold.append(frame)
         recordFrame(frame)
-        if status == .singing, hold.isComplete, let grade = SungNoteGrade(frames: frames, targetMidi: targetMidi) {
+        if status == .singing, hold.isComplete, let grade = heldWindowGrade() {
             status = .finished(.held(grade, secondsToHold: frame.time - start))
         } else if frame.time - (silenceSince ?? frame.time) >= Self.silenceStopSeconds {
             status = .finished(.silent)
@@ -53,6 +54,12 @@ nonisolated struct SungNoteRecorder {
         if status == .singing, let last = frames.last {
             frames.append(PitchFrame(time: last.time + PitchTracker.frameStep, midi: nil))
         }
+    }
+
+    /// Grades only the window the note was held for, so the slide in doesn't skew it.
+    private func heldWindowGrade() -> SungNoteGrade? {
+        guard let since = hold.heldSince else { return nil }
+        return SungNoteGrade(window: frames.filter { $0.time >= since }, targetMidi: targetMidi)
     }
 
     private var isFinished: Bool {

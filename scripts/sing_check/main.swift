@@ -79,7 +79,7 @@ func report(_ label: String, _ centers: [Double]) {
 
 func reportHolds(voice: [PitchFrame], notes: [PianoNote]) {
     for holdSeconds in [0.5, 1.0] {
-        var holdTimes: [Double] = []
+        var grades: [(seconds: Double, grade: SungNoteGrade)] = []
         var longest: [Double] = []
         for note in notes {
             var recorder = SungNoteRecorder(targetMidi: note.target, holdSeconds: holdSeconds)
@@ -91,10 +91,13 @@ func reportHolds(voice: [PitchFrame], notes: [PianoNote]) {
                 best = max(best, detector.heldSeconds)
             }
             longest.append(best)
-            if case .finished(.held(_, let seconds)) = recorder.status { holdTimes.append(seconds) }
+            if case .finished(.held(let grade, let seconds)) = recorder.status { grades.append((seconds, grade)) }
         }
         print(String(format: "%.1f s hold reached within the piano note: %d of %d notes (median %.1f s after the piano); longest in-zone run per note median %.2f s",
-                     holdSeconds, holdTimes.count, notes.count, PitchMath.median(holdTimes), PitchMath.median(longest)))
+                     holdSeconds, grades.count, notes.count, PitchMath.median(grades.map(\.seconds)), PitchMath.median(longest)))
+        let wobbles = grades.compactMap(\.grade.wobbleCents)
+        print(String(format: "  held-window grades: median |center| %.0fc, median wobble %.0fc (%d measurable)",
+                     PitchMath.median(grades.map { abs($0.grade.centerCents) }), PitchMath.median(wobbles), wobbles.count))
     }
 }
 

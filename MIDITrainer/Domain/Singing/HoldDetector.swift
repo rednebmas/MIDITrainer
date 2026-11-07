@@ -11,8 +11,9 @@ nonisolated struct HoldDetector {
     let holdSeconds: TimeInterval
     private(set) var smoothedCents: Double?
     private(set) var heldSeconds: TimeInterval = 0
+    /// Start of the current unbroken hold, nil while out of the zone.
+    private(set) var heldSince: TimeInterval?
     private var window: [PitchFrame] = []
-    private var heldSince: TimeInterval?
 
     init(targetMidi: Int, holdSeconds: TimeInterval) {
         self.targetMidi = targetMidi
