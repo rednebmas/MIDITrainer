@@ -13,6 +13,11 @@ Measured from Sam's voice on 2026-11-07 (C, C#, and A major scales against a pia
 - **Hold to advance:** the smoothed center is a rolling median over 0.25 s, so a ~5 Hz vibrato doesn't break it. It must stay within ±25 cents continuously for the hold time: 1.0 s by default, adjustable from 0.5 to 3 s in Settings. Any octave counts: the gap wraps to ±6 semitones. Going out of the zone, or a gap in the voice, resets the bar. The median can drift by up to about 8 cents under Sam's 32-cent, 5 Hz vibrato, so his center must sit within roughly ±17 cents to hold reliably.
 - **Time to hold:** measured from the moment Sam is prompted to sing (the end of the reference through the speaker) to the hold's completion. Replays count toward it. Stored with each graded note.
 - **Replay:** sounds the target again whenever Sam is prompted to sing. Through the speaker, grading pauses while the piano sounds and resumes after the tail. With headphones, the note just sounds again.
+- **Focus:** a toggle beside Replay and Skip, filled orange with a lock while on, for repeating one note. While focused:
+  - A completed hold neither advances nor saves; the hold bar starts over and a "Held ×N" counter goes up.
+  - The mic stays open with no silence stop, and the graph and wobble meter keep showing whatever the mic hears, an instrument included.
+  - Replay keeps its speaker-bleed pause. It works in every drill, Harmony included.
+  - Turning Focus off starts a fresh, graded attempt on the same note, which then advances as usual. Focus attempts are never stored.
 - **Skip:** moves on from a note. A skipped note is stored as skipped, with no measurements, and is left out of the progress averages.
 - **Drills:** chosen from a drop-down menu (no segmented controls).
   - **Random notes:** seeded random notes in range, never the same note twice in a row.
@@ -60,6 +65,7 @@ Measured from Sam's voice on 2026-11-07 (C, C#, and A major scales against a pia
 - No frame is graded while the reference plays through the speaker, including during a Replay.
 - A 32-cent, 5 Hz vibrato around an in-zone center completes the hold. A center drifting out of the zone resets the hold to zero.
 - The drill advances only after the hold completes or Sam taps Skip. Skips are stored but left out of the averages.
+- While focused, holds only count up, nothing is saved, and silence never stops the drill. Turning Focus off resumes the graded flow on the same note.
 - A stored A2–A3 range becomes A2–C4 once. Other stored ranges are untouched.
 - Practice playback and MIDI work after switching to Sing and back, in both directions.
 - The microphone usage string is present in Debug and Release. PRIVACY.md states that audio is analyzed on the device and never recorded or transmitted.

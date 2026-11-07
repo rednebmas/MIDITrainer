@@ -39,6 +39,7 @@ struct SingView: View {
             Spacer()
 
             if model.isRunning {
+                SingFocusButton(model: model)
                 Group {
                     Button("Replay", systemImage: "speaker.wave.2.fill") { model.replay() }
                     Button("Skip", systemImage: "forward.end.fill") { model.skip() }

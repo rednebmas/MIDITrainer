@@ -31,6 +31,7 @@ This repo is a SwiftUI iPad app: a MIDI-based piano trainer. The app plays a 1-b
 
 - **Grade the held note:** center, zone share, and wobble come from the held window only; any octave counts (wrap to ±6 semitones); zone is ±25 cents.
 - **Hold to advance:** the next note comes only after the 0.25 s rolling-median center stays in the zone for `singingHoldSeconds` (default 1.0 s), or Sam taps Skip. Time to hold counts from the first sing prompt, including replays.
+- **Focus:** while focused, the note repeats. Holds count up without advancing or saving, and there's no silence stop. Never store focus attempts; turning Focus off starts a fresh graded attempt.
 - **Skips:** store skips as `outcome = 'skipped'` with null measurements, and keep them out of progress averages.
 - **Speaker bleed:** never grade or draw mic frames while the reference plays through the speaker, Replay and Harmony roots included; it stops first. With headphones it may keep sounding, and a Harmony root is re-struck every 2 s. Re-check with `scripts/sing_check/bleed.sh` before changing this.
 - **Harmony:** grade the target, never the root. The target stays in the singing range, and the root is derived from it and must be a sampled piano note. Prompts name the interval, not the notes.

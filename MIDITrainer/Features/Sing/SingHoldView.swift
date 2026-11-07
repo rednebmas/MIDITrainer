@@ -33,7 +33,8 @@ struct SingHoldView: View {
 
     private var holdLabel: String {
         let held = model.live.holdProgress * holdSeconds
-        return "Hold \(held.formatted(.number.precision(.fractionLength(1)))) / \(holdSeconds.formatted(.number.precision(.fractionLength(1)))) s"
+        let hold = "Hold \(held.formatted(.number.precision(.fractionLength(1)))) / \(holdSeconds.formatted(.number.precision(.fractionLength(1)))) s"
+        return model.isFocused ? "\(hold)   Held ×\(model.focusedHolds)" : hold
     }
 
     private var hint: (text: String, color: Color) {

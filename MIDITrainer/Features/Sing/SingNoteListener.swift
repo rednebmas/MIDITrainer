@@ -1,12 +1,17 @@
 import Foundation
 
 /// Turns live pitch frames into one attempt's outcome: it feeds the recorder, keeps the
-/// scrolling trace, and throttles the live readings.
+/// scrolling trace, and throttles the live readings. While focused, a held note starts the
+/// attempt over instead of ending it, and silence never ends it.
 final class SingNoteListener {
     private static let liveUpdateFrameInterval = 5
 
     let trace = SingPitchTrace()
     var onLive: ((SingModel.LiveReading) -> Void)?
+    var onFocusedHold: (() -> Void)?
+    var isFocused = false {
+        didSet { if isFocused != oldValue { restartAttempt() } }
+    }
 
     private var recorder: SungNoteRecorder?
     private var finished: CheckedContinuation<SingAttemptOutcome?, Never>?
@@ -29,14 +34,16 @@ final class SingNoteListener {
         for frame in frames {
             recorder?.append(frame)
             if case .finished(let outcome) = recorder?.status {
-                return complete(with: outcome)
+                guard isFocused else { return complete(with: outcome) }
+                if case .held = outcome { onFocusedHold?() }
+                restartAttempt()
             }
         }
         framesSinceUpdate += frames.count
         if framesSinceUpdate >= Self.liveUpdateFrameInterval, let recorder {
             framesSinceUpdate = 0
             onLive?(SingModel.LiveReading(
-                wobbleCents: WobbleMeter.liveWidth(recorder.frames),
+                wobbleCents: WobbleMeter.liveWidth(trace.frames),
                 holdProgress: recorder.hold.progress,
                 smoothedCents: recorder.hold.smoothedCents
             ))
@@ -61,6 +68,13 @@ final class SingNoteListener {
 
     func cancel() {
         complete(with: nil)
+    }
+
+    /// A fresh attempt on the same note; the next frames refresh the hold bar right away.
+    private func restartAttempt() {
+        guard let current = recorder else { return }
+        recorder = SungNoteRecorder(targetMidi: current.targetMidi, holdSeconds: current.hold.holdSeconds)
+        framesSinceUpdate = Self.liveUpdateFrameInterval
     }
 
     private func complete(with outcome: SingAttemptOutcome?) {

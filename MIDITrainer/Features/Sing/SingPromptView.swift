@@ -52,7 +52,7 @@ struct SingPromptView: View {
         case .audioFailed:
             return "Another app may be using it, or no input is available. Tap Start to try again."
         case nil:
-            return idleOrRunningDetail
+            return model.isFocused ? "Focus: this note repeats and nothing is saved. Turn Focus off to move on." : idleOrRunningDetail
         }
     }
 
