@@ -57,13 +57,13 @@ final class SingHoldTests: XCTestCase {
         frames(seconds: 2, from: 2, midi: vibrato(center: 8)).forEach { recorder.append($0) }
         guard case .finished(.held(let grade, let seconds)) = recorder.status else { return XCTFail("expected a hold") }
         XCTAssertEqual(seconds, 3.12, accuracy: 0.05, "from the first frame: silence, wrong note, 13 frames to smooth, then a 1 s hold")
-        XCTAssertEqual(grade.centerCents, 8, accuracy: 4, "graded over the held window only, not the 60c-sharp start")
+        XCTAssertEqual(grade.centerCents, 8, accuracy: 4, "graded over the held window only, not the sharp start")
         XCTAssertEqual(grade.wobbleCents ?? 0, 30, accuracy: 5)
     }
 
     func testGradeIgnoresTheSlideInAndCoversOnlyTheHold() throws {
         var recorder = SungNoteRecorder(targetMidi: 45, holdSeconds: 1)
-        frames(seconds: 1.5, midi: { 45 + (60 - 40 * $0) / 100 }).forEach { recorder.append($0) }
+        frames(seconds: 1.5, midi: { 45 + (80 - 50 * $0) / 100 }).forEach { recorder.append($0) }
         frames(seconds: 2, from: 1.5, midi: vibrato(center: 5)).forEach { recorder.append($0) }
         guard case .finished(.held(let grade, _)) = recorder.status else { return XCTFail("expected a hold") }
         XCTAssertEqual(grade.centerCents, 5, accuracy: 4)
