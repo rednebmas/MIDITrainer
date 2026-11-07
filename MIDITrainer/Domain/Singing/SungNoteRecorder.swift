@@ -1,57 +1,71 @@
 import Foundation
 
-/// Decides, from pitch frames alone, when a sung attempt started and when it is over.
+nonisolated enum SingAttemptOutcome: Equatable {
+    case held(SungNoteGrade, secondsToHold: TimeInterval)
+    case silent
+    case skipped
+}
+
+/// Follows one sung attempt from pitch frames alone: it finds the voice onset, finishes once
+/// the note has been held in the zone, and gives up after six seconds without voice.
 nonisolated struct SungNoteRecorder {
     enum Status: Equatable {
         case waitingForVoice
         case singing
-        case finished(SungNoteGrade?)
+        case finished(SingAttemptOutcome)
     }
 
-    static let holdSeconds = 3.0
-    static let voiceTimeoutSeconds = 6.0
-    static let silenceEndSeconds = 0.6
+    static let silenceStopSeconds = 6.0
     private static let onsetFrames = 5
 
     let targetMidi: Int
     private(set) var frames: [PitchFrame] = []
     private(set) var status: Status = .waitingForVoice
+    private(set) var hold: HoldDetector
     private var startTime: TimeInterval?
+    private var silenceSince: TimeInterval?
     private var voicedRun: [PitchFrame] = []
-    private var lastVoicedTime: TimeInterval?
 
-    init(targetMidi: Int) {
+    init(targetMidi: Int, holdSeconds: TimeInterval) {
         self.targetMidi = targetMidi
+        hold = HoldDetector(targetMidi: targetMidi, holdSeconds: holdSeconds)
     }
 
     mutating func append(_ frame: PitchFrame) {
-        switch status {
-        case .waitingForVoice: appendWhileWaiting(frame)
-        case .singing: appendWhileSinging(frame)
-        case .finished: break
+        guard !isFinished else { return }
+        let start = startTime ?? frame.time
+        startTime = start
+        silenceSince = frame.midi == nil ? (silenceSince ?? frame.time) : frame.time
+        hold.append(frame)
+        recordFrame(frame)
+        if status == .singing, hold.isComplete, let grade = SungNoteGrade(frames: frames, targetMidi: targetMidi) {
+            status = .finished(.held(grade, secondsToHold: frame.time - start))
+        } else if frame.time - (silenceSince ?? frame.time) >= Self.silenceStopSeconds {
+            status = .finished(.silent)
         }
     }
 
-    private mutating func appendWhileWaiting(_ frame: PitchFrame) {
-        let start = startTime ?? frame.time
-        startTime = start
+    /// After a pause in listening (a replay through the speaker): restarts the silence
+    /// timer and breaks held stretches so wobble isn't measured across the gap.
+    mutating func markGap() {
+        silenceSince = nil
+        voicedRun = []
+        if status == .singing, let last = frames.last {
+            frames.append(PitchFrame(time: last.time + PitchTracker.frameStep, midi: nil))
+        }
+    }
+
+    private var isFinished: Bool {
+        if case .finished = status { return true }
+        return false
+    }
+
+    private mutating func recordFrame(_ frame: PitchFrame) {
+        guard status == .waitingForVoice else { return frames.append(frame) }
         voicedRun = frame.midi == nil ? [] : voicedRun + [frame]
         if voicedRun.count >= Self.onsetFrames {
             frames = voicedRun
-            lastVoicedTime = frame.time
             status = .singing
-        } else if frame.time - start >= Self.voiceTimeoutSeconds {
-            status = .finished(nil)
-        }
-    }
-
-    private mutating func appendWhileSinging(_ frame: PitchFrame) {
-        frames.append(frame)
-        if frame.midi != nil { lastVoicedTime = frame.time }
-        let onset = frames.first?.time ?? frame.time
-        let lastVoiced = lastVoicedTime ?? frame.time
-        if frame.time - onset >= Self.holdSeconds || frame.time - lastVoiced >= Self.silenceEndSeconds {
-            status = .finished(SungNoteGrade(frames: frames, targetMidi: targetMidi))
         }
     }
 }

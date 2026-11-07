@@ -1,12 +1,14 @@
 #if DEBUG
 import Foundation
 
-/// Drives the real tracker with a synthetic wobbling voice, so the Sing UI can be exercised
+/// Drives the real tracker with a synthetic voice that slides in sharp, then wobbles in the zone, so the Sing UI can be exercised
 /// where no mic exists. Enabled with the `-simulatedSinging` launch argument; Debug only.
 final class SimulatedSingAudio: SingAudio {
     private static let sampleRate = 16_000.0
     private static let tick = 0.02
     private static let offsetCents = 12.0
+    private static let entryOffsetCents = 45.0
+    private static let entrySeconds = 2.0
     private static let wobbleCents = 28.0
     private static let wobbleHz = 5.0
 
@@ -16,6 +18,7 @@ final class SimulatedSingAudio: SingAudio {
     private var singing = false
     private var phase = 0.0
     private var sampleIndex = 0
+    private var singingStartIndex = 0
     private var onFrames: (@MainActor ([PitchFrame]) -> Void)?
 
     var outputIsHeadphones: Bool { false }
@@ -41,7 +44,9 @@ final class SimulatedSingAudio: SingAudio {
     }
 
     func stopReference() {
+        guard !singing else { return }
         singing = true
+        singingStartIndex = sampleIndex
     }
 
     private func emit() {
@@ -54,7 +59,9 @@ final class SimulatedSingAudio: SingAudio {
         guard singing, let midi else { return 0 }
         let time = Double(sampleIndex) / Self.sampleRate
         let wobble = Self.wobbleCents / 2 * sin(2 * .pi * Self.wobbleHz * time)
-        phase += 2 * .pi * PitchMath.hz(fromMidi: midi + (Self.offsetCents + wobble) / 100) / Self.sampleRate
+        let sung = Double(sampleIndex - singingStartIndex) / Self.sampleRate
+        let entry = Self.entryOffsetCents * max(0, 1 - sung / Self.entrySeconds)
+        phase += 2 * .pi * PitchMath.hz(fromMidi: midi + (Self.offsetCents + entry + wobble) / 100) / Self.sampleRate
         return Float(0.3 * sin(phase))
     }
 }

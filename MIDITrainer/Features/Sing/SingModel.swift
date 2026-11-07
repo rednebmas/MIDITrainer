@@ -7,7 +7,7 @@ final class SingModel: ObservableObject {
     @Published var drill: SingDrill = .held
     @Published private(set) var phase: Phase = .idle
     @Published private(set) var targetMidi: Int?
-    @Published private(set) var liveWobbleCents: Double?
+    @Published private(set) var live = LiveReading.none
     @Published private(set) var lastResult: LastResult?
     @Published private(set) var progress: [SingDayProgress] = []
     @Published private(set) var notice: Notice?
@@ -18,9 +18,10 @@ final class SingModel: ObservableObject {
     private let audio: SingAudio
     private let repository: SingResultRepository
     private let sleep: (TimeInterval) async -> Void
-    private var drillTask: Task<Void, Never>?
-    private var audioActive = false
     private let listener = SingNoteListener()
+    private var drillTask: Task<Void, Never>?
+    private var currentNote: SingNoteSession?
+    private var audioActive = false
 
     init(
         settingsStore: SettingsStore,
@@ -32,7 +33,7 @@ final class SingModel: ObservableObject {
         self.audio = audio
         self.repository = repository
         self.sleep = sleep
-        listener.onLiveWobble = { [weak self] in self?.liveWobbleCents = $0 }
+        listener.onLive = { [weak self] in self?.live = $0 }
         refreshProgress()
     }
 
@@ -48,6 +49,14 @@ final class SingModel: ObservableObject {
     func stop() {
         drillTask?.cancel()
         finish(notice: nil)
+    }
+
+    func replay() {
+        currentNote?.replay()
+    }
+
+    func skip() {
+        currentNote?.skip()
     }
 
     func refreshProgress() {
@@ -80,51 +89,48 @@ final class SingModel: ObservableObject {
         )
         while !Task.isCancelled {
             let target = sequence.next()
-            guard let grade = await runNote(target: target) else {
-                if !Task.isCancelled { finish(notice: .noVoiceHeard) }
-                return
+            guard let outcome = await runNote(target: target), !Task.isCancelled else { return }
+            switch outcome {
+            case .silent: return finish(notice: .noVoiceHeard)
+            case .held(let grade, let seconds): record(target: target, grade: grade, secondsToHold: seconds)
+            case .skipped: record(target: target, grade: nil, secondsToHold: nil)
             }
-            guard !Task.isCancelled else { return }
-            record(grade, target: target)
             await sleep(Self.resultSeconds)
         }
     }
 
-    private func runNote(target: Int) async -> SungNoteGrade? {
-        let plan = SingTrialPlan(drill: drill, outputIsHeadphones: audio.outputIsHeadphones)
+    private func runNote(target: Int) async -> SingAttemptOutcome? {
         targetMidi = target
-        liveWobbleCents = nil
+        live = .none
         trace.reset()
-        phase = .listenToPiano
-        audio.playReference(midiNote: target)
-        await sleep(plan.leadInSeconds)
-        guard !Task.isCancelled else { return nil }
-        if plan.stopsReference {
-            audio.stopReference()
-            phase = .silence
-            await sleep(plan.silenceSeconds)
-            guard !Task.isCancelled else { return nil }
+        let note = SingNoteSession(
+            target: target,
+            plan: SingTrialPlan(drill: drill, outputIsHeadphones: audio.outputIsHeadphones),
+            holdSeconds: settingsStore.singingHoldSeconds,
+            audio: audio, listener: listener, sleep: sleep,
+            onPhase: { [weak self] in self?.phase = $0 }
+        )
+        currentNote = note
+        defer { currentNote = nil }
+        return await note.run()
+    }
+
+    private func record(target: Int, grade: SungNoteGrade?, secondsToHold: TimeInterval?) {
+        if let grade, let secondsToHold {
+            try? repository.save(grade, secondsToHold: secondsToHold, drill: drill, targetMidi: target)
+        } else {
+            try? repository.saveSkip(drill: drill, targetMidi: target)
+            live = .none
         }
-        let grade = await listen(target: target)
-        audio.stopReference()
-        return grade
-    }
-
-    private func listen(target: Int) async -> SungNoteGrade? {
-        phase = .sing
-        return await listener.listen(target: target)
-    }
-
-    private func record(_ grade: SungNoteGrade, target: Int) {
-        try? repository.save(grade, drill: drill, targetMidi: target)
         refreshProgress()
-        lastResult = LastResult(targetMidi: target, grade: grade)
+        lastResult = LastResult(targetMidi: target, grade: grade, secondsToHold: secondsToHold)
         phase = .result
     }
 
     private func finish(notice: Notice?) {
         drillTask = nil
         isRunning = false
+        currentNote?.cancel()
         listener.cancel()
         if audioActive {
             audio.stopReference()
@@ -133,7 +139,7 @@ final class SingModel: ObservableObject {
         }
         phase = .idle
         targetMidi = nil
-        liveWobbleCents = nil
+        live = .none
         trace.reset()
         self.notice = notice
     }

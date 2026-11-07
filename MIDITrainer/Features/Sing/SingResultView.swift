@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// How the last note went: the settled center, time in the zone, and wobble width.
+/// How the last note went: the settled center, time in the zone, wobble, and time to hold it.
 struct SingResultView: View {
     @ObservedObject var model: SingModel
 
@@ -8,32 +8,41 @@ struct SingResultView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title)
                 .font(.subheadline.weight(.semibold))
-            HStack(alignment: .top, spacing: 24) {
+            HStack(alignment: .top, spacing: 20) {
                 stat(value: center, label: "Center")
                 stat(value: zoneShare, label: "In zone")
                 stat(value: wobble, label: "Wobble")
+                stat(value: timeToHold, label: "Time to hold")
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    private var grade: SungNoteGrade? { model.lastResult?.grade }
+
     private var title: String {
-        model.lastResult.map { "Last note: \(NoteName.label(midiNote: $0.targetMidi))" } ?? "Last note"
+        guard let result = model.lastResult else { return "Last note" }
+        let name = NoteName.label(midiNote: result.targetMidi)
+        return result.grade == nil ? "Last note: \(name), skipped" : "Last note: \(name)"
     }
 
     private var center: String {
-        guard let cents = model.lastResult?.grade.centerCents else { return "–" }
+        guard let cents = grade?.centerCents else { return "–" }
         let rounded = Int(cents.rounded())
         if rounded == 0 { return "On pitch" }
         return "\(abs(rounded))¢ \(rounded > 0 ? "sharp" : "flat")"
     }
 
     private var zoneShare: String {
-        model.lastResult.map { $0.grade.zoneShare.formatted(.percent.precision(.fractionLength(0))) } ?? "–"
+        grade.map { $0.zoneShare.formatted(.percent.precision(.fractionLength(0))) } ?? "–"
     }
 
     private var wobble: String {
-        model.lastResult?.grade.wobbleCents.map { "\(Int($0.rounded()))¢" } ?? "–"
+        grade?.wobbleCents.map { "\(Int($0.rounded()))¢" } ?? "–"
+    }
+
+    private var timeToHold: String {
+        model.lastResult?.secondsToHold.map { "\($0.formatted(.number.precision(.fractionLength(1)))) s" } ?? "–"
     }
 
     private func stat(value: String, label: String) -> some View {

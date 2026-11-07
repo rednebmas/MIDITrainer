@@ -34,26 +34,4 @@ final class SingGradingTests: XCTestCase {
         XCTAssertNil(SungNoteGrade(frames: frames(Array(repeating: 45.0, count: 50)), targetMidi: 45))
         XCTAssertNil(SungNoteGrade(frames: frames(Array(repeating: nil, count: 300)), targetMidi: 45))
     }
-
-    func testRecorderWaitsForVoiceThenFinishesAfterTheHold() throws {
-        var recorder = SungNoteRecorder(targetMidi: 45)
-        frames(Array(repeating: nil, count: 100) + [45.0, nil]).forEach { recorder.append($0) }
-        XCTAssertEqual(recorder.status, .waitingForVoice, "a one-frame blip is not an onset")
-        frames(Array(repeating: 45.0, count: 299), from: 1.02).forEach { recorder.append($0) }
-        XCTAssertEqual(recorder.status, .singing)
-        recorder.append(PitchFrame(time: 4.1, midi: 45))
-        guard case .finished(let grade) = recorder.status else { return XCTFail("expected finish") }
-        XCTAssertEqual(try XCTUnwrap(grade).centerCents, 0, accuracy: 0.01)
-    }
-
-    func testRecorderEndsEarlyOnSilenceAndTimesOutWithoutVoice() {
-        var stopsEarly = SungNoteRecorder(targetMidi: 45)
-        frames(Array(repeating: 45.0, count: 100) + Array(repeating: nil, count: 61)).forEach { stopsEarly.append($0) }
-        guard case .finished(let grade) = stopsEarly.status else { return XCTFail("expected finish") }
-        XCTAssertNotNil(grade)
-
-        var silent = SungNoteRecorder(targetMidi: 45)
-        frames(Array(repeating: nil, count: 601)).forEach { silent.append($0) }
-        XCTAssertEqual(silent.status, .finished(nil))
-    }
 }
