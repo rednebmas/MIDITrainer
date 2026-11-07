@@ -115,6 +115,13 @@ final class SettingsStore: ObservableObject {
     @Published var adaptiveResetSiblingsOnMiss: Bool {
         didSet { defaults.set(adaptiveResetSiblingsOnMiss, forKey: adaptiveResetSiblingsOnMissKey) }
     }
+    /// Lowest and highest notes the Sing drills may ask for (MIDI note numbers)
+    @Published var singingRangeLow: Int {
+        didSet { defaults.set(singingRangeLow, forKey: singingRangeLowKey) }
+    }
+    @Published var singingRangeHigh: Int {
+        didSet { defaults.set(singingRangeHigh, forKey: singingRangeHighKey) }
+    }
     /// True when the app is opened after a multi-day break, suggesting a key change
     /// before the session starts (mid-session key changes tank the score).
     @Published var shouldPromptKeyChange: Bool = false
@@ -150,6 +157,8 @@ final class SettingsStore: ObservableObject {
     private let spacedMistakeClearanceKey = "com.sambender.miditrainer.spacedMistakeClearance"
     private let adaptiveTargetAccuracyKey = "com.sambender.miditrainer.adaptiveTargetAccuracy"
     private let adaptiveResetSiblingsOnMissKey = "com.sambender.miditrainer.adaptiveResetSiblingsOnMiss"
+    private let singingRangeLowKey = "com.sambender.miditrainer.singingRangeLow"
+    private let singingRangeHighKey = "com.sambender.miditrainer.singingRangeHigh"
     private let deviceSettingsKey = "com.sambender.miditrainer.deviceSettings"
 
     private static let keyChangePromptGapDays = 2
@@ -199,6 +208,8 @@ final class SettingsStore: ObservableObject {
         self.spacedMistakeClearance = defaults.object(forKey: spacedMistakeClearanceKey) as? Int ?? 3
         self.adaptiveTargetAccuracy = defaults.object(forKey: adaptiveTargetAccuracyKey) as? Double ?? 0.70
         self.adaptiveResetSiblingsOnMiss = defaults.object(forKey: adaptiveResetSiblingsOnMissKey) as? Bool ?? false
+        self.singingRangeLow = defaults.object(forKey: singingRangeLowKey) as? Int ?? 45
+        self.singingRangeHigh = defaults.object(forKey: singingRangeHighKey) as? Int ?? 57
 
         if let data = defaults.data(forKey: deviceSettingsKey),
            let decoded = try? JSONDecoder().decode([String: DeviceSettings].self, from: data) {
@@ -217,6 +228,10 @@ final class SettingsStore: ObservableObject {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.checkForDayRollover() }
             .store(in: &cancellables)
+    }
+
+    var singingRange: ClosedRange<Int> {
+        singingRangeLow...max(singingRangeLow, singingRangeHigh)
     }
 
     func incrementQuestionsAnswered() {

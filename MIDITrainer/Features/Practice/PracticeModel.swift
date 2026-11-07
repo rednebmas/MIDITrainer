@@ -72,7 +72,7 @@ final class PracticeModel: ObservableObject {
     private let clearanceEventRepository: MistakeClearanceEventRepository
     private let statsQueue = DispatchQueue(label: "com.sambender.miditrainer.practice.stats", qos: .userInitiated)
     private var cancellables: Set<AnyCancellable> = []
-    private let pianoSamplePlayer = PianoSamplePlayer()
+    private let pianoSamplePlayer = PianoSamplePlayer.shared
 
     init(
         midiService: MIDIService,

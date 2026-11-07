@@ -18,6 +18,11 @@ struct ContentView: View {
                     Label("Practice", systemImage: "pianokeys")
                 }
 
+            SingView(settingsStore: settingsStore)
+                .tabItem {
+                    Label("Sing", systemImage: "music.mic")
+                }
+
             StatsView()
                 .tabItem {
                     Label("Stats", systemImage: "chart.bar.fill")

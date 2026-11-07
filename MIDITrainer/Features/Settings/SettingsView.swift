@@ -221,6 +221,19 @@ struct SettingsView: View {
                         .foregroundStyle(.secondary)
                 }
 
+                Section("Singing") {
+                    Stepper(
+                        "Lowest note: \(NoteName.label(midiNote: settingsStore.singingRangeLow))",
+                        value: $settingsStore.singingRangeLow,
+                        in: PianoSamplePlayer.sampledNotes.lowerBound...(settingsStore.singingRangeHigh - 1)
+                    )
+                    Stepper(
+                        "Highest note: \(NoteName.label(midiNote: settingsStore.singingRangeHigh))",
+                        value: $settingsStore.singingRangeHigh,
+                        in: (settingsStore.singingRangeLow + 1)...PianoSamplePlayer.sampledNotes.upperBound
+                    )
+                }
+
                 Section {
                     NavigationLink {
                         AdvancedSettingsView()
@@ -355,9 +368,6 @@ struct SettingsView: View {
     }
 
     private func midiNoteName(_ note: UInt8) -> String {
-        let noteNames = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"]
-        let octave = Int(note) / 12 - 1
-        let noteName = noteNames[Int(note) % 12]
-        return "\(noteName)\(octave)"
+        NoteName.label(midiNote: Int(note))
     }
 }

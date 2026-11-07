@@ -86,10 +86,7 @@ private struct HistoryEntryRow: View {
     }
 
     private func midiNoteToName(_ midi: UInt8, keyRoot: NoteName) -> String {
-        let noteNames = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
-        let noteIndex = Int(midi) % 12
-        let octave = Int(midi) / 12 - 1
-        return "\(noteNames[noteIndex])\(octave)"
+        NoteName.label(midiNote: Int(midi))
     }
 }
 

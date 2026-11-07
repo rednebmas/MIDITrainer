@@ -1,6 +1,6 @@
 # Privacy Policy for MIDITrainer
 
-**Last updated: December 27, 2024**
+**Last updated: November 7, 2026**
 
 ## Overview
 
@@ -23,6 +23,7 @@ All app data is stored locally on your device only. This includes:
 - Your practice settings (key, scale, tempo preferences)
 - Your practice history and statistics
 - MIDI device preferences
+- Your singing results (pitch accuracy numbers only, never audio)
 
 This data never leaves your device and is not accessible to us or any third party.
 
@@ -37,6 +38,10 @@ No data from your MIDI devices is stored or transmitted.
 ## Bluetooth
 
 If you use a Bluetooth MIDI device, the app will request Bluetooth permission. This is used exclusively for connecting to your MIDI keyboard and is not used for any tracking or data collection purposes.
+
+## Microphone
+
+The Sing tab requests microphone access to show your pitch as you sing. Microphone audio is analyzed live on your device and is neither recorded nor transmitted. Only the resulting pitch numbers (how close you were to the target note and how steady it was) are stored, locally on your device. The microphone is on only while a Sing drill is running.
 
 ## Third-Party Services
 

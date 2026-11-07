@@ -1,6 +1,6 @@
 import Foundation
 
-enum NoteName: Int, CaseIterable, Equatable, Codable {
+nonisolated enum NoteName: Int, CaseIterable, Equatable, Codable {
     case c = 0
     case cSharp = 1
     case d = 2
@@ -30,13 +30,19 @@ enum NoteName: Int, CaseIterable, Equatable, Codable {
         case .b: return "B"
         }
     }
+
+    /// Scientific pitch label for a MIDI note, e.g. 69 is "A4".
+    static func label(midiNote: Int) -> String {
+        let name = NoteName(rawValue: ((midiNote % 12) + 12) % 12)?.displayName ?? "?"
+        return "\(name)\(midiNote / 12 - 1)"
+    }
 }
 
-struct Key: Equatable, Codable {
+nonisolated struct Key: Equatable, Codable {
     let root: NoteName
 }
 
-enum ScaleType: String, CaseIterable, Equatable, Codable {
+nonisolated enum ScaleType: String, CaseIterable, Equatable, Codable {
     case major
     case naturalMinor
     case dorian
@@ -75,7 +81,7 @@ enum ScaleType: String, CaseIterable, Equatable, Codable {
     }
 }
 
-enum ScaleDegree: Int, CaseIterable, Hashable, Codable {
+nonisolated enum ScaleDegree: Int, CaseIterable, Hashable, Codable {
     case i = 1
     case ii = 2
     case iii = 3
@@ -97,7 +103,7 @@ enum ScaleDegree: Int, CaseIterable, Hashable, Codable {
     }
 }
 
-struct Scale: Equatable {
+nonisolated struct Scale: Equatable {
     let key: Key
     let type: ScaleType
 
@@ -116,6 +122,6 @@ struct Scale: Equatable {
     }
 }
 
-struct Interval: Equatable {
+nonisolated struct Interval: Equatable {
     let semitones: Int
 }
