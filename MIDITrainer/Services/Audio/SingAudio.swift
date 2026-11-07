@@ -8,6 +8,12 @@ protocol SingAudio: AnyObject {
     func end()
     func playReference(midiNote: Int)
     func stopReference()
+    /// Called as each reference starts, ahead of grading; only a simulated singer needs it.
+    func prepareToListen(for target: Int)
+}
+
+extension SingAudio {
+    func prepareToListen(for target: Int) {}
 }
 
 final class LiveSingAudio: SingAudio {

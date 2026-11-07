@@ -122,6 +122,11 @@ nonisolated struct Scale: Equatable {
     }
 }
 
+/// Notes with a real piano sample (E2 to C6); others would play the nearest sample at the wrong pitch.
+nonisolated enum PianoSamples {
+    static let notes = 40...84
+}
+
 nonisolated struct Interval: Equatable {
     let semitones: Int
 }

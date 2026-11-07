@@ -7,7 +7,7 @@ final class SingDrillTests: XCTestCase {
 
     private func notes(_ drill: SingDrill, seed: UInt64 = 7, count: Int = 40, range: ClosedRange<Int>? = nil) -> [Int] {
         var sequence = SingDrillSequence(drill: drill, range: range ?? self.range, scale: cMajor, rng: SeededGenerator(seed: seed))
-        return (0..<count).map { _ in sequence.next() }
+        return (0..<count).map { _ in sequence.next().target }
     }
 
     func testSequencesAreReproducibleFromTheSeed() {
@@ -34,9 +34,9 @@ final class SingDrillTests: XCTestCase {
     }
 
     func testSpeakerPlaybackNeverOverlapsGrading() {
-        let speaker = SingTrialPlan(outputIsHeadphones: false)
+        let speaker = SingTrialPlan(outputIsHeadphones: false, drill: .random)
         XCTAssertTrue(speaker.stopsReference)
         XCTAssertGreaterThan(speaker.silenceSeconds, 0)
-        XCTAssertFalse(SingTrialPlan(outputIsHeadphones: true).stopsReference)
+        XCTAssertFalse(SingTrialPlan(outputIsHeadphones: true, drill: .random).stopsReference)
     }
 }

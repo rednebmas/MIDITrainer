@@ -23,8 +23,10 @@ struct SingPromptView: View {
     }
 
     private var noteName: String {
-        model.targetMidi.map { NoteName.label(midiNote: $0) } ?? ""
+        model.prompt.map { NoteName.label(midiNote: $0.target) } ?? ""
     }
+
+    private var harmony: HarmonyStep? { model.prompt?.harmony }
 
     private var headline: String {
         switch model.phase {
@@ -35,8 +37,8 @@ struct SingPromptView: View {
             case .audioFailed: return "Couldn't start the microphone"
             case nil: return "Ready"
             }
-        case .listenToPiano, .silence: return "Listen: \(noteName)"
-        case .sing: return "Sing \(noteName)"
+        case .listenToPiano, .silence: return harmony == nil ? "Listen: \(noteName)" : "Listen to the root"
+        case .sing: return harmony?.instruction ?? "Sing \(noteName)"
         case .result: return "Next note coming"
         }
     }
@@ -57,6 +59,9 @@ struct SingPromptView: View {
     private var idleOrRunningDetail: String {
         let range = model.settingsStore.singingRange
         let rangeText = "\(NoteName.label(midiNote: range.lowerBound))–\(NoteName.label(midiNote: range.upperBound))"
+        if model.drill == .harmony {
+            return "The note you sing stays in \(rangeText). Any octave counts."
+        }
         if model.drill == .scale {
             let settings = model.settingsStore.settings
             return "\(settings.key.root.displayName) \(settings.scaleType.storageKey), range \(rangeText). Any octave counts."

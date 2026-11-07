@@ -34,13 +34,7 @@ struct SingView: View {
 
     private var controls: some View {
         HStack(spacing: 16) {
-            Picker("Drill", selection: $model.drill) {
-                ForEach(SingDrill.allCases) { drill in
-                    Text(drill.displayName).tag(drill)
-                }
-            }
-            .pickerStyle(.menu)
-            .disabled(model.isRunning)
+            SingDrillMenus(model: model)
 
             Spacer()
 
@@ -75,6 +69,9 @@ struct SingView: View {
     private var summaryColumn: some View {
         VStack(spacing: 20) {
             SingResultView(model: model)
+            if model.drill == .harmony {
+                HarmonyIntervalsView(model: model)
+            }
             SingProgressView(model: model)
         }
     }

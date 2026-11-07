@@ -15,11 +15,20 @@ extension SingModel {
         case audioFailed
     }
 
-    /// The finished note. `grade` and `secondsToHold` are nil when it was skipped.
+    /// The finished note.
     struct LastResult: Equatable {
-        let targetMidi: Int
-        let grade: SungNoteGrade?
-        let secondsToHold: TimeInterval?
+        let prompt: SingPrompt
+        let outcome: SingAttemptOutcome
+
+        var grade: SungNoteGrade? {
+            guard case .held(let grade, _) = outcome else { return nil }
+            return grade
+        }
+
+        var secondsToHold: TimeInterval? {
+            guard case .held(_, let seconds) = outcome else { return nil }
+            return seconds
+        }
     }
 
     /// What the live meters show while listening.

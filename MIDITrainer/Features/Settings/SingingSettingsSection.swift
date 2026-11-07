@@ -8,12 +8,12 @@ struct SingingSettingsSection: View {
             Stepper(
                 "Lowest note: \(NoteName.label(midiNote: settingsStore.singingRangeLow))",
                 value: $settingsStore.singingRangeLow,
-                in: PianoSamplePlayer.sampledNotes.lowerBound...(settingsStore.singingRangeHigh - 1)
+                in: PianoSamples.notes.lowerBound...(settingsStore.singingRangeHigh - 1)
             )
             Stepper(
                 "Highest note: \(NoteName.label(midiNote: settingsStore.singingRangeHigh))",
                 value: $settingsStore.singingRangeHigh,
-                in: (settingsStore.singingRangeLow + 1)...PianoSamplePlayer.sampledNotes.upperBound
+                in: (settingsStore.singingRangeLow + 1)...PianoSamples.notes.upperBound
             )
             VStack(alignment: .leading) {
                 Text("Hold to advance: \(settingsStore.singingHoldSeconds.formatted(.number.precision(.fractionLength(2)))) s")

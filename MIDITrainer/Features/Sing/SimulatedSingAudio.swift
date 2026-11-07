@@ -15,6 +15,7 @@ final class SimulatedSingAudio: SingAudio {
     private var timer: Timer?
     private var tracker = PitchTracker(sampleRate: sampleRate)
     private var midi: Double?
+    private var target: Double?
     private var singing = false
     private var phase = 0.0
     private var sampleIndex = 0
@@ -43,6 +44,10 @@ final class SimulatedSingAudio: SingAudio {
         singing = false
     }
 
+    func prepareToListen(for target: Int) {
+        self.target = Double(target)
+    }
+
     func stopReference() {
         guard !singing else { return }
         singing = true
@@ -56,7 +61,7 @@ final class SimulatedSingAudio: SingAudio {
 
     private func nextSample() -> Float {
         sampleIndex += 1
-        guard singing, let midi else { return 0 }
+        guard singing, let midi = target ?? midi else { return 0 }
         let time = Double(sampleIndex) / Self.sampleRate
         let wobble = Self.wobbleCents / 2 * sin(2 * .pi * Self.wobbleHz * time)
         let sung = Double(sampleIndex - singingStartIndex) / Self.sampleRate

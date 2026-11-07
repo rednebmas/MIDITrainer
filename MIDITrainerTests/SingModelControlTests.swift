@@ -8,7 +8,7 @@ final class SingModelControlTests: SingModelTestCase {
     func testNoteWaitsUntilHeldInsteadOfCuttingOff() async throws {
         model.start(seed: 3)
         await waitFor { model.phase == .sing }
-        let target = Double(try XCTUnwrap(model.targetMidi))
+        let target = Double(try XCTUnwrap(model.prompt?.target))
         audio.sing(midi: target + 0.6, seconds: 5)
         XCTAssertEqual(model.phase, .sing, "5 s off pitch keeps listening")
         XCTAssertEqual(plays, 1)
@@ -21,7 +21,7 @@ final class SingModelControlTests: SingModelTestCase {
     func testReplayOnSpeakerPausesGradingWhileThePianoSounds() async throws {
         model.start(seed: 3)
         await waitFor { model.phase == .sing }
-        let target = try XCTUnwrap(model.targetMidi)
+        let target = try XCTUnwrap(model.prompt?.target)
         audio.sing(midi: nil, seconds: 1)
         model.replay()
         audio.sing(midi: Double(target), seconds: 2)
@@ -30,7 +30,7 @@ final class SingModelControlTests: SingModelTestCase {
         XCTAssertEqual(Array(audio.events.suffix(2)), ["play \(target)", "stop"])
         audio.sing(midi: Double(target), seconds: 1.5)
         await waitFor { plays == 3 }
-        XCTAssertEqual(model.lastResult?.targetMidi, target)
+        XCTAssertEqual(model.lastResult?.prompt.target, target)
         XCTAssertEqual(model.lastResult?.secondsToHold ?? 0, 4.12, accuracy: 0.05, "time to hold counts from the first prompt, through the replay")
         model.stop()
     }
@@ -39,7 +39,7 @@ final class SingModelControlTests: SingModelTestCase {
         audio.outputIsHeadphones = true
         model.start(seed: 3)
         await waitFor { model.phase == .sing }
-        let target = try XCTUnwrap(model.targetMidi)
+        let target = try XCTUnwrap(model.prompt?.target)
         model.replay()
         XCTAssertEqual(Array(audio.events.suffix(2)), ["play \(target)", "play \(target)"])
         XCTAssertEqual(model.phase, .sing)
@@ -51,10 +51,10 @@ final class SingModelControlTests: SingModelTestCase {
     func testSkipMovesOnAndIsLeftOutOfProgress() async throws {
         model.start(seed: 3)
         await waitFor { model.phase == .sing }
-        let target = try XCTUnwrap(model.targetMidi)
+        let target = try XCTUnwrap(model.prompt?.target)
         model.skip()
         await waitFor { plays == 2 }
-        XCTAssertEqual(model.lastResult, SingModel.LastResult(targetMidi: target, grade: nil, secondsToHold: nil))
+        XCTAssertEqual(model.lastResult, SingModel.LastResult(prompt: SingPrompt(target: target), outcome: .skipped))
         XCTAssertEqual(model.progress, [])
         XCTAssertEqual(try repository.dailyProgress(), [])
         model.stop()
