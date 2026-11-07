@@ -16,14 +16,14 @@ final class SingFocusTests: SingModelTestCase {
     func testHoldsRepeatWithoutAdvancingOrSaving() async throws {
         let target = try await startFocused()
         audio.sing(midi: target + 0.1, seconds: 1.15)
-        XCTAssertEqual(model.focusedHolds, 1, "a 1 s hold completes 1.12 s in")
+        XCTAssertEqual(model.live.focusedHolds, 1, "a 1 s hold completes 1.12 s in")
         XCTAssertEqual(model.phase, .sing)
         XCTAssertNil(model.lastResult)
         audio.sing(midi: target + 0.1, seconds: 0.05)
         XCTAssertEqual(model.live.holdProgress, 0, "the hold bar starts over")
         XCTAssertNotNil(model.live.wobbleCents, "the wobble meter stays live across the restart")
         audio.sing(midi: target + 12.1, seconds: 1.5)
-        XCTAssertEqual(model.focusedHolds, 2, "any octave still counts")
+        XCTAssertEqual(model.live.focusedHolds, 2, "any octave still counts")
         XCTAssertEqual(plays, 1, "no next note")
         XCTAssertEqual(try repository.dailyProgress(), [])
         model.stop()
@@ -37,7 +37,7 @@ final class SingFocusTests: SingModelTestCase {
         XCTAssertNil(model.notice)
         XCTAssertFalse(audio.events.contains("end"))
         audio.sing(midi: target, seconds: 1.5)
-        XCTAssertEqual(model.focusedHolds, 1)
+        XCTAssertEqual(model.live.focusedHolds, 1)
         model.stop()
     }
 
@@ -47,7 +47,7 @@ final class SingFocusTests: SingModelTestCase {
         audio.sing(midi: target + 0.5, seconds: 2)
         model.toggleFocus()
         XCTAssertFalse(model.isFocused)
-        XCTAssertEqual(model.focusedHolds, 0)
+        XCTAssertEqual(model.live.focusedHolds, 0)
         audio.sing(midi: target + 0.1, seconds: 1.5)
         await waitFor { self.plays == 2 }
         XCTAssertEqual(model.lastResult?.prompt.target, Int(target), "the same note, now graded")
@@ -60,10 +60,10 @@ final class SingFocusTests: SingModelTestCase {
         let target = try await startFocused()
         model.replay()
         audio.sing(midi: target, seconds: 2)
-        XCTAssertEqual(model.focusedHolds, 0, "nothing counts while the piano replays through the speaker")
+        XCTAssertEqual(model.live.focusedHolds, 0, "nothing counts while the piano replays through the speaker")
         await waitFor { self.model.phase == .sing && self.plays == 2 }
         audio.sing(midi: target, seconds: 1.5)
-        XCTAssertEqual(model.focusedHolds, 1)
+        XCTAssertEqual(model.live.focusedHolds, 1)
         model.stop()
     }
 
@@ -72,9 +72,9 @@ final class SingFocusTests: SingModelTestCase {
         let target = try await startFocused()
         let root = Double(try XCTUnwrap(model.prompt?.harmony?.root))
         audio.sing(midi: root, seconds: 3)
-        XCTAssertEqual(model.focusedHolds, 0, "the root doesn't count")
+        XCTAssertEqual(model.live.focusedHolds, 0, "the root doesn't count")
         audio.sing(midi: target, seconds: 1.5)
-        XCTAssertEqual(model.focusedHolds, 1)
+        XCTAssertEqual(model.live.focusedHolds, 1)
         model.stop()
     }
 

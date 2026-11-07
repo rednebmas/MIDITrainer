@@ -1,3 +1,4 @@
+import Combine
 import XCTest
 @testable import MIDITrainer
 
@@ -33,12 +34,16 @@ class SingModelTestCase: XCTestCase {
     var audio: FakeSingAudio!
     var model: SingModel!
     var repository: SingResultRepository!
+    let keys = PassthroughSubject<KeyboardEvent, Never>()
 
     override func setUp() async throws {
         audio = FakeSingAudio()
         let defaults = UserDefaults(suiteName: "SingModelTests-\(UUID().uuidString)")!
         repository = SingResultRepository(db: try Database(path: NSTemporaryDirectory() + "sing_\(UUID().uuidString).sqlite"))
-        model = SingModel(settingsStore: SettingsStore(defaults: defaults), audio: audio, repository: repository, sleep: { _ in await Task.yield() })
+        model = SingModel(
+            settingsStore: SettingsStore(defaults: defaults), audio: audio, repository: repository,
+            keyboardEvents: keys.eraseToAnyPublisher(), sleep: { _ in await Task.yield() }
+        )
     }
 }
 

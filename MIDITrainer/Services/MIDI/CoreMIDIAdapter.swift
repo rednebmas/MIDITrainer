@@ -22,8 +22,10 @@ final class CoreMIDIAdapter: ObservableObject, MIDIService {
     var selectedOutputPublisher: AnyPublisher<MIDIEndpoint?, Never> { $selectedOutput.eraseToAnyPublisher() }
     var isScanningPublisher: AnyPublisher<Bool, Never> { $isScanning.eraseToAnyPublisher() }
     var noteEvents: AnyPublisher<MIDINoteEvent, Never> { noteSubject.eraseToAnyPublisher() }
+    var sustainEvents: AnyPublisher<Bool, Never> { sustainSubject.eraseToAnyPublisher() }
 
     private let noteSubject = PassthroughSubject<MIDINoteEvent, Never>()
+    private let sustainSubject = PassthroughSubject<Bool, Never>()
 
     private var client = MIDIClientRef()
     private var inputPort = MIDIPortRef()
@@ -347,12 +349,16 @@ final class CoreMIDIAdapter: ObservableObject, MIDIService {
                 let data2 = bytes[index + 2]
                 if let event = noteEvent(status: status, data1: data1, data2: data2) {
                     noteSubject.send(event)
+                } else if status & 0xF0 == 0xB0, data1 == Self.sustainController {
+                    sustainSubject.send(data2 >= 64)
                 }
             }
 
             index += length
         }
     }
+
+    private static let sustainController: UInt8 = 64
 
     private func messageLength(_ status: UInt8) -> Int {
         switch status & 0xF0 {

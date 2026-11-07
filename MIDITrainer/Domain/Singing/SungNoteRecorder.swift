@@ -46,9 +46,11 @@ nonisolated struct SungNoteRecorder {
         }
     }
 
-    /// After a pause in listening (a replay through the speaker): restarts the silence
-    /// timer and breaks held stretches so wobble isn't measured across the gap.
+    /// After a pause in grading (a replay through the speaker, or keys sounding): drops any
+    /// partial hold, restarts the silence timer, and breaks held stretches so wobble isn't
+    /// measured across the gap.
     mutating func markGap() {
+        hold = HoldDetector(targetMidi: targetMidi, holdSeconds: hold.holdSeconds)
         silenceSince = nil
         voicedRun = []
         if status == .singing, let last = frames.last {

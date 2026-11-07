@@ -33,10 +33,13 @@ extension SingModel {
 
     /// What the live meters show while listening.
     struct LiveReading: Equatable {
-        static let none = LiveReading(wobbleCents: nil, holdProgress: 0, smoothedCents: nil)
+        static let none = LiveReading(wobbleCents: nil, holdProgress: 0, smoothedCents: nil, keysDown: false, focusedHolds: 0)
 
         let wobbleCents: Double?
         let holdProgress: Double
         let smoothedCents: Double?
+        /// A MIDI keyboard is sounding (or just released), so nothing is graded.
+        let keysDown: Bool
+        let focusedHolds: Int
     }
 }

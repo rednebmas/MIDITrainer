@@ -25,6 +25,9 @@ final class MockMIDIService: MIDIService {
     var noteEvents: AnyPublisher<MIDINoteEvent, Never> {
         noteSubject.eraseToAnyPublisher()
     }
+    var sustainEvents: AnyPublisher<Bool, Never> {
+        Empty().eraseToAnyPublisher()
+    }
     
     func start() {}
     func stop() {}

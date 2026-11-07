@@ -17,7 +17,6 @@ final class SingModel: ObservableObject {
     @Published private(set) var isFocused = false {
         didSet { listener.isFocused = isFocused }
     }
-    @Published private(set) var focusedHolds = 0
 
     let settingsStore: SettingsStore
 
@@ -30,9 +29,8 @@ final class SingModel: ObservableObject {
     private var audioActive = false
 
     init(
-        settingsStore: SettingsStore,
-        audio: SingAudio,
-        repository: SingResultRepository,
+        settingsStore: SettingsStore, audio: SingAudio, repository: SingResultRepository,
+        keyboardEvents: AnyPublisher<KeyboardEvent, Never> = Empty().eraseToAnyPublisher(),
         sleep: @escaping (TimeInterval) async -> Void = { try? await Task.sleep(for: .seconds($0)) }
     ) {
         self.settingsStore = settingsStore
@@ -40,7 +38,7 @@ final class SingModel: ObservableObject {
         self.repository = repository
         self.sleep = sleep
         listener.onLive = { [weak self] in self?.live = $0 }
-        listener.onFocusedHold = { [weak self] in self?.focusedHolds += 1 }
+        listener.observe(keyboardEvents)
         refreshProgress()
     }
 
@@ -61,12 +59,10 @@ final class SingModel: ObservableObject {
     func replay() { currentNote?.replay() }
     func skip() { currentNote?.skip() }
 
-    /// Focus repeats the current note without advancing or saving; turning it off starts a
-    /// fresh, graded attempt on the same note.
+    /// Focus repeats the note ungraded; turning it off starts a fresh, graded attempt.
     func toggleFocus() {
         guard isRunning else { return }
         isFocused.toggle()
-        focusedHolds = 0
     }
 
     func refreshProgress() {
@@ -110,7 +106,6 @@ final class SingModel: ObservableObject {
 
     private func run(_ prompt: SingPrompt) async -> SingAttemptOutcome? {
         self.prompt = prompt
-        focusedHolds = 0
         live = .none
         trace.reset()
         let note = SingNoteSession(

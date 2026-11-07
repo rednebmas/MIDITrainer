@@ -18,7 +18,7 @@ struct ContentView: View {
                     Label("Practice", systemImage: "pianokeys")
                 }
 
-            SingView(settingsStore: settingsStore)
+            SingView(settingsStore: settingsStore, midiService: midiService)
                 .tabItem {
                     Label("Sing", systemImage: "music.mic")
                 }

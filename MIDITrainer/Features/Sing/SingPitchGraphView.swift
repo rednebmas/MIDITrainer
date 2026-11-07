@@ -4,6 +4,8 @@ import SwiftUI
 /// timeline date, so everything moves rigidly. In Harmony a faint line marks the root at its
 /// true distance from the target.
 struct SingPitchGraphView: View {
+    static let keysColor = Color.blue
+
     @ObservedObject var model: SingModel
 
     private static let visibleSeconds = 5.0
@@ -62,22 +64,33 @@ struct SingPitchGraphView: View {
     private func drawLine(in context: inout GraphicsContext, size: CGSize, now: Date) {
         guard let target, let anchor = model.trace.anchor else { return }
         let pointsPerSecond = size.width / Self.visibleSeconds
-        let path = linePath(target: target, pointsPerSecond: pointsPerSecond, size: size)
+        let runs = SingGraphGeometry.segments(model.trace.frames, target: target)
+        let keyRuns = SingGraphGeometry.keySegments(model.trace.keys, target: target)
+        let path = linePath(runs, pointsPerSecond: pointsPerSecond, size: size)
         let elapsed = now.timeIntervalSince(anchor) - Self.displayDelay
         let scroll = CGAffineTransform(translationX: size.width - elapsed * pointsPerSecond, y: 0)
         let scrolled = path.applying(scroll)
         let style = StrokeStyle(lineWidth: Self.lineWidth, lineCap: .round, lineJoin: .round)
+        if !keyRuns.isEmpty {
+            let keys = linePath(keyRuns, pointsPerSecond: pointsPerSecond, size: size).applying(scroll)
+            context.stroke(keys, with: .color(Self.keysColor.opacity(0.55)), style: StrokeStyle(lineWidth: 8, lineCap: .round))
+            drawKeysLegend(in: &context)
+        }
         context.stroke(scrolled, with: .color(.orange), style: style)
         context.clip(to: Path(zoneRect(size: size)))
         context.stroke(scrolled, with: .color(.green), style: style)
     }
 
-    private func linePath(target: Int, pointsPerSecond: CGFloat, size: CGSize) -> Path {
+    private func linePath(_ runs: [[(time: TimeInterval, cents: Double)]], pointsPerSecond: CGFloat, size: CGSize) -> Path {
         var path = Path()
-        for run in SingGraphGeometry.segments(model.trace.frames, target: target) {
-            let points = run.map { CGPoint(x: $0.time * pointsPerSecond, y: y(cents: $0.cents, size: size)) }
-            path.addLines(points)
+        for run in runs {
+            path.addLines(run.map { CGPoint(x: $0.time * pointsPerSecond, y: y(cents: $0.cents, size: size)) })
         }
         return path
+    }
+
+    private func drawKeysLegend(in context: inout GraphicsContext) {
+        context.fill(Path(roundedRect: CGRect(x: 12, y: 14, width: 22, height: 8), cornerRadius: 4), with: .color(Self.keysColor.opacity(0.55)))
+        context.draw(Text("keys").font(.subheadline.weight(.semibold)).foregroundStyle(Self.keysColor), at: CGPoint(x: 40, y: 18), anchor: .leading)
     }
 }
