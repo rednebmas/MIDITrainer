@@ -98,8 +98,6 @@ struct DebugInfo {
     }
 
     private func midiNoteName(_ note: UInt8) -> String {
-        let noteNames = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
-        let octave = Int(note) / 12 - 1
-        return "\(noteNames[Int(note) % 12])\(octave)"
+        NoteName.label(midiNote: Int(note))
     }
 }

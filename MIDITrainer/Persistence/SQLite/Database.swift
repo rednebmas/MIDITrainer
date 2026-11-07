@@ -212,6 +212,20 @@ extension Database {
                 """,
                 "CREATE INDEX IF NOT EXISTS idx_mistake_clearance_event_seed ON mistake_clearance_event(seed);",
                 "CREATE INDEX IF NOT EXISTS idx_mistake_clearance_event_at ON mistake_clearance_event(at);"
+            ]),
+            Migration(version: 14, statements: [
+                """
+                CREATE TABLE IF NOT EXISTS sing_result (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    drill TEXT NOT NULL,
+                    targetMidi INTEGER NOT NULL,
+                    centerCents REAL NOT NULL,
+                    zoneShare REAL NOT NULL,
+                    wobbleCents REAL,
+                    at REAL NOT NULL
+                );
+                """,
+                "CREATE INDEX IF NOT EXISTS idx_sing_result_at ON sing_result(at);"
             ])
         ]
     }()

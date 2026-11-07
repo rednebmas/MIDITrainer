@@ -1,10 +1,13 @@
 import AVFoundation
 import Foundation
 
-/// Plays piano samples for given MIDI note numbers
+/// Plays piano samples for given MIDI note numbers. One shared instance serves every feature.
 final class PianoSamplePlayer {
-    private let audioEngine = AVAudioEngine()
-    private let mixer = AVAudioMixerNode()
+    static let shared = PianoSamplePlayer()
+    /// Notes with a real sample (E2 to C6); others play the nearest sample at the wrong pitch.
+    static let sampledNotes = 40...84
+
+    private let engine: PianoAudioEngine
     private var sampleBuffers: [UInt8: AVAudioPCMBuffer] = [:]
     private let playerPool: [AVAudioPlayerNode]
     private var voiceStartTimes: [Date?]
@@ -20,36 +23,13 @@ final class PianoSamplePlayer {
         self.playerPool = players
         self.voiceStartTimes = Array(repeating: nil, count: poolSize)
 
-        setupAudioEngine()
+        engine = PianoAudioEngine(players: players)
         loadSamples()
     }
 
-    private func setupAudioEngine() {
-        // Attach mixer
-        audioEngine.attach(mixer)
-        audioEngine.connect(mixer, to: audioEngine.mainMixerNode, format: nil)
-
-        // Attach all players to the mixer
-        for player in playerPool {
-            audioEngine.attach(player)
-            audioEngine.connect(player, to: mixer, format: nil)
-        }
-
-        // Configure audio session for playback
-        do {
-            let session = AVAudioSession.sharedInstance()
-            try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
-            try session.setActive(true)
-        } catch {
-            print("Failed to configure audio session: \(error)")
-        }
-
-        // Start the engine
-        do {
-            try audioEngine.start()
-        } catch {
-            print("Failed to start audio engine: \(error)")
-        }
+    func switchSession(to mode: AudioSessionMode) throws {
+        stopAll()
+        try engine.switchSession(to: mode)
     }
 
     private func loadSamples() {
@@ -103,6 +83,8 @@ final class PianoSamplePlayer {
     }
 
     private func playBuffer(_ buffer: AVAudioPCMBuffer, velocity: UInt8) {
+        ensureRunning()
+        guard engine.isRunning else { return }
         let voiceIndex = selectVoice()
         let player = playerPool[voiceIndex]
 
@@ -155,12 +137,6 @@ final class PianoSamplePlayer {
 
     /// Ensure the audio engine is running
     func ensureRunning() {
-        if !audioEngine.isRunning {
-            do {
-                try audioEngine.start()
-            } catch {
-                print("Failed to restart audio engine: \(error)")
-            }
-        }
+        engine.ensureRunning()
     }
 }
