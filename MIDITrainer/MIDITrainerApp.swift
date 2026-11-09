@@ -11,6 +11,7 @@ import SwiftUI
 struct MIDITrainerApp: App {
     @StateObject private var midiService = CoreMIDIAdapter()
     @StateObject private var settingsStore = SettingsStore()
+    @StateObject private var bluetoothMIDI = BluetoothMIDIConnector()
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
@@ -18,17 +19,23 @@ struct MIDITrainerApp: App {
             ContentView()
                 .environmentObject(midiService)
                 .environmentObject(settingsStore)
+                .environmentObject(bluetoothMIDI)
                 .onAppear {
+                    midiService.attach(bluetoothMIDI)
                     midiService.start()
                 }
                 .onDisappear {
                     midiService.stop()
+                }
+                .onReceive(settingsStore.$lastSelectedOutputName) { name in
+                    bluetoothMIDI.follow(deviceNamed: name)
                 }
         }
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .active {
                 print("[MIDI] App became active - refreshing endpoints")
                 midiService.refreshEndpoints()
+                bluetoothMIDI.resume()
                 settingsStore.checkForDayRollover()
             }
         }

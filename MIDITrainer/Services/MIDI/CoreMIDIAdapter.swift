@@ -37,6 +37,30 @@ final class CoreMIDIAdapter: ObservableObject, MIDIService {
     private var selectedOutputID: MIDIUniqueID?
     private var desiredInputIDs: Set<MIDIUniqueID> = []
     private var pendingRefresh: DispatchWorkItem?
+    private var bluetoothLink: BluetoothMIDILink?
+    private var bluetoothLinkSubscription: AnyCancellable?
+    private var bluetoothMessageSubscription: AnyCancellable?
+
+    func attach(_ bluetooth: BluetoothMIDIConnector) {
+        bluetoothLinkSubscription = bluetooth.$link
+            .sink { [weak self] link in self?.useBluetoothLink(link) }
+    }
+
+    private func useBluetoothLink(_ link: BluetoothMIDILink?) {
+        bluetoothLink = link
+        bluetoothMessageSubscription = link?.messages
+            .sink { [weak self] bytes in self?.receiveBluetooth(bytes) }
+        refreshEndpointsInternal()
+    }
+
+    private func receiveBluetooth(_ bytes: [UInt8]) {
+        guard let id = bluetoothLink?.endpoint.id, desiredInputIDs.contains(id) else { return }
+        parseMessages(bytes)
+    }
+
+    private var bluetoothEndpoints: [MIDIEndpoint] {
+        bluetoothLink.map { [$0.endpoint] } ?? []
+    }
 
     func start() {
         print("[MIDI] start() called")
@@ -95,6 +119,9 @@ final class CoreMIDIAdapter: ObservableObject, MIDIService {
     }
 
     private func sendMessage(_ bytes: [UInt8]) {
+        if let bluetoothLink, bluetoothLink.endpoint.id == selectedOutputID {
+            return bluetoothLink.send(bytes)
+        }
         guard
             let selectedOutputID,
             let destination = destinationRefs[selectedOutputID]
@@ -149,11 +176,12 @@ final class CoreMIDIAdapter: ObservableObject, MIDIService {
 
         reconnect(to: sources)
         pruneDisconnectedSources(currentSources: sources)
-        updateSelectionIfNeeded(destinations: destinations.map(\.info))
+        let availableOutputs = destinations.map(\.info) + bluetoothEndpoints
+        updateSelectionIfNeeded(destinations: availableOutputs)
 
-        let availableInputs = sources.map(\.info)
+        let availableInputs = sources.map(\.info) + bluetoothEndpoints
         let connectedInputs = sources.compactMap { connectedSourceIDs.contains($0.info.id) ? $0.info : nil }
-        let availableOutputs = destinations.map(\.info)
+            + bluetoothEndpoints.filter { desiredInputIDs.contains($0.id) }
 
         print("[MIDI] Publishing: \(availableInputs.count) inputs, \(connectedInputs.count) connected, \(availableOutputs.count) outputs, selectedID=\(String(describing: selectedOutputID))")
 

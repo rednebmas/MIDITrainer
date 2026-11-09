@@ -1,4 +1,3 @@
-import CoreAudioKit
 import CoreMIDI
 import SwiftUI
 
@@ -110,7 +109,7 @@ struct MIDISettingsSheet: View {
                     } label: {
                         HStack {
                             Image(systemName: "antenna.radiowaves.left.and.right")
-                            Text("Connect Bluetooth MIDI...")
+                            Text("Bluetooth MIDI Devices...")
                         }
                     }
                 }
@@ -126,14 +125,6 @@ struct MIDISettingsSheet: View {
             }
         }
     }
-}
-
-struct BluetoothMIDIPicker: UIViewControllerRepresentable {
-    func makeUIViewController(context: Context) -> CABTMIDICentralViewController {
-        CABTMIDICentralViewController()
-    }
-
-    func updateUIViewController(_ uiViewController: CABTMIDICentralViewController, context: Context) {}
 }
 
 // Preview requires live services, skip for now

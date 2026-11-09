@@ -306,6 +306,14 @@ final class PracticeModel: ObservableObject {
         currentDeviceSettings = settingsStore.deviceSettings(for: endpoint.name)
         connectMatchingInput(for: endpoint)
     }
+
+    func selectBluetoothDevice(named name: String) {
+        setUseOnScreenKeyboard(false)
+        midiService.selectOutput(nil)
+        settingsStore.lastSelectedOutputID = nil
+        settingsStore.lastSelectedOutputName = name
+        autoSelectLastOutputIfNeeded(outputs: availableOutputs)
+    }
     
     /// Connects the input that matches the selected output by name
     private func connectMatchingInput(for outputEndpoint: MIDIEndpoint) {
@@ -441,7 +449,7 @@ final class PracticeModel: ObservableObject {
         }
 
         if let lastName = settingsStore.lastSelectedOutputName,
-           let matchingEndpoint = outputs.first(where: { $0.name == lastName && !$0.isOffline }) {
+           let matchingEndpoint = outputs.first(where: { BluetoothMIDIMemory.matches(peripheralName: lastName, endpointName: $0.name) && !$0.isOffline }) {
             print("[MIDI]   Matched by name: '\(matchingEndpoint.name)'")
             autoSelect(matchingEndpoint)
             settingsStore.lastSelectedOutputID = matchingEndpoint.id
