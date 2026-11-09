@@ -21,6 +21,7 @@ struct MIDITrainerApp: App {
                 .environmentObject(settingsStore)
                 .environmentObject(bluetoothMIDI)
                 .onAppear {
+                    midiService.attach(bluetoothMIDI)
                     midiService.start()
                 }
                 .onDisappear {

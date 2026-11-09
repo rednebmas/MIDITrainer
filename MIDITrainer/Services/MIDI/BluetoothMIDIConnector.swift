@@ -9,8 +9,9 @@ struct BluetoothMIDIDevice: Identifiable, Equatable {
 }
 
 final class BluetoothMIDIConnector: NSObject, ObservableObject {
-    private static let midiService = CBUUID(string: "03B80E5A-EDE8-4B33-A751-6CE34EC4C700")
+    private static let midiService = BluetoothMIDILink.service
 
+    @Published private(set) var link: BluetoothMIDILink?
     @Published private(set) var discovered: [BluetoothMIDIDevice] = []
     @Published private(set) var isPoweredOn = false
 
@@ -20,6 +21,7 @@ final class BluetoothMIDIConnector: NSObject, ObservableObject {
     private var peripheral: CBPeripheral?
     private var isDiscovering = false
     private var nearby: [UUID: CBPeripheral] = [:]
+    private var pendingLink: BluetoothMIDILink?
 
     init(memory: BluetoothMIDIMemory = BluetoothMIDIMemory()) {
         self.memory = memory
@@ -119,6 +121,8 @@ final class BluetoothMIDIConnector: NSObject, ObservableObject {
     private func release() {
         if let peripheral { central?.cancelPeripheralConnection(peripheral) }
         peripheral = nil
+        pendingLink = nil
+        link = nil
     }
 
     private func publishDiscovered() {
@@ -149,6 +153,11 @@ extension BluetoothMIDIConnector: @preconcurrency CBCentralManagerDelegate {
     func centralManager(_ central: CBCentralManager, didConnect connected: CBPeripheral) {
         print("[BLE-MIDI] Connected to '\(connected.name ?? "?")'")
         publishDiscovered()
+        guard connected == peripheral else { return }
+        pendingLink = BluetoothMIDILink(peripheral: connected) { [weak self] ready in
+            guard self?.pendingLink === ready else { return }
+            self?.link = ready
+        }
     }
 
     func centralManager(_ central: CBCentralManager, didFailToConnect failed: CBPeripheral, error: Error?) {
@@ -158,6 +167,10 @@ extension BluetoothMIDIConnector: @preconcurrency CBCentralManagerDelegate {
 
     func centralManager(_ central: CBCentralManager, didDisconnectPeripheral lost: CBPeripheral, error: Error?) {
         print("[BLE-MIDI] Disconnected from '\(lost.name ?? "?")'")
+        if lost == peripheral {
+            pendingLink = nil
+            link = nil
+        }
         publishDiscovered()
         connectIfPossible()
     }
