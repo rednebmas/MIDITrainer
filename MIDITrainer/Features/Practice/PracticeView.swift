@@ -1,5 +1,4 @@
 import Combine
-import CoreAudioKit
 import CoreMIDI
 import SwiftUI
 
@@ -57,7 +56,7 @@ struct PracticeView: View {
             print("[MIDI] BluetoothPicker onDismiss called - refreshing endpoints")
             model.refreshEndpoints()
         }) {
-            BluetoothMIDIPicker()
+            BluetoothMIDISheet(model: model)
         }
         .onAppear { model.setVisible(true) }
         .onDisappear { model.setVisible(false) }
