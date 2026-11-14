@@ -1,0 +1,2 @@
+#include? "../../../.config/miditrainer/Secrets.xcconfig"
+#include? "../../../../.config/miditrainer/Secrets.xcconfig"

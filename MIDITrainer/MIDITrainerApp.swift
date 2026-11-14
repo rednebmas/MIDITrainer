@@ -12,6 +12,7 @@ struct MIDITrainerApp: App {
     @StateObject private var midiService = CoreMIDIAdapter()
     @StateObject private var settingsStore = SettingsStore()
     @StateObject private var bluetoothMIDI = BluetoothMIDIConnector()
+    @StateObject private var bugReports = BugReportPresenter()
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
@@ -20,7 +21,9 @@ struct MIDITrainerApp: App {
                 .environmentObject(midiService)
                 .environmentObject(settingsStore)
                 .environmentObject(bluetoothMIDI)
+                .environmentObject(bugReports)
                 .onAppear {
+                    bugReports.start()
                     midiService.attach(bluetoothMIDI)
                     midiService.start()
                 }

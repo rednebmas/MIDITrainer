@@ -40,6 +40,13 @@ This repo is a SwiftUI iPad app: a MIDI-based piano trainer. The app plays a 1-b
 - **Audio session:** only `AudioSessionMode` sets the session, and only `PianoSamplePlayer.switchSession` applies it, because the shared piano engine must stop across the switch. Always pass explicit, validated formats to connects and taps.
 - **Mic lifetime:** the mic runs only during a drill, and stops on Stop, tab change, backgrounding, or interruption. Silence stops the drill instead of looping the piano.
 
+## Bug report rules
+
+- **Where reports go:** a shake, or Report a Bug in Settings, posts text and a screenshot to the Switchboard report server (`switchboard/src/server`, Cloud Run `switchboard-reports` in the brain GCP project), which adds a card to this project's Switchboard backlog.
+- **Report key:** this repo is public, so never commit the key. `SupportingFiles/Config.xcconfig` reads `SWITCHBOARD_REPORT_KEY` from `~/.config/miditrainer/Secrets.xcconfig`; without it the app builds with bug reporting off. Mint a new key with `scripts/report-server.sh add-key` in the Switchboard repo.
+- **Nothing leaves the device unless Sam taps Send.** Keep `PRIVACY.md` in step with what a report contains.
+- **Shake needs a real device:** the simulator has no motion sensor, so test the sheet there through Settings.
+
 ## Architecture principles (high level)
 
 - **Layering:**

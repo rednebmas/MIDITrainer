@@ -1,0 +1,28 @@
+import Foundation
+
+nonisolated struct BugReportClient {
+    enum Failure: Error {
+        case rejected(status: Int)
+    }
+
+    private static let endpoint = URL(string: "https://switchboard-reports-929036391626.us-west1.run.app/reports")!
+
+    private let key: String
+    private let session: URLSession
+
+    init?(bundle: Bundle = .main, session: URLSession = .shared) {
+        guard let key = bundle.object(forInfoDictionaryKey: "SwitchboardReportKey") as? String, !key.isEmpty else { return nil }
+        self.key = key
+        self.session = session
+    }
+
+    func send(_ payload: BugReportPayload) async throws {
+        var request = URLRequest(url: Self.endpoint)
+        request.httpMethod = "POST"
+        request.setValue(key, forHTTPHeaderField: "X-Report-Key")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        let (_, response) = try await session.upload(for: request, from: JSONEncoder().encode(payload))
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard status == 201 else { throw Failure.rejected(status: status) }
+    }
+}
