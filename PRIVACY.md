@@ -1,6 +1,6 @@
 # Privacy Policy for MIDITrainer
 
-**Last updated: November 7, 2026**
+**Last updated: November 14, 2026**
 
 ## Overview
 
@@ -14,7 +14,7 @@ MIDITrainer:
 - Does not require an account or login
 - Does not collect analytics or usage data
 - Does not use any third-party tracking services
-- Does not transmit any data over the internet
+- Does not transmit any data over the internet, unless you send a bug report (see below)
 - Does not access your contacts, photos, or other personal information
 
 ## Data Storage
@@ -26,6 +26,15 @@ All app data is stored locally on your device only. This includes:
 - Your singing results (pitch accuracy numbers only, never audio)
 
 This data never leaves your device and is not accessible to us or any third party.
+
+## Bug Reports
+
+Shaking the device, or tapping Report a Bug in Settings, opens a bug report form. Nothing is sent unless you tap Send. A report you send contains:
+- The text you typed
+- A screenshot of the app as it looked when the form opened
+- The app version, system version, and device model
+
+Reports go to the developer's server (hosted on Google Cloud) and are used only to fix the app. They carry no name, account, or device identifier.
 
 ## MIDI Device Access
 
@@ -45,7 +54,7 @@ The Sing tab requests microphone access to show your pitch as you sing. Micropho
 
 ## Third-Party Services
 
-MIDITrainer does not integrate with any third-party services, analytics platforms, or advertising networks.
+MIDITrainer does not integrate with any analytics platforms or advertising networks. Bug reports you choose to send are stored on Google Cloud and MongoDB Atlas.
 
 ## Children's Privacy
 

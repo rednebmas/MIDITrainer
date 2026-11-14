@@ -3,6 +3,7 @@ import SwiftUI
 struct SettingsView: View {
     @EnvironmentObject private var settingsStore: SettingsStore
     @EnvironmentObject private var midiService: CoreMIDIAdapter
+    @EnvironmentObject private var bugReports: BugReportPresenter
     @State private var draft: PracticeSettingsSnapshot = PracticeSettingsSnapshot()
     @State private var isListeningForHotkey: Bool = false
 
@@ -234,6 +235,10 @@ struct SettingsView: View {
                         AcknowledgementsView()
                     } label: {
                         Text("Acknowledgements")
+                    }
+
+                    if bugReports.isAvailable {
+                        Button("Report a Bug", action: bugReports.present)
                     }
                 }
             }
