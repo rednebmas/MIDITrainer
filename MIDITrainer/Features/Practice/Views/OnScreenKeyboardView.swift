@@ -10,15 +10,11 @@ struct OnScreenKeyboardView: View {
     private let whiteKeyHeight: CGFloat = 160
     private let blackKeyWidth: CGFloat = 30
     private let blackKeyHeight: CGFloat = 100
+    private let keyGap: CGFloat = 2
 
-    private var octaveWidth: CGFloat {
-        // 7 white keys + 6 gaps of 2pt each
-        whiteKeyWidth * 7 + 2 * 6
-    }
-
-    // The extra key at the end (octave note)
-    private var extraKeyWidth: CGFloat {
-        whiteKeyWidth + 2
+    private var keyboardWidth: CGFloat {
+        let whiteKeyCount = CGFloat(octaves.count * 7 + 1)
+        return whiteKeyCount * (whiteKeyWidth + keyGap) - keyGap
     }
 
     private var highestOctaveMidiBase: Int {
@@ -28,9 +24,7 @@ struct OnScreenKeyboardView: View {
 
     var body: some View {
         GeometryReader { geo in
-            // Include extra key width in calculation
-            let totalContentWidth = octaveWidth * CGFloat(octaves.count) + extraKeyWidth + 32
-            let needsScroll = totalContentWidth > geo.size.width
+            let needsScroll = keyboardWidth + 32 > geo.size.width
 
             if needsScroll {
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -49,10 +43,11 @@ struct OnScreenKeyboardView: View {
     }
 
     private var keyboardContent: some View {
-        HStack(spacing: 0) {
+        HStack(spacing: keyGap) {
             ForEach(octaves.sorted(), id: \.self) { octave in
                 OctaveView(
                     octave: octave,
+                    keyGap: keyGap,
                     whiteKeyWidth: whiteKeyWidth,
                     whiteKeyHeight: whiteKeyHeight,
                     blackKeyWidth: blackKeyWidth,
@@ -69,13 +64,13 @@ struct OnScreenKeyboardView: View {
                 onNoteOn: { onNoteOn(octaveNoteMidi) },
                 onNoteOff: { onNoteOff(octaveNoteMidi) }
             )
-            .padding(.leading, 2)
         }
     }
 }
 
 private struct OctaveView: View {
     let octave: Int
+    let keyGap: CGFloat
     let whiteKeyWidth: CGFloat
     let whiteKeyHeight: CGFloat
     let blackKeyWidth: CGFloat
@@ -99,7 +94,7 @@ private struct OctaveView: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             // White keys
-            HStack(spacing: 2) {
+            HStack(spacing: keyGap) {
                 ForEach(0..<7, id: \.self) { index in
                     let midiNote = UInt8(baseMidi + whiteKeyOffsets[index])
                     WhiteKeyView(
@@ -114,7 +109,7 @@ private struct OctaveView: View {
             // Black keys
             ForEach(blackKeyData, id: \.noteOffset) { data in
                 let midiNote = UInt8(baseMidi + data.noteOffset)
-                let xOffset = CGFloat(data.whiteIndex) * (whiteKeyWidth + 2) + whiteKeyWidth - blackKeyWidth / 2
+                let xOffset = CGFloat(data.whiteIndex) * (whiteKeyWidth + keyGap) + whiteKeyWidth + keyGap / 2 - blackKeyWidth / 2
                 BlackKeyView(
                     width: blackKeyWidth,
                     height: blackKeyHeight,
