@@ -31,7 +31,7 @@ This data never leaves your device and is not accessible to us or any third part
 
 Shaking the device, or tapping Report a Bug in Settings, opens a bug report form. Nothing is sent unless you tap Send. A report you send contains:
 - The text you typed
-- A screenshot of the app as it looked when the form opened
+- A screenshot of the app as it looked when the form opened, or a photo you chose in its place (you can also remove it)
 - The app version, system version, and device model
 
 Reports go to the developer's server (hosted on Google Cloud) and are used only to fix the app. They carry no name, account, or device identifier.

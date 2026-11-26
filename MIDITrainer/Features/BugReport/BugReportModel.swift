@@ -6,7 +6,7 @@ final class BugReportModel: ObservableObject {
     @Published private(set) var isSending = false
     @Published private(set) var errorMessage: String?
 
-    let screenshot: UIImage?
+    @Published var screenshot: UIImage?
     private let client: BugReportClient
     private let onFinish: () -> Void
 
