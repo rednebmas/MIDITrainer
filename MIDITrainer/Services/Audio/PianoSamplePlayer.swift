@@ -25,6 +25,11 @@ final class PianoSamplePlayer {
         loadSamples()
     }
 
+    /// Puts another source (Tunerval's sine and voice) on the shared engine, so the session stays single.
+    func attach(_ node: AVAudioNode, format: AVAudioFormat) {
+        engine.attach(node, format: format)
+    }
+
     func switchSession(to mode: AudioSessionMode) throws {
         stopAll()
         try engine.switchSession(to: mode)

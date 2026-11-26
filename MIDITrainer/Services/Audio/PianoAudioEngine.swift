@@ -34,6 +34,12 @@ final class PianoAudioEngine {
 
     var isRunning: Bool { audioEngine.isRunning }
 
+    /// Adds another sound source beside the piano voices; connecting into a mixer works while running.
+    func attach(_ node: AVAudioNode, format: AVAudioFormat) {
+        audioEngine.attach(node)
+        audioEngine.connect(node, to: mixer, format: format)
+    }
+
     func switchSession(to mode: AudioSessionMode) throws {
         audioEngine.stop()
         sessionMode = mode

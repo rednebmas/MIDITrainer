@@ -35,8 +35,10 @@ final class MockMIDIService: MIDIService {
     func connectInput(_ endpoint: MIDIEndpoint) {}
     func disconnectInput(_ endpoint: MIDIEndpoint) {}
     func selectOutput(_ endpoint: MIDIEndpoint?) {}
-    func send(noteOn noteNumber: UInt8, velocity: UInt8, channel: Int) {}
-    func send(noteOff noteNumber: UInt8, channel: Int) {}
+    private(set) var sent: [String] = []
+    func send(noteOn noteNumber: UInt8, velocity: UInt8, channel: Int) { sent.append("on \(noteNumber) \(velocity) ch\(channel)") }
+    func send(noteOff noteNumber: UInt8, channel: Int) { sent.append("off \(noteNumber) ch\(channel)") }
+    func send(pitchBend value: UInt16, channel: Int) { sent.append("bend \(value) ch\(channel)") }
     func injectNoteEvent(_ event: MIDINoteEvent) {
         noteSubject.send(event)
     }

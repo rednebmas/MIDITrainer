@@ -114,6 +114,11 @@ final class CoreMIDIAdapter: ObservableObject, MIDIService {
         sendMessage([statusByte, noteNumber, 0])
     }
 
+    func send(pitchBend value: UInt16, channel: Int) {
+        let statusByte = UInt8(0xE0 + (channel & 0x0F))
+        sendMessage([statusByte, UInt8(value & 0x7F), UInt8((value >> 7) & 0x7F)])
+    }
+
     func injectNoteEvent(_ event: MIDINoteEvent) {
         noteSubject.send(event)
     }

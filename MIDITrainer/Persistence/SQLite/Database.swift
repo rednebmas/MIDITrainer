@@ -1,7 +1,7 @@
 import Foundation
 import SQLite3
 
-let SQLITE_TRANSIENT = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
+nonisolated let SQLITE_TRANSIENT = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
 
 struct Migration {
     let version: Int
@@ -258,6 +258,31 @@ extension Database {
                 // NULL for every other drill and for rows from before Harmony existed.
                 "ALTER TABLE sing_result ADD COLUMN intervalSemitones INTEGER;",
                 "ALTER TABLE sing_result ADD COLUMN direction TEXT;"
+            ]),
+            Migration(version: 17, statements: [
+                """
+                CREATE TABLE IF NOT EXISTS tunerval_answer (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    at REAL NOT NULL,
+                    intervalSemitones INTEGER NOT NULL,
+                    referenceMidi INTEGER NOT NULL,
+                    questionCents REAL NOT NULL,
+                    correctAnswer TEXT NOT NULL,
+                    givenAnswer TEXT NOT NULL,
+                    isCorrect INTEGER NOT NULL,
+                    difficultyCents REAL NOT NULL,
+                    secondsToAnswer REAL NOT NULL,
+                    referenceSeconds REAL NOT NULL,
+                    questionSeconds REAL NOT NULL,
+                    referenceLoudness REAL NOT NULL,
+                    questionLoudness REAL NOT NULL,
+                    rangeLow INTEGER NOT NULL,
+                    rangeHigh INTEGER NOT NULL,
+                    sound TEXT NOT NULL,
+                    listensAfterMiss INTEGER NOT NULL DEFAULT 0
+                );
+                """,
+                "CREATE INDEX IF NOT EXISTS idx_tunerval_answer_at ON tunerval_answer(at);"
             ])
         ]
     }()
@@ -296,7 +321,7 @@ extension Database {
     }
 }
 
-extension Database {
+nonisolated extension Database {
     func lastInsertedRowID(db: OpaquePointer) -> Int64 {
         sqlite3_last_insert_rowid(db)
     }

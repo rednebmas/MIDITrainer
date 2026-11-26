@@ -20,6 +20,8 @@ protocol MIDIService: AnyObject {
     func selectOutput(_ endpoint: MIDIEndpoint?)
     func send(noteOn noteNumber: UInt8, velocity: UInt8, channel: Int)
     func send(noteOff noteNumber: UInt8, channel: Int)
+    /// 14-bit pitch bend, 8192 being center.
+    func send(pitchBend value: UInt16, channel: Int)
 
     /// Injects a virtual note event (for on-screen keyboard input)
     func injectNoteEvent(_ event: MIDINoteEvent)

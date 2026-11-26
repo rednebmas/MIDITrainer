@@ -14,17 +14,7 @@ nonisolated enum HarmonyInterval: Int, CaseIterable, Identifiable, Sendable {
     var semitones: Int { rawValue }
     var shortLabel: String { IntervalName.label(semitones: rawValue) }
 
-    var name: String {
-        switch self {
-        case .minorThird: return "minor 3rd"
-        case .majorThird: return "major 3rd"
-        case .perfectFourth: return "perfect 4th"
-        case .perfectFifth: return "perfect 5th"
-        case .minorSixth: return "minor 6th"
-        case .majorSixth: return "major 6th"
-        case .octave: return "octave"
-        }
-    }
+    var name: String { IntervalName.fullName(semitones: rawValue) }
 }
 
 nonisolated enum HarmonyDirection: String, CaseIterable, Identifiable, Sendable {
@@ -57,7 +47,7 @@ nonisolated enum HarmonyIntervalChoice: Hashable, Identifiable, Sendable {
 
     var displayName: String {
         guard case .only(let interval) = self else { return "Random (common)" }
-        return interval.name.prefix(1).uppercased() + interval.name.dropFirst()
+        return IntervalName.title(semitones: interval.semitones)
     }
 
     var intervals: [HarmonyInterval] {

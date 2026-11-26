@@ -21,6 +21,10 @@ struct StatsView: View {
                 
                 ProgressSummarySection(summary: model.progressSummary, streak: model.practiceDayStreak)
 
+                Section("Tunerval") {
+                    NavigationLink("Pitch discrimination history") { TunervalHistoryView() }
+                }
+
                 DailyVolumeSection(points: model.dailyProgress)
 
                 AccuracyTrendSection(points: model.dailyProgress)

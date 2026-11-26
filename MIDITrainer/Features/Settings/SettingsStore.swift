@@ -126,6 +126,9 @@ final class SettingsStore: ObservableObject {
     @Published var singingHoldSeconds: Double {
         didSet { defaults.set(singingHoldSeconds, forKey: singingHoldSecondsKey) }
     }
+    @Published var tunerval: TunervalSettings {
+        didSet { defaults.set(try? JSONEncoder().encode(tunerval), forKey: tunervalKey) }
+    }
     /// True when the app is opened after a multi-day break, suggesting a key change
     /// before the session starts (mid-session key changes tank the score).
     @Published var shouldPromptKeyChange: Bool = false
@@ -166,6 +169,7 @@ final class SettingsStore: ObservableObject {
     private static let singingRangeMigratedKey = "com.sambender.miditrainer.singingRangeMigratedToC4"
     private let singingHoldSecondsKey = "com.sambender.miditrainer.singingHoldSeconds"
     private let deviceSettingsKey = "com.sambender.miditrainer.deviceSettings"
+    private let tunervalKey = "com.sambender.miditrainer.tunerval"
 
     private static let keyChangePromptGapDays = 2
 
@@ -218,6 +222,8 @@ final class SettingsStore: ObservableObject {
         self.singingRangeLow = defaults.object(forKey: Self.singingRangeLowKey) as? Int ?? 45
         self.singingRangeHigh = defaults.object(forKey: Self.singingRangeHighKey) as? Int ?? 60
         self.singingHoldSeconds = defaults.object(forKey: singingHoldSecondsKey) as? Double ?? 1.0
+        self.tunerval = defaults.data(forKey: tunervalKey)
+            .flatMap { try? JSONDecoder().decode(TunervalSettings.self, from: $0) } ?? TunervalSettings()
 
         if let data = defaults.data(forKey: deviceSettingsKey),
            let decoded = try? JSONDecoder().decode([String: DeviceSettings].self, from: data) {

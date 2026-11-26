@@ -23,6 +23,11 @@ struct ContentView: View {
                     Label("Sing", systemImage: "music.mic")
                 }
 
+            TunervalView(settingsStore: settingsStore, midiService: midiService)
+                .tabItem {
+                    Label("Tunerval", systemImage: "tuningfork")
+                }
+
             StatsView()
                 .tabItem {
                     Label("Stats", systemImage: "chart.bar.fill")
