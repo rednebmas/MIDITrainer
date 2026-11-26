@@ -28,6 +28,11 @@ struct ContentView: View {
                     Label("Tunerval", systemImage: "tuningfork")
                 }
 
+            CardsView(midiService: midiService)
+                .tabItem {
+                    Label("Cards", systemImage: "rectangle.on.rectangle.angled")
+                }
+
             StatsView()
                 .tabItem {
                     Label("Stats", systemImage: "chart.bar.fill")
