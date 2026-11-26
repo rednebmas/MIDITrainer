@@ -182,7 +182,7 @@ struct SequenceGenerator {
     }
 }
 
-struct SeededGenerator: RandomNumberGenerator {
+nonisolated struct SeededGenerator: RandomNumberGenerator {
     private var state: UInt64
 
     init(seed: UInt64) {

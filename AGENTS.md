@@ -40,6 +40,15 @@ This repo is a SwiftUI iPad app: a MIDI-based piano trainer. The app plays a 1-b
 - **Audio session:** only `AudioSessionMode` sets the session, and only `PianoSamplePlayer.switchSession` applies it, because the shared piano engine must stop across the switch. Always pass explicit, validated formats to connects and taps.
 - **Mic lifetime:** the mic runs only during a drill, and stops on Stop, tab change, backgrounding, or interruption. Silence stops the drill instead of looping the piano.
 
+## Tunerval mode rules
+
+- **Port of Sam's Tunerval app:** keep its formulas: 100 × 0.965^netCorrect cents per interval (floored at zero), best = smallest difficulty after a correct answer, interval choice weighted by cents^3.5. See `docs/plans/tunerval-mode.md`.
+- **Taps only:** never read MIDI input in Tunerval.
+- **Wrong answers are shown, on purpose:** the red flash, "Answer: sharp", and the pulsing button are what Sam asked for here, unlike Practice.
+- **History is the source of truth:** difficulties and bests are replayed from `tunerval_answer`; don't add separate counters.
+- **MIDI out:** one channel. Pitch bend goes right before each note-on, and `silence()` must release the note and center the bend on stop, tab change, or losing the output, so the keyboard isn't left detuned.
+- **Audio:** the sine and the spoken clips live on the shared `PianoSamplePlayer` engine. Regenerate clips with `scripts/tunerval_voice/generate.sh <voice_id>`.
+
 ## Bug report rules
 
 - **Where reports go:** a shake, or Report a Bug in Settings, posts text and a screenshot to the Switchboard report server (`switchboard/src/server`, Cloud Run `switchboard-reports` in the brain GCP project), which adds a card to this project's Switchboard backlog.

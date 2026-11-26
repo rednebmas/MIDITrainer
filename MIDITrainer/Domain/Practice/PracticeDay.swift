@@ -2,7 +2,7 @@ import Foundation
 
 /// Practice days roll over at 4am local time rather than midnight, so a
 /// late-night session counts toward the day it began.
-enum PracticeDay {
+nonisolated enum PracticeDay {
     static let rolloverHour = 4
 
     /// Midnight of the calendar day that owns the practice day containing `date`
