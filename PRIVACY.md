@@ -1,6 +1,6 @@
 # Privacy Policy for MIDITrainer
 
-**Last updated: November 14, 2026**
+**Last updated: November 25, 2026**
 
 ## Overview
 
@@ -11,10 +11,10 @@ MIDITrainer is an ear training app that helps musicians improve their ability to
 **We do not collect any personal data.**
 
 MIDITrainer:
-- Does not require an account or login
+- Does not require an account. Logging in is needed only for the optional Cards tab (see below)
 - Does not collect analytics or usage data
 - Does not use any third-party tracking services
-- Does not transmit any data over the internet, unless you send a bug report (see below)
+- Does not transmit any data over the internet, unless you send a bug report or use the Cards tab (see below)
 - Does not access your contacts, photos, or other personal information
 
 ## Data Storage
@@ -36,6 +36,16 @@ Shaking the device, or tapping Report a Bug in Settings, opens a bug report form
 
 Reports go to the developer's server (hosted on Google Cloud) and are used only to fix the app. They carry no name, account, or device identifier.
 
+## Cards Tab (Memory Flash)
+
+The Cards tab is optional. It lets you study flashcards from Memory Flash, the developer's flashcard service at mflash.riker.tech, using your Memory Flash account. If you log in:
+- Your email and password are sent to Memory Flash to log in. The app keeps Memory Flash's login session on your device, not your password.
+- The app loads your Memory Flash courses, decks, cards and deck statistics from Memory Flash to show them.
+- Each card you answer, and how long it took, is saved to your Memory Flash account, the same as on the Memory Flash website.
+- While a deck is open, notes from your MIDI keyboard are passed to the Memory Flash card on screen so it can check your answer. MIDITrainer does not record them.
+
+Signing out removes the Memory Flash session from your device. If you never open the Cards tab, nothing is sent to Memory Flash.
+
 ## MIDI Device Access
 
 The app requires access to MIDI devices (via USB or Bluetooth) solely for the purpose of:
@@ -54,7 +64,7 @@ The Sing tab requests microphone access to show your pitch as you sing. Micropho
 
 ## Third-Party Services
 
-MIDITrainer does not integrate with any analytics platforms or advertising networks. Bug reports you choose to send are stored on Google Cloud and MongoDB Atlas.
+MIDITrainer does not integrate with any analytics platforms or advertising networks. Bug reports you choose to send are stored on Google Cloud and MongoDB Atlas. If you use the Cards tab, your Memory Flash data is stored by Memory Flash.
 
 ## Children's Privacy
 
