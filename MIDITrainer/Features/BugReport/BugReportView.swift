@@ -1,8 +1,10 @@
+import PhotosUI
 import SwiftUI
 
 struct BugReportView: View {
     @ObservedObject var model: BugReportModel
     @FocusState private var isDescribing: Bool
+    @State private var pickedPhoto: PhotosPickerItem?
 
     var body: some View {
         NavigationStack {
@@ -17,13 +19,17 @@ struct BugReportView: View {
                     Text(errorMessage).foregroundStyle(.red)
                 }
 
-                if let screenshot = model.screenshot {
-                    Section("Screenshot") {
+                Section("Screenshot") {
+                    if let screenshot = model.screenshot {
                         Image(uiImage: screenshot)
                             .resizable()
                             .scaledToFit()
                             .frame(maxHeight: 320)
                             .frame(maxWidth: .infinity)
+                    }
+                    PhotosPicker(model.screenshot == nil ? "Add Screenshot" : "Replace Screenshot", selection: $pickedPhoto, matching: .images)
+                    if model.screenshot != nil {
+                        Button("Remove Screenshot", role: .destructive) { model.screenshot = nil }
                     }
                 }
             }
@@ -39,7 +45,14 @@ struct BugReportView: View {
             }
             .disabled(model.isSending)
             .onAppear { isDescribing = true }
+            .task(id: pickedPhoto) { await loadPickedPhoto() }
         }
+    }
+
+    private func loadPickedPhoto() async {
+        guard let data = try? await pickedPhoto?.loadTransferable(type: Data.self),
+              let image = UIImage(data: data) else { return }
+        model.screenshot = image
     }
 
     @ViewBuilder
