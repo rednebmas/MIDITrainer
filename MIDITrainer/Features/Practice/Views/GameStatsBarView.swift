@@ -10,20 +10,23 @@ struct GameStatsBarView: View {
     private var streak: Int { model.currentStreak }
     private var dayStreak: Int { model.dayStreak }
 
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    private var isCompact: Bool { sizeClass == .compact }
+
     var body: some View {
-        HStack(spacing: 40) {
+        HStack(spacing: isCompact ? 0 : 40) {
             Button(action: { onAccuracyTap?() }) {
-                accuracyView
+                accuracyView.fixedSize()
             }
             .buttonStyle(.plain)
-
-            dailyGoalView
-
-            streakView
-
-            dayStreakView
+            gap
+            dailyGoalView.fixedSize()
+            gap
+            streakView.fixedSize()
+            gap
+            dayStreakView.fixedSize()
         }
-        .padding(.horizontal, 40)
+        .padding(.horizontal, isCompact ? 12 : 40)
         .padding(.vertical, 16)
         .background { glowBackground }
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 24))
@@ -33,6 +36,10 @@ struct GameStatsBarView: View {
                 .stroke(Color.primary.opacity(0.1), lineWidth: 1)
         )
         .padding(.horizontal, 20)
+    }
+
+    @ViewBuilder private var gap: some View {
+        if isCompact { Spacer(minLength: 4) }
     }
 
     private var glowBackground: some View {
