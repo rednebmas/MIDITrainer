@@ -1,0 +1,3 @@
+{
+  "builds": [{ "name": "Run on Sam's iPad", "command": "scripts/deploy-to-ipad.sh" }]
+}
