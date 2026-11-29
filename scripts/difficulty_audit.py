@@ -4,12 +4,12 @@ the productive-learning zone, and is the mistake queue clearing or grinding?
 Usage: difficulty_audit.py <miditrainer.sqlite>
 """
 
-import sqlite3
 import sys
 
 import pandas as pd
 
-from history_data import first_guesses, interval_bucket, load_attempts
+from history_data import first_guesses, load_attempts, read_table
+from intervals import interval_bucket
 
 df = load_attempts(sys.argv[1])
 firsts = first_guesses(df)
@@ -39,11 +39,10 @@ print("perfect rate by ask type (last 60 days):")
 print(recent_seq.groupby("repeat_kind")["perfect"].agg(["mean", "count"]).round(3).to_string())
 
 print("\n=== mistake queue state (current DB) ===")
-conn = sqlite3.connect(sys.argv[1])
-q = pd.read_sql_query(
-    "SELECT totalFailures, currentClearanceDistance, questionsSinceQueued, "
-    "queuedAt FROM mistake_queue", conn)
+q = read_table(
+    sys.argv[1],
+    "SELECT totalFailures, currentClearance, queuedAt FROM mistake_queue WHERE clearedAt IS NULL")
 q["queued_days_ago"] = (pd.Timestamp.now() - pd.to_datetime(q["queuedAt"], unit="s")).dt.days
 print(f"items queued: {len(q)}")
-print(q[["totalFailures", "currentClearanceDistance", "queued_days_ago"]]
+print(q[["totalFailures", "currentClearance", "queued_days_ago"]]
       .describe().loc[["mean", "50%", "max"]].round(1).to_string())

@@ -4,9 +4,9 @@
 # Run outside the Bash sandbox: xcodebuild and devicectl can't reach the iPad inside it.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+source scripts/devices.sh
 
-IPAD="${1:-00008027-001968EE0A87002E}"
-BUNDLE_ID=com.sambender.TheMIDITrainer
+IPAD="${1:-$IPAD_UDID}"
 DERIVED=build/device
 APP="$DERIVED/Build/Products/Debug-iphoneos/MIDITrainer.app"
 mkdir -p "$DERIVED"

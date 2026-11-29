@@ -77,6 +77,15 @@ This repo is a SwiftUI iPad app: a MIDI-based piano trainer. The app plays a 1-b
 
 Unit tests are slow, so for now just use build to verify correctness.
 
+## Practice history scripts
+
+- **See recent practice and progress:** `scripts/practice-summary.sh --pull` copies the practice DB off Sam's iPad and iPhone, then prints the last days and the week-by-week numbers. `--pull` needs the Bash sandbox off; without it the script reads the existing copies and runs inside the sandbox.
+- **Copies:** `scripts/pull-practice-db.sh [ipad|iphone]` only reads from the device, and a failed pull keeps the previous copy. They live in `~/Library/Application Support/piano-coach/`.
+- **Any analysis script:** `scripts/venv-python.sh <script.py> …` runs it with `scripts/requirements.txt` installed. The first run builds `~/.miditrainer/venv` and needs the network.
+- **Tests:** `scripts/test-scripts.sh`.
+- **Not in the DB:** the Practice question mode and the octave setting (both UserDefaults), anything from the Cards tab, and Sing attempts made in Focus or ended by silence. A sequence with no seed is an Adaptive interval drill; no other mode makes one.
+- **Progress numbers:** compare first guesses only and correct for the material (`scripts/difficulty_adjustment.py`). Raw accuracy moves with what the mistake queue re-serves.
+
 ## Definition of “done” for a milestone
 
 - Plan acceptance criteria are met.

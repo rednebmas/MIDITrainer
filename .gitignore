@@ -30,6 +30,7 @@ fastlane/README.md
 
 # Python virtual environment
 .venv/
+__pycache__/
 
 # App Store screenshots (generated)
 screenshots/

@@ -18,9 +18,10 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from analyze_history import (INTERVAL_NAMES, interval_label, percent_axis,
-                             style_time_axis, two_proportion_z)
-from history_data import first_guesses, load_attempts, melodies_only, response_times
+from analyze_history import percent_axis, style_time_axis, two_proportion_z
+from history_data import (drill_doses, first_guesses, load_attempts, melodies_only,
+                          response_times, weakest)
+from intervals import interval_label
 
 ADAPTIVE_START = pd.Timestamp("2026-06-10")
 TARGET_ACCURACY = 0.70
@@ -181,12 +182,6 @@ def section_intervals(firsts):
     print(f"\npooled over these intervals: {p1:.1%} -> {p2:.1%} (z={z:.1f})")
 
 
-def drill_doses(df):
-    """First-guess attempts on the target note of each 2-note drill."""
-    drills = df[(df["kind"] == "interval drill") & (df["noteIndex"] == 1)]
-    return drills[drills["guess"] == 0]
-
-
 def section_drill_transfer(df, firsts):
     rule("8. DO INTERVAL DRILLS TRANSFER INTO MELODIES? (dose-response)")
     doses = drill_doses(df)
@@ -284,15 +279,12 @@ def section_weakness(firsts):
     rule("10. CURRENT WEAK SPOTS (adaptive era, all question types)")
     f = firsts[firsts["when"] >= ADAPTIVE_START].dropna(subset=["expectedInterval"])
     f = f[f["expectedInterval"].abs() <= 12]
-    by_iv = f.groupby("expectedInterval")["isCorrect"].agg(["mean", "size"])
-    by_iv = by_iv[by_iv["size"] >= MIN_CELL].sort_values("mean")
     print(f"{'interval':>10} {'accuracy':>9} {'n':>6}")
-    for iv, row in by_iv.iterrows():
-        print(f"{interval_label(iv):>10} {row['mean']:9.1%} {int(row['size']):6d}")
+    for iv, row in weakest(f, "expectedInterval", MIN_CELL).iterrows():
+        print(f"{interval_label(iv):>10} {row['accuracy']:9.1%} {int(row['n']):6d}")
     print("\nby scale degree of the target note:")
-    by_deg = f.groupby("expectedScaleDegree")["isCorrect"].agg(["mean", "size"])
-    for deg, row in by_deg[by_deg["size"] >= MIN_CELL].sort_values("mean").iterrows():
-        print(f"  degree {int(deg)}: {row['mean']:.1%} (n={int(row['size'])})")
+    for deg, row in weakest(f, "expectedScaleDegree", MIN_CELL).iterrows():
+        print(f"  degree {int(deg)}: {row['accuracy']:.1%} (n={int(row['n'])})")
 
 
 def fig_composition(df, out):

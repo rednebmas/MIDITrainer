@@ -11,6 +11,7 @@ Key concepts derived from the app's mechanics (PracticeEngine/ScoringService):
 """
 
 import sqlite3
+from pathlib import Path
 
 import pandas as pd
 
@@ -19,6 +20,7 @@ PACIFIC = "America/Los_Angeles"
 ATTEMPT_SQL = """
 SELECT a.sequenceId, a.noteIndexInMelody AS noteIndex,
        a.expectedInterval, a.expectedScaleDegree,
+       a.expectedMidiNoteNumber AS expectedMidi, a.guessedMidiNoteNumber AS guessedMidi,
        a.isCorrect, a.timestamp,
        s.seed, s.sourceName, s.sessionId,
        (SELECT COUNT(*) FROM melody_note mn WHERE mn.sequenceId = s.id) AS seqNotes
@@ -29,11 +31,23 @@ ORDER BY a.sequenceId, a.timestamp
 """
 
 
+def read_table(db_path: str, sql: str) -> pd.DataFrame:
+    """Run a query against the DB opened read-only."""
+    conn = sqlite3.connect(f"{Path(db_path).resolve().as_uri()}?mode=ro", uri=True)
+    try:
+        return pd.read_sql_query(sql, conn)
+    finally:
+        conn.close()
+
+
+def local_time(epoch_seconds: pd.Series) -> pd.Series:
+    when = pd.to_datetime(epoch_seconds.astype("float64"), unit="s", utc=True)
+    return when.dt.tz_convert(PACIFIC).dt.tz_localize(None)
+
+
 def load_attempts(db_path: str) -> pd.DataFrame:
-    with sqlite3.connect(db_path) as conn:
-        df = pd.read_sql_query(ATTEMPT_SQL, conn)
-    when = pd.to_datetime(df["timestamp"], unit="s", utc=True)
-    df["when"] = when.dt.tz_convert(PACIFIC).dt.tz_localize(None)
+    df = read_table(db_path, ATTEMPT_SQL)
+    df["when"] = local_time(df["timestamp"])
     df["kind"] = df["seed"].isna().map({True: "interval drill", False: "melody"})
     df["source"] = df["sourceName"].isna().map(
         {True: "random melodies", False: "real songs"}
@@ -94,32 +108,16 @@ def melody_stats(df: pd.DataFrame) -> pd.DataFrame:
     return per_seq.reset_index()
 
 
-def interval_bucket(semitones: pd.Series) -> pd.Series:
-    mag = semitones.abs()
-    size = pd.cut(mag, [-0.5, 0.5, 2, 4, 12], labels=["same", "step", "skip", "leap"])
-    direction = semitones.map(lambda s: "↑" if s > 0 else ("↓" if s < 0 else ""))
-    return direction.str.cat(size.astype(str))
+def weakest(firsts: pd.DataFrame, column: str, min_notes: int) -> pd.DataFrame:
+    """Accuracy per value of `column`, weakest first, for values with enough notes."""
+    stats = firsts.groupby(column)["isCorrect"].agg(accuracy="mean", n="size")
+    return stats[stats["n"] >= min_notes].sort_values("accuracy")
 
 
-def adjusted_accuracy(firsts: pd.DataFrame, group_key) -> pd.DataFrame:
-    """Accuracy per group, standardized to the global difficulty mix.
-
-    Difficulty cells are interval bucket × novel/same-session repeat/
-    cross-session repeat, so a period that asks harder intervals or more
-    review melodies is compared apples-to-apples.
-    """
-    f = firsts.dropna(subset=["expectedInterval"]).copy()
-    f["cell"] = interval_bucket(f["expectedInterval"]) + "|" + f["repeat_kind"]
-    mix = f["cell"].value_counts(normalize=True)
-    rows = []
-    for key, sub in f.groupby(group_key):
-        cells = sub.groupby("cell")["isCorrect"].agg(["mean", "count"])
-        cells = cells[cells["count"] >= 10]
-        w = mix[cells.index]
-        rows.append({"key": key, "raw": sub["isCorrect"].mean(),
-                     "adjusted": (cells["mean"] * w).sum() / w.sum(),
-                     "n": len(sub)})
-    return pd.DataFrame(rows)
+def drill_doses(df: pd.DataFrame) -> pd.DataFrame:
+    """First-guess attempts on the target note of each 2-note drill."""
+    drills = df[(df["kind"] == "interval drill") & (df["noteIndex"] == 1)]
+    return drills[drills["guess"] == 0]
 
 
 def response_times(df: pd.DataFrame, max_dt: float = 20.0) -> pd.DataFrame:

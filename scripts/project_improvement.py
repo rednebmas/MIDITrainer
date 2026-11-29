@@ -13,7 +13,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from history_data import adjusted_accuracy, first_guesses, load_attempts
+from difficulty_adjustment import adjusted_accuracy
+from history_data import first_guesses, load_attempts
 
 COLORS = {"novel": "#228833", "adjusted": "#4477aa"}
 

@@ -11,8 +11,10 @@ import matplotlib.dates as mdates
 import matplotlib.pyplot as plt
 import pandas as pd
 
-from history_data import (adjusted_accuracy, first_guesses, load_attempts,
+from difficulty_adjustment import adjusted_accuracy
+from history_data import (first_guesses, load_attempts, melodies_only,
                           melody_stats, response_times)
+from intervals import interval_label
 
 EVENTS = [
     ("2026-01-01", "BPM 80→100"),
@@ -21,7 +23,6 @@ EVENTS = [
     ("2026-05-11", "key D→G"),
 ]
 COLORS = {"random melodies": "#4477aa", "real songs": "#ee7733"}
-INTERVAL_NAMES = ["U", "m2", "M2", "m3", "M3", "P4", "TT", "P5", "m6", "M6", "m7", "M7", "8ve"]
 
 
 def annotate_events(ax):
@@ -136,12 +137,6 @@ def fig_melodies(melodies, out):
     fig.savefig(out / "4_melody_level.png", dpi=150)
 
 
-def interval_label(semitones):
-    name = INTERVAL_NAMES[abs(int(semitones))]
-    arrow = "↑" if semitones > 0 else ("↓" if semitones < 0 else "")
-    return f"{arrow}{name}"
-
-
 def early_late_split(df):
     third = len(df) // 3
     s = df.sort_values("timestamp")
@@ -216,7 +211,7 @@ def print_summary(firsts, rt, melodies):
 def main(db_path, out_dir):
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
-    df = load_attempts(db_path)
+    df = melodies_only(load_attempts(db_path))
     firsts = first_guesses(df)
     melodies = melody_stats(df)
     fig_novel_accuracy(firsts, out)
