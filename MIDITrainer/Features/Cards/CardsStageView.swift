@@ -18,6 +18,9 @@ struct CardsStageView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { CardsStudyToolbar(stage: stage, deck: deck, course: model.crate.course(of: deck)) }
             .sheet(item: $stage.sheet) { CardsWebSheet(page: $0, deck: deck) }
+            .sheet(isPresented: $stage.isComposing) {
+                CardsComposerView(model: model, deck: deck) { stage.reload() }
+            }
             .onAppear { stage.show(path: deck.studyPath) }
             .onDisappear { stage.park() }
     }

@@ -3,7 +3,7 @@ import Foundation
 struct CardsAPIClient {
     enum Failure: Error {
         case unauthorized
-        case rejected(status: Int)
+        case rejected(status: Int, message: String?)
     }
 
     private let cookies = CardsCookieJar()
@@ -65,8 +65,12 @@ struct CardsAPIClient {
         return decoder
     }()
 
-    private func get<Response: Decodable>(_ type: Response.Type, _ path: String) async throws -> Response {
+    func get<Response: Decodable>(_ type: Response.Type, _ path: String) async throws -> Response {
         try Self.decoder.decode(type, from: await send(path))
+    }
+
+    func post<Response: Decodable>(_ type: Response.Type, _ path: String, _ body: some Encodable) async throws -> Response {
+        try Self.decoder.decode(type, from: await send(path, method: "POST", body: JSONEncoder().encode(body)))
     }
 
     private func send(_ path: String, method: String = "GET", body: Data? = nil) async throws -> Data {
@@ -78,12 +82,17 @@ struct CardsAPIClient {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue(TimeZone.current.identifier, forHTTPHeaderField: "User-Time-Zone")
         let (data, response) = try await session.data(for: request)
-        guard let http = response as? HTTPURLResponse else { throw Failure.rejected(status: 0) }
+        guard let http = response as? HTTPURLResponse else { throw Failure.rejected(status: 0, message: nil) }
         await cookies.store(from: http, for: url)
         switch http.statusCode {
         case 200..<300: return data
         case 401, 403: throw Failure.unauthorized
-        default: throw Failure.rejected(status: http.statusCode)
+        default: throw Failure.rejected(status: http.statusCode, message: Self.message(in: data))
         }
+    }
+
+    private static func message(in data: Data) -> String? {
+        struct Rejection: Decodable { let msg: String }
+        return (try? JSONDecoder().decode(Rejection.self, from: data))?.msg
     }
 }

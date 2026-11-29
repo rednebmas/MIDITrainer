@@ -73,6 +73,17 @@ final class CardsModel: ObservableObject {
         await loadSummaries(of: [deck])
     }
 
+    func createDeck(named name: String, in course: CardsCourse?, newCourseName: String) async -> CardsDeck? {
+        var created: CardsDeck?
+        await attempt("Couldn't create the deck.") {
+            let home = if let course { course } else { try await client.createCourse(named: newCourseName) }
+            created = try await client.createDeck(named: name, in: home)
+        }
+        guard let created else { return nil }
+        await loadCrate()
+        return crate.decks.first { $0.id == created.id } ?? created
+    }
+
     private func shelves(for courses: [CardsCourse]) async -> [CardsShelf] {
         var decks: [String: [CardsDeck]] = [:]
         await courses.forEachConcurrently(limit: Self.concurrentRequests) { [client] course in

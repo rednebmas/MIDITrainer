@@ -10,6 +10,7 @@ final class CardsStage: NSObject, ObservableObject, WKNavigationDelegate, WKScri
     @Published private(set) var played = 0
     @Published private(set) var metronome: CardsMetronome?
     @Published var sheet: CardsDeckPage?
+    @Published var isComposing = false
 
     private var targetPath: String?
     private var isBooted = false
@@ -77,7 +78,7 @@ final class CardsStage: NSObject, ObservableObject, WKNavigationDelegate, WKScri
         reload()
     }
 
-    private func reload() {
+    func reload() {
         isBooted = false
         if let targetPath { show(path: targetPath) } else { warmUp() }
     }
@@ -116,10 +117,12 @@ final class CardsStage: NSObject, ObservableObject, WKNavigationDelegate, WKScri
     }
 
     private func sendMIDI(_ bytes: [UInt8]) {
-        guard isBooted, targetPath != nil, sheet == nil || Self.isRelease(bytes) else { return }
+        guard isBooted, targetPath != nil, !isCovered || Self.isRelease(bytes) else { return }
         let list = bytes.map(String.init).joined(separator: ",")
         webView.evaluateJavaScript("window._receiveMIDIMessage && window._receiveMIDIMessage([\(list)])")
     }
+
+    private var isCovered: Bool { sheet != nil || isComposing }
 
     private static func isRelease(_ bytes: [UInt8]) -> Bool {
         bytes.last == 0
