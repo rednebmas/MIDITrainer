@@ -33,29 +33,50 @@ struct SingView: View {
     }
 
     private var controls: some View {
-        HStack(spacing: 16) {
-            SingDrillMenus(model: model)
-
-            Spacer()
-
-            if model.isRunning {
-                SingFocusButton(model: model)
-                Group {
-                    Button("Replay", systemImage: "speaker.wave.2.fill") { model.replay() }
-                    Button("Skip", systemImage: "forward.end.fill") { model.skip() }
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 16) {
+                SingDrillPicker(model: model)
+                SingHarmonyMenus(model: model)
+                Spacer()
+                drillButtons
+                startButton
+            }
+            VStack(spacing: 12) {
+                HStack(spacing: 16) {
+                    SingDrillPicker(model: model)
+                    Spacer()
+                    startButton
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.large)
-                .disabled(model.phase != .sing)
+                HStack(spacing: 8) {
+                    if model.isRunning { drillButtons } else { SingHarmonyMenus(model: model) }
+                }
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
             }
-
-            Button(model.isRunning ? "Stop" : "Start") {
-                if model.isRunning { model.stop() } else { model.start() }
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(model.isRunning ? .red : .accentColor)
-            .controlSize(.large)
         }
+    }
+
+    @ViewBuilder
+    private var drillButtons: some View {
+        if model.isRunning {
+            SingFocusButton(model: model)
+            Group {
+                Button("Replay", systemImage: "speaker.wave.2.fill") { model.replay() }
+                Button("Skip", systemImage: "forward.end.fill") { model.skip() }
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.large)
+            .disabled(model.phase != .sing)
+        }
+    }
+
+    private var startButton: some View {
+        Button(model.isRunning ? "Stop" : "Start") {
+            if model.isRunning { model.stop() } else { model.start() }
+        }
+        .buttonStyle(.borderedProminent)
+        .tint(model.isRunning ? .red : .accentColor)
+        .controlSize(.large)
     }
 
     private var practiceColumn: some View {
@@ -68,12 +89,15 @@ struct SingView: View {
     }
 
     private var summaryColumn: some View {
-        VStack(spacing: 20) {
-            SingResultView(model: model)
-            if model.drill == .harmony {
-                HarmonyIntervalsView(model: model)
+        ScrollView {
+            VStack(spacing: 20) {
+                SingResultView(model: model)
+                if model.drill == .harmony {
+                    HarmonyIntervalsView(model: model)
+                }
+                SingProgressView(model: model)
             }
-            SingProgressView(model: model)
         }
+        .scrollBounceBehavior(.basedOnSize)
     }
 }
