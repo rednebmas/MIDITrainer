@@ -13,7 +13,6 @@ struct CardsStageView: View {
 
     var body: some View {
         CardsWebView(webView: stage.webView)
-            .background { CardsBackground() }
             .navigationTitle(deck.name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { CardsStudyToolbar(stage: stage, deck: deck, course: model.crate.course(of: deck)) }

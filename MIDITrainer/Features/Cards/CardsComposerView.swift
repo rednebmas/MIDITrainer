@@ -28,7 +28,6 @@ struct CardsComposerView: View {
             .defaultScrollAnchor(.bottom, for: .sizeChanges)
             .scrollDismissesKeyboard(.interactively)
             .safeAreaInset(edge: .bottom, spacing: 0) { footer }
-            .background { CardsBackground() }
             .navigationTitle("Add Cards")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

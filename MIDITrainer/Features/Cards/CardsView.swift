@@ -17,7 +17,6 @@ struct CardsView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background { CardsBackground() }
             .navigationTitle("Cards")
         }
         .task { await model.restoreSession() }
