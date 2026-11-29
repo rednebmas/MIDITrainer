@@ -4,12 +4,16 @@ nonisolated struct CardsCourse: Decodable, Hashable, Identifiable {
     let id: String
     let name: String
     let deckIDs: [String]
+    var ownerID: String?
 
     enum CodingKeys: String, CodingKey {
         case id = "_id"
         case name
         case deckIDs = "decks"
+        case ownerID = "userId"
     }
+
+    var isEditable: Bool { ownerID != nil }
 }
 
 nonisolated struct CardsDeck: Decodable, Hashable, Identifiable {

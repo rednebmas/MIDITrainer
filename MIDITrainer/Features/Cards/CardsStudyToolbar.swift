@@ -21,6 +21,9 @@ struct CardsStudyToolbar: ToolbarContent {
     }
 
     @ViewBuilder private var deckTools: some View {
+        if course?.isEditable == true {
+            Button("Add Cards", systemImage: "plus") { stage.isComposing = true }
+        }
         ForEach(CardsDeckPage.allCases) { page in
             Button(page.title, systemImage: page.systemImage) { stage.sheet = page }
         }

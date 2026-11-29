@@ -25,6 +25,17 @@ nonisolated struct CardsCrate {
 
     var decks: [CardsDeck] { shelves.flatMap(\.decks) }
 
+    var editableShelves: [CardsShelf] { shelves.filter(\.course.isEditable) }
+
+    func canEdit(_ deck: CardsDeck) -> Bool {
+        course(of: deck)?.isEditable == true
+    }
+
+    var suggestedDestination: CardsDeck? {
+        let playing = turntable?.deck
+        return playing.flatMap { canEdit($0) ? $0 : nil } ?? editableShelves.flatMap(\.decks).first
+    }
+
     func course(of deck: CardsDeck) -> CardsCourse? {
         shelves.first { $0.decks.contains(deck) }?.course
     }

@@ -5,6 +5,7 @@ struct CardsCrateView: View {
 
     @ObservedObject var model: CardsModel
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @State private var isComposing = false
 
     var body: some View {
         Group {
@@ -13,6 +14,11 @@ struct CardsCrateView: View {
         .overlay { emptyState }
         .task { await model.loadCrateIfNeeded() }
         .toolbar { toolbar }
+        .sheet(isPresented: $isComposing) {
+            CardsComposerView(model: model, deck: model.crate.suggestedDestination) {
+                Task { await model.loadCrate() }
+            }
+        }
         .navigationDestination(for: CardsDeck.self) { deck in
             CardsStageView(model: model, deck: deck)
                 .onDisappear { Task { await model.refresh(deck) } }
@@ -68,7 +74,7 @@ struct CardsCrateView: View {
     private var emptyState: some View {
         if model.crate.shelves.isEmpty, model.errorMessage == nil {
             if model.crate.summariesLoaded {
-                ContentUnavailableView("No decks yet", systemImage: "square.stack", description: Text("Courses you make in Memory Flash show up here."))
+                ContentUnavailableView("No decks yet", systemImage: "square.stack", description: Text("Tap + to make your first deck."))
             } else {
                 ProgressView()
             }
@@ -84,6 +90,9 @@ struct CardsCrateView: View {
                     .monospacedDigit()
                     .fixedSize()
             }
+        }
+        ToolbarItem(placement: .topBarTrailing) {
+            Button("Add Cards", systemImage: "plus") { isComposing = true }
         }
         ToolbarItem(placement: .topBarTrailing) {
             Menu {

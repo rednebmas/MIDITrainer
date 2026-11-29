@@ -15,7 +15,7 @@ MIDITrainer:
 - Does not collect analytics or usage data
 - Does not use any third-party tracking services
 - Does not transmit any data over the internet, unless you send a bug report or use the Cards tab (see below)
-- Does not access your contacts, photos, or other personal information
+- Does not access your contacts, photos, or other personal information, except a photo you pick yourself for a bug report or for making cards
 
 ## Data Storage
 
@@ -42,6 +42,7 @@ The Cards tab is optional. It lets you study flashcards from Memory Flash, the d
 - Your email and password are sent to Memory Flash to log in. The app keeps Memory Flash's login session on your device, not your password.
 - The app loads your Memory Flash courses, decks, cards and deck statistics from Memory Flash to show them.
 - Each card you answer, and how long it took, is saved to your Memory Flash account, the same as on the Memory Flash website.
+- When you add cards, the text you type and any photo you attach are sent to Memory Flash, which passes them to its AI provider (OpenAI) to work out the cards. Memory Flash does not keep the text or photo, only the cards you choose to add. New decks and courses you create are saved to your Memory Flash account.
 - While a deck is open, notes from your MIDI keyboard are passed to the Memory Flash card on screen so it can check your answer. MIDITrainer does not record them.
 
 Signing out removes the Memory Flash session from your device. If you never open the Cards tab, nothing is sent to Memory Flash.
