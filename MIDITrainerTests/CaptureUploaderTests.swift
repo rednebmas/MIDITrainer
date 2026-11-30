@@ -1,7 +1,7 @@
 import XCTest
 @testable import MIDITrainer
 
-private final class FakeRecordingServer: RecordingRemote, @unchecked Sendable {
+final class FakeRecordingServer: RecordingRemote, @unchecked Sendable {
     enum Reply {
         case stores
         case storesAs(String)

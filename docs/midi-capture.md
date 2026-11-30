@@ -1,12 +1,24 @@
 # MIDI capture
 
-The app records everything played on any connected MIDI keyboard, in every build, in the foreground and the background, and uploads each finished session to Memory Flash. There is no switch and nothing on screen (Sam's decision, 2026-11-29). The recordings are the raw material for a practice analyzer.
+For Sam's own Memory Flash account, the app records everything played on any connected MIDI keyboard, in every build, in the foreground and the background, and uploads each finished session to Memory Flash. There is no switch and nothing on screen (Sam's decisions, 2026-11-29). The recordings are the raw material for a practice analyzer. For every other account, and for a signed-out app, nothing is recorded, stored or uploaded.
 
 Code: `MIDITrainer/Services/Capture/`, started from `MIDITrainerApp.init`.
 
+## Who is recorded
+
+Memory Flash decides; the app obeys (`CapturePermission`).
+
+- The server keeps the list of accounts that may record (Sam's, `sam@riker.tech`) and answers `GET midi-recordings/permission` with `{ "mayRecord": true | false }` for the signed-in account. It refuses recordings from any other account.
+- The app records nothing until it has been told yes. It remembers the last answer, so an allowed account records from the moment the app starts, with no network.
+- It asks at launch, on signing in or out, on returning to the foreground and when the network comes back. With no login on the device it asks nothing and sends nothing.
+- **Yes:** recording starts, and waiting sessions are uploaded.
+- **No** (signed in to another account): recording stops and every session file on the device is deleted, unsent.
+- **Signed out:** recording stops. Sessions already recorded stay on the device and are uploaded if the allowed account signs in again; if a different account signs in, they are deleted.
+- **No answer** (offline, or a server that doesn't know the question): the last answer stands.
+
 ## What is recorded
 
-Two taps, both upstream of everything else in the app, so capture and the features never affect each other:
+Two taps, both upstream of everything else in the app, so capture and the features never affect each other. The CoreMIDI tap exists only while recording is allowed:
 
 - `CoreMIDITap`: a second CoreMIDI client connected to every source, whatever input is selected in the app. Each packet is logged untouched with its own CoreMIDI timestamp.
 - `BluetoothMIDILink.packets`: each BLE-MIDI packet from the app's own Bluetooth link, untouched, so the keyboard's 13-bit millisecond timestamps are kept. Sam's Nord arrives this way (Yamaha MD-BT01).
@@ -37,7 +49,7 @@ A marker line has `marker` and sometimes `info` (an object of strings):
 | Marker | `info` |
 | --- | --- |
 | `sessionStarted` (always first; its `wall` and `host` are the first event's) | `format` (`"1"`), `session` (UUID), `device`, `app`, `ticksNumer`, `ticksDenom`, `appState` (`foreground` or `background`), `link` (Bluetooth keyboard name, or empty) |
-| `sessionEnded` (missing if the app was killed) | `reason`: `silence` or `full` |
+| `sessionEnded` (missing if the app was killed) | `reason`: `silence`, `full`, or `stopped` (recording was switched off: signed out, or the account may not record) |
 | `enteredBackground`, `enteredForeground` | |
 | `bluetoothLinkConnected`, `bluetoothLinkDisconnected` | `name` (on connect) |
 | `audioInterruptionBegan`, `audioInterruptionEnded` | |
@@ -56,14 +68,27 @@ Memory Flash's server and its converter read this format (`docs/midi-recordings.
 
 `CaptureUploader` sends each file in `pending/`, oldest first, to `POST midi-recordings` on Memory Flash through `CardsAPIClient` (the same login as the Cards tab and syncing): session id, device name, start, last note, MIDI line count, and the file as raw DEFLATE in base64. A file is deleted only when the server answers with that session's id; the server accepts a repeat of a session it already has, so a retry is always safe.
 
-It tries at launch, when a session finishes, when the app comes to the foreground, and when the network comes back. Signed out or offline, files wait. Past 200 MB of waiting files the oldest are dropped, so a device that never signs in can't fill up.
+It tries when a session finishes and after every "yes" from the server (so at launch, on returning to the foreground and when the network comes back), and never while recording is not allowed. Offline, files wait; past 200 MB of waiting files the oldest are dropped.
+
+## Getting sessions straight off the device
+
+```bash
+scripts/pull-capture-live.sh [ipad|iphone]
+```
+
+Copies every session still on the device, the one being written included, into `~/Library/Application Support/piano-coach/midi/live/`, writes a `.mid` beside each, and prints one line per session: start, last event, note count, markers, and whether it is still open. Nothing waits for a session to end or upload. It only reads from the device, and needs the Bash sandbox off.
+
+- The device must be reachable by `devicectl` and running a development-signed build (`scripts/deploy-to-ipad.sh`); a TestFlight or App Store build's files can't be read. Either failure is reported in one line.
+- The session being written is copied as it is at that moment. Its last line can be cut off, which the converter skips.
+- Conversion and the listing are Memory Flash's `scripts/midi-sessions.sh`, the same converter its download script uses, found through `MEMORYFLASH_DIR` (default `~/code/memoryflash`).
+- A session that has already been uploaded is no longer on the device; get it with Memory Flash's `scripts/midi-recordings.sh sam@riker.tech`.
 
 ## Staying awake in the background
 
 `UIBackgroundModes` declares `audio` and `bluetooth-central`.
 
-- **Audio.** While the keyboard is in use, the piano's audio engine keeps running in the background (`.playback`, mixing with other apps), which keeps iOS from suspending the app. Six minutes after the last note the engine stops and the app is allowed to sleep (`BackgroundAudioPolicy`).
-- **Bluetooth.** While the app sleeps, iOS wakes it for each packet from the keyboard (about 10 seconds per wake); the first packet restarts the audio engine. The central manager has a restoration id, so after iOS closes the app to free memory it relaunches it in the background when the keyboard sends data or reconnects.
+- **Audio.** While the keyboard is in use, and only if the app is recording or play-through is on, the piano's audio engine keeps running in the background (`.playback`, mixing with other apps), which keeps iOS from suspending the app. Six minutes after the last note the engine stops and the app is allowed to sleep. With neither, the engine stops as soon as the app goes to the background, so the app sleeps as it did before it declared the audio mode (`BackgroundAudioPolicy`).
+- **Bluetooth.** While the app sleeps, iOS wakes it for each packet from the keyboard (about 10 seconds per wake); when recording or play-through is on, the first packet restarts the audio engine. iOS does this for every user with a Bluetooth keyboard, because the mode is declared for the whole app; with recording and play-through off, a wake does nothing. The central manager has a restoration id, so after iOS closes the app to free memory it relaunches it in the background when the keyboard sends data or reconnects.
 - A CoreMIDI (USB) keyboard has only the audio mechanism: once the app sleeps, its notes are missed until the app is opened or a Bluetooth packet wakes it.
 - In the background the features must stay deaf: `CoreMIDIAdapter` holds note-ons back from `noteEvents` there, or Practice and Cards would grade what is played for another app. Play-through listens to `playedNotes`, which is never held back.
 
@@ -84,4 +109,4 @@ Settings → Keyboard → "Play keyboard through this device" (off by default) s
 
 ## Checking it in the Simulator
 
-Launch a Debug build with `MIDI_CAPTURE_DEMO=1` (`SIMCTL_CHILD_MIDI_CAPTURE_DEMO=1 xcrun simctl launch …`): a keyboard inside the app plays a scale twice, the second time under the pedal. The session appears in the app container's `Library/Application Support/midi-capture/recording/`, and `Documents/capture-demo.json` reports the loudest piano output while playing and after release. Relaunch to queue the session for upload. `-CardsAPIURL http://localhost:<port>` points a Debug build at a local Memory Flash.
+Launch a Debug build with `MIDI_CAPTURE_DEMO=1` (`SIMCTL_CHILD_MIDI_CAPTURE_DEMO=1 xcrun simctl launch …`): a keyboard inside the app plays a scale twice, the second time under the pedal, and `Documents/capture-demo.json` reports the loudest piano output while playing and after release. Nothing is recorded unless the app is logged in to an account the server allows: point a Debug build at a local Memory Flash with `-CardsAPIURL http://localhost:<port>` (its `MIDI_RECORDING_EMAILS` setting names the accounts that may record) and log in on the Cards tab. The session then appears in the app container's `Library/Application Support/midi-capture/recording/`; relaunch to queue it for upload.

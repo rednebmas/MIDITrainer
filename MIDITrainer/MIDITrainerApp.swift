@@ -29,18 +29,19 @@ struct MIDITrainerApp: App {
         _midiService = StateObject(wrappedValue: midiService)
         _settingsStore = StateObject(wrappedValue: settingsStore)
         _practiceSync = StateObject(wrappedValue: PracticeSyncModel(settingsStore: settingsStore))
-        _cards = StateObject(wrappedValue: CardsModel(midiService: midiService))
+        let cards = CardsModel(midiService: midiService)
+        _cards = StateObject(wrappedValue: cards)
         let bluetooth = BluetoothMIDIConnector()
         _bluetoothMIDI = StateObject(wrappedValue: bluetooth)
         bluetooth.follow(deviceNamed: settingsStore.lastSelectedOutputName)
-        capture = Self.isHostingUnitTests ? nil : MIDICapture(following: bluetooth)
+        capture = Self.isHostingUnitTests ? nil : MIDICapture(keyboard: midiService, bluetooth: bluetooth, settings: settingsStore, cards: cards)
         playThrough = KeyboardPlayThrough(keyboard: midiService, settings: settingsStore)
         #if DEBUG
         demo = CaptureDemo.ifRequested(keyboard: midiService)
         #endif
     }
 
-    /// Unit tests run inside the app; their MIDI must not be recorded or sent anywhere.
+    /// Unit tests run inside the app, which must not ask Memory Flash anything or record their MIDI.
     private static var isHostingUnitTests: Bool {
         ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
     }

@@ -1,17 +1,19 @@
 import Foundation
 
 /// When the piano's audio engine should run. In the foreground, always. In the background, only while the
-/// keyboard is in use: a running engine keeps iOS from suspending the app, so MIDI keeps arriving and the
-/// keyboard can sound through the device. Once the keyboard goes quiet the engine stops and the app sleeps.
+/// keyboard is in use and something needs it there (recording, or play-through): a running engine keeps iOS
+/// from suspending the app, so MIDI keeps arriving and the keyboard can sound through the device. Otherwise
+/// the engine stops and the app sleeps, as an app with no background audio would.
 nonisolated struct BackgroundAudioPolicy: Equatable {
     /// A minute longer than the silence that ends a session, so the session is closed and on its way to the server before the app sleeps.
     var quietLimit = CaptureRecorder.Limits().silence + 60
     var inBackground = false
+    var isNeededInBackground = false
     var lastPlayedAt: Date?
 
     func engineShouldRun(at now: Date) -> Bool {
         guard inBackground else { return true }
-        guard let lastPlayedAt else { return false }
+        guard isNeededInBackground, let lastPlayedAt else { return false }
         return now.timeIntervalSince(lastPlayedAt) < quietLimit
     }
 }
@@ -38,6 +40,11 @@ final class BackgroundAudioKeeper {
 
     func moved(toBackground inBackground: Bool) {
         policy.inBackground = inBackground
+        apply()
+    }
+
+    func setNeeded(_ isNeeded: Bool) {
+        policy.isNeededInBackground = isNeeded
         apply()
     }
 

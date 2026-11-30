@@ -84,8 +84,13 @@ final class BackgroundAudioPolicyTests: XCTestCase {
         XCTAssertTrue(BackgroundAudioPolicy().engineShouldRun(at: now))
     }
 
+    func testInTheBackgroundTheEngineStaysOffWhenNothingNeedsIt() {
+        let policy = BackgroundAudioPolicy(inBackground: true, isNeededInBackground: false, lastPlayedAt: now)
+        XCTAssertFalse(policy.engineShouldRun(at: now), "not recording, no play-through: sleep like any other app")
+    }
+
     func testInTheBackgroundTheEngineRunsOnlyWhileTheKeyboardIsInUse() {
-        var policy = BackgroundAudioPolicy(quietLimit: 360, inBackground: true)
+        var policy = BackgroundAudioPolicy(quietLimit: 360, inBackground: true, isNeededInBackground: true)
         XCTAssertFalse(policy.engineShouldRun(at: now), "nothing played: let the app sleep")
 
         policy.lastPlayedAt = now
