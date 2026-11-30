@@ -13,16 +13,23 @@ nonisolated enum SyncSchema {
     /// a question changes one number instead of every queued row.
     static let questionClock = "((SELECT ticks FROM sync_meta) + (SELECT COALESCE(SUM(ticks), 0) FROM sync_peer_tick))"
 
+    /// Counts one answered question on this device.
+    static let tickQuestionClock = "UPDATE sync_meta SET ticks = ticks + 1;"
+
+    /// Tables whose rows store a reading of the question clock in `waitingSince`.
+    static let clockedTables = ["mistake_queue", "learning_progress"]
+
     private static let tracking = "(SELECT generation IS NOT NULL AND applying = 0 FROM sync_meta)"
 
-    static func migration(version: Int, tables: [SyncTable]) -> Migration {
-        Migration(version: version, statements: ["BEGIN;"] + bookkeeping + tables.flatMap(statements) + [
+    /// `setup` runs first, then each table gets its `gid` column and change triggers.
+    static func migration(version: Int, setup: [String], tables: [SyncTable]) -> Migration {
+        Migration(version: version, statements: ["BEGIN;"] + setup + tables.flatMap(statements) + [
             "PRAGMA user_version = \(version);",
             "COMMIT;"
         ])
     }
 
-    private static let bookkeeping = [
+    static let bookkeeping = [
         """
         CREATE TABLE sync_meta (
             id INTEGER PRIMARY KEY CHECK (id = 1),

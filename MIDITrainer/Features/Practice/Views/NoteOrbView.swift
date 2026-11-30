@@ -8,8 +8,12 @@ struct NoteOrbView: View {
         case error
     }
 
+    static let standardSize: CGFloat = 48
+    static let compactSize: CGFloat = 30
+
     let state: State
     let index: Int
+    var orbSize = NoteOrbView.standardSize
 
     @SwiftUI.State private var pulseScale: CGFloat = 1.0
     @SwiftUI.State private var glowOpacity: Double = 0.4
@@ -18,14 +22,14 @@ struct NoteOrbView: View {
     @SwiftUI.State private var showSuccessParticles: Bool = false
     @SwiftUI.State private var correctFillOpacity: Double = 0
 
-    private let orbSize: CGFloat = 48
+    private var glowSize: CGFloat { orbSize * 17 / 12 }
 
     var body: some View {
         ZStack {
             // Glow layer
             Circle()
                 .fill(glowColor.opacity(glowOpacity))
-                .frame(width: orbSize + 20, height: orbSize + 20)
+                .frame(width: glowSize, height: glowSize)
                 .blur(radius: 10)
                 .scaleEffect(state == .awaiting ? pulseScale : 1.0)
 

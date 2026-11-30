@@ -56,12 +56,13 @@ nonisolated final class SyncRepository {
 
     /// Joins the account's history. Either this device's rows are all queued for upload, or
     /// they are deleted so the account's rows can take their place. The question clock starts
-    /// again from zero, with queued mistakes shifted so their waits don't change.
+    /// again from zero, with every stored clock reading shifted so no wait changes.
     func enroll(generation: Int, device: Int, replacingLocalHistory: Bool) throws {
         try db.transaction { handle in
+            let rebase = SyncSchema.clockedTables.map { "UPDATE \($0) SET waitingSince = waitingSince - \(SyncSchema.questionClock);" }
             try Database.execute(statement: """
             UPDATE sync_meta SET applying = 1;
-            UPDATE mistake_queue SET waitingSince = waitingSince - \(SyncSchema.questionClock);
+            \(rebase.joined(separator: "\n"))
             DELETE FROM sync_outbox;
             DELETE FROM sync_peer_tick;
             """, db: handle)

@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "songs": [
+    {
+      "id": "twinkle",
+      "title": "Twinkle Twinkle Little Star",
+      "mode": "major",
+      "phrases": [
+        {
+          "id": "twinkle-01",
+          "order": 1,
+          "notes": [
+            { "semitones": 0, "beats": 1 }, { "semitones": 0, "beats": 1 },
+            { "semitones": 7, "beats": 1 }, { "semitones": 7, "beats": 1 },
+            { "semitones": 9, "beats": 1 }, { "semitones": 9, "beats": 1 },
+            { "semitones": 7, "beats": 2 },
+            { "semitones": 5, "beats": 1 }, { "semitones": 5, "beats": 1 },
+            { "semitones": 4, "beats": 1 }, { "semitones": 4, "beats": 1 },
+            { "semitones": 2, "beats": 1 }, { "semitones": 2, "beats": 1 },
+            { "semitones": 0, "beats": 2 }
+          ]
+        },
+        {
+          "id": "twinkle-02",
+          "order": 2,
+          "notes": [
+            { "semitones": 7, "beats": 1 }, { "semitones": 7, "beats": 1 },
+            { "semitones": 5, "beats": 1 }, { "semitones": 5, "beats": 1 },
+            { "semitones": 4, "beats": 1 }, { "semitones": 4, "beats": 1 },
+            { "semitones": 2, "beats": 2 }
+          ]
+        },
+        {
+          "id": "twinkle-03",
+          "order": 3,
+          "notes": [
+            { "semitones": 7, "beats": 1 }, { "semitones": 7, "beats": 1 },
+            { "semitones": 5, "beats": 1 }, { "semitones": 5, "beats": 1 },
+            { "semitones": 4, "beats": 1 }, { "semitones": 4, "beats": 1 },
+            { "semitones": 2, "beats": 2 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sample-minor-riff",
+      "title": "Sample Minor Riff",
+      "mode": "minor",
+      "phrases": [
+        {
+          "id": "sample-minor-riff-01",
+          "order": 1,
+          "notes": [
+            { "semitones": 0, "beats": 0.5 }, { "semitones": 3, "beats": 0.5 },
+            { "semitones": 7, "beats": 1 }, { "semitones": 6, "beats": 0.5 },
+            { "semitones": 7, "beats": 0.5 }, { "semitones": 10, "beats": 1 },
+            { "semitones": 12, "beats": 1.5 }, { "semitones": -2, "beats": 0.5 },
+            { "semitones": 0, "beats": 2 }
+          ]
+        }
+      ]
+    }
+  ]
+}

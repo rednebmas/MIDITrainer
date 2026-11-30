@@ -54,14 +54,22 @@ nonisolated final class MistakeQueueRepository {
         }
     }
 
-    /// Loads all active (not yet cleared) mistakes ordered by queuedAt (FIFO).
-    func loadAll() throws -> [QueuedMistake] {
+    /// SQL test for "this mistake_queue row was queued under the melody source bound to
+    /// `parameter`", true for every row when that value is NULL. Each melody source has its own
+    /// queue, told apart by the source in the settings the mistake was queued with.
+    static func inQueue(of parameter: String, row: String = "mistake_queue") -> String {
+        "(\(parameter) IS NULL OR json_extract(\(row).settingsJson, '$.melodySourceType') = \(parameter))"
+    }
+
+    /// Loads the active (not yet cleared) mistakes of one melody source, or of every source
+    /// when `source` is nil, ordered by queuedAt (FIFO).
+    func loadAll(source: MelodySourceType? = nil) throws -> [QueuedMistake] {
         try db.readWrite { handle in
             let sql = """
             SELECT id, seed, settingsJson, sourceName, currentClearance, totalFailures,
                    \(SyncSchema.questionClock) - waitingSince, queuedAt, clearanceUnit
             FROM mistake_queue
-            WHERE clearedAt IS NULL
+            WHERE clearedAt IS NULL AND \(Self.inQueue(of: "?1"))
             ORDER BY queuedAt ASC;
             """
             var statement: OpaquePointer?
@@ -69,6 +77,9 @@ nonisolated final class MistakeQueueRepository {
                 throw DatabaseError.statementFailed(message: "Failed to prepare mistake_queue select")
             }
             defer { sqlite3_finalize(statement) }
+            if let source {
+                sqlite3_bind_text(statement, 1, source.rawValue, -1, SQLITE_TRANSIENT)
+            }
 
             var mistakes: [QueuedMistake] = []
             let decoder = JSONDecoder()
@@ -135,33 +146,25 @@ nonisolated final class MistakeQueueRepository {
     /// Counts one answered question, which ages every queued mistake except `excludedId`.
     func incrementAllCounters(excluding excludedId: Int64? = nil) throws {
         try db.readWrite { handle in
-            try Database.execute(statement: "UPDATE sync_meta SET ticks = ticks + 1;", db: handle)
+            try Database.execute(statement: SyncSchema.tickQuestionClock, db: handle)
             guard let excludedId else { return }
             let hold = try SQLStatement("UPDATE mistake_queue SET waitingSince = waitingSince + 1 WHERE id = ?1;", handle)
             try hold.run([.integer(excludedId)])
         }
     }
 
-    /// Removes all active entries from the queue, logging a `removed` clearance
-    /// event for each so history reconstruction sees them leave. Rows cleared
-    /// by the retired mastery mechanic are kept as history.
-    func deleteAll(now: Date = Date()) throws {
+    /// Removes the active entries of one melody source's queue (every source's when `source`
+    /// is nil), logging a `removed` clearance event for each so history reconstruction sees
+    /// them leave. Rows cleared by the retired mastery mechanic are kept as history.
+    func deleteAll(source: MelodySourceType? = nil, now: Date = Date()) throws {
+        let active = "clearedAt IS NULL AND \(Self.inQueue(of: "?1"))"
+        let scope = source.map { RowValue.text($0.rawValue) } ?? .null
         try db.readWrite { handle in
-            let logSql = """
+            try SQLStatement("""
             INSERT INTO mistake_clearance_event (mistakeId, seed, at, kind, clearanceUnit)
-            SELECT id, seed, ?, 'removed', clearanceUnit FROM mistake_queue WHERE clearedAt IS NULL;
-            """
-            var statement: OpaquePointer?
-            guard sqlite3_prepare_v2(handle, logSql, -1, &statement, nil) == SQLITE_OK else {
-                throw DatabaseError.statementFailed(message: "Failed to prepare mistake_queue removal log")
-            }
-            defer { sqlite3_finalize(statement) }
-            sqlite3_bind_double(statement, 1, now.timeIntervalSince1970)
-            guard sqlite3_step(statement) == SQLITE_DONE else {
-                throw DatabaseError.statementFailed(message: "Failed to log mistake_queue removals")
-            }
-
-            try Database.execute(statement: "DELETE FROM mistake_queue WHERE clearedAt IS NULL;", db: handle)
+            SELECT id, seed, ?2, 'removed', clearanceUnit FROM mistake_queue WHERE \(active);
+            """, handle).run([scope, .real(now.timeIntervalSince1970)])
+            try SQLStatement("DELETE FROM mistake_queue WHERE \(active);", handle).run([scope])
         }
     }
 }

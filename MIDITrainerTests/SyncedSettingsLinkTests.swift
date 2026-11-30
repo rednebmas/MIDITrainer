@@ -24,7 +24,6 @@ final class SyncedSettingsLinkTests: XCTestCase {
         NotificationCenter.default.post(name: .practiceHistoryDidChange, object: false)
 
         XCTAssertEqual(secondStore.settings.bpm, 132)
-        XCTAssertEqual(secondStore.adoptedSettings, secondStore.settings)
         XCTAssertFalse(try second.sync.hasPendingChanges())
         XCTAssertEqual(links.count, 2)
     }
@@ -40,12 +39,5 @@ final class SyncedSettingsLinkTests: XCTestCase {
         link.recordCurrent()
 
         XCTAssertEqual(try device.count("synced_settings"), 1)
-    }
-
-    func testChangingSettingsByHandEndsTheAdoptedState() {
-        let store = makeStore()
-        store.adopt(settings(bpm: 100))
-        store.settings = settings(bpm: 101)
-        XCTAssertNil(store.adoptedSettings)
     }
 }

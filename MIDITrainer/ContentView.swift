@@ -10,10 +10,11 @@ import SwiftUI
 struct ContentView: View {
     @EnvironmentObject private var midiService: CoreMIDIAdapter
     @EnvironmentObject private var settingsStore: SettingsStore
+    @EnvironmentObject private var learningDeck: LearningDeckStore
 
     var body: some View {
         TabView {
-            PracticeView(midiService: midiService, settingsStore: settingsStore)
+            PracticeView(midiService: midiService, settingsStore: settingsStore, learningDeck: learningDeck)
                 .tabItem {
                     Label("Practice", systemImage: "pianokeys")
                 }

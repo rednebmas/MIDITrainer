@@ -14,16 +14,21 @@ nonisolated final class SpacedMistakeScheduler: QuestionScheduler {
     private let repository: MistakeQueueRepository
     private let eventRepository: MistakeClearanceEventRepository?
     private let clearanceProvider: () -> Int
+    private let melodySource: () -> MelodySourceType?
     private var queue: [QueuedMistake] = []
 
+    /// `melodySource` names the melody source whose queue this scheduler works on; nil means
+    /// every source's.
     init(
         repository: MistakeQueueRepository,
         eventRepository: MistakeClearanceEventRepository? = nil,
-        clearanceProvider: @escaping () -> Int = { 3 }
+        clearanceProvider: @escaping () -> Int = { 3 },
+        melodySource: @escaping () -> MelodySourceType? = { nil }
     ) {
         self.repository = repository
         self.eventRepository = eventRepository
         self.clearanceProvider = clearanceProvider
+        self.melodySource = melodySource
         loadQueue()
     }
 
@@ -36,7 +41,7 @@ nonisolated final class SpacedMistakeScheduler: QuestionScheduler {
     }
 
     private func loadQueue() {
-        queue = (try? repository.loadAll()) ?? []
+        queue = (try? repository.loadAll(source: melodySource())) ?? []
     }
 
     func reload() {
@@ -152,7 +157,7 @@ nonisolated final class SpacedMistakeScheduler: QuestionScheduler {
 
     func clearQueue() {
         tryOrLog {
-            try repository.deleteAll()
+            try repository.deleteAll(source: melodySource())
             queue.removeAll()
         }
     }

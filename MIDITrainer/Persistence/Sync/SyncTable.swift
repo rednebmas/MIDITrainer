@@ -7,7 +7,11 @@ nonisolated struct SyncTable {
     var parents: [String: String] = [:]
 
     /// Parents come before the tables that point at them.
-    static let all: [SyncTable] = [
+    static let all = practice + learning
+
+    static let learning = [SyncTable(name: "learning_deck"), SyncTable(name: "learning_progress")]
+
+    static let practice: [SyncTable] = [
         SyncTable(name: "settings_snapshot"),
         SyncTable(name: "practice_session", parents: ["settingsSnapshotId": "settings_snapshot"]),
         SyncTable(name: "melody_sequence", parents: ["sessionId": "practice_session", "settingsSnapshotId": "settings_snapshot"]),
