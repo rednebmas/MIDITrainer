@@ -1,6 +1,7 @@
 import SwiftUI
 
 /// A start timer beside a step with nothing to listen to. It turns green at the time the lesson suggests.
+/// The one-line form shows only the time gone by: the margin has no room for the suggested time beside it.
 struct TimerStackView: View {
     @ObservedObject var model: LessonPageModel
     let timer: LessonTimer
@@ -35,17 +36,18 @@ struct TimerStackView: View {
     }
 
     private func clock(_ seconds: Double, isReached: Bool, isCompact: Bool) -> some View {
-        VStack(alignment: isCompact ? .leading : .center, spacing: 0) {
+        VStack(spacing: 0) {
             Text(LessonTime.clock(seconds))
-                .font(LessonInk.rounded((isCompact ? 10.5 : 13) * scale))
+                .font(LessonInk.rounded((isCompact ? 11 : 13) * scale))
                 .foregroundStyle(isReached ? LessonInk.greenText : LessonInk.blueText)
-            if let suggested = timer.suggestedSeconds {
+            if let suggested = timer.suggestedSeconds, !isCompact {
                 Text("of \(LessonTime.clock(Double(suggested)))")
-                    .font(LessonInk.rounded((isCompact ? 8.5 : 11) * scale, .semibold))
+                    .font(LessonInk.rounded(11 * scale, .semibold))
                     .foregroundStyle(LessonInk.soft)
             }
         }
         .monospacedDigit()
-        .fixedSize()
+        .lineLimit(1)
+        .minimumScaleFactor(0.6)
     }
 }

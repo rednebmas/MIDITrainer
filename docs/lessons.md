@@ -16,13 +16,15 @@ Bundles reach the app through Memory Flash (`~/code/memoryflash/docs/lessons.md`
 
 - `LessonCanvas` draws the page from the PDF as vector. The notes he has played are a green layer over it with a screen blend, which turns black note heads green and leaves the white of the page alone.
 - In the system's dark appearance the page is drawn black on white and then turned inside out, so the sheet is white on black. The green layer then uses a multiply blend, which turns the white note heads green and leaves the black alone.
-- Everything on the page is placed from the bundle's fractions by `LessonPageLayout`. The mockup was drawn on a page 1024 points wide, so sizes are its numbers times the page's scale. A control whose next neighbor down is closer than a full stack takes a one-line compact form (step timers on adjacent lines).
-- A tap on either edge turns the page, a tap in the middle shows the controls, and a sideways drag that starts on a bar picks out bars to repeat. A sideways drag that starts anywhere else turns the page.
+- Everything on the page is placed from the bundle's fractions by `LessonPageLayout`. The mockup was drawn on a page 1024 points wide, so sizes are its numbers times the page's scale. A control whose next neighbor down is closer than a full stack takes a one-line compact form (step timers on adjacent lines), which has to fit between the screen's edge and the anchor: a timer's shows only the time gone by.
+- A tap on either edge steps on or back, a tap in the middle shows the controls, and a sideways drag that starts on a bar picks out bars to repeat. A sideways drag that starts anywhere else steps on or back too.
+- A page too tall for the screen (landscape) scrolls under a finger. A step there shows the next part of the page, keeping a little of what was showing (`LessonWindow`), and turns the page only at its end. Stepping back onto a page lands at its end.
 
 ## Listening
 
 - `SectionPlayer` runs one section: it starts the click, takes keys from `TimedNoteSource.timedNotes`, and asks a `RunJudge` what is green and when a pass has ended.
 - With the click on, `TimedJudge` works on the grid of `LessonLoop`: one bar of count-in, then the section over and over with no gap. A key belongs to the pass whose time it falls in; a key just before the One also counts for the pass it leads into. A pass ends when the loop comes round, and a time through with no keys is not a pass.
+- His first notes are the start. Until he comes in, after the count-in or after a time through in which he played nothing, `TimedJudge` moves the loop on by each whole bar that goes by, so the pass begins on the bar he came in on and the page stays on the first bar. A key struck anywhere in the first bar leaves the loop where it is. Once he is in, the loop never waits. The click is not restarted: it is the same in every bar.
 - With the click off, `OrderedJudge` uses only the order of the keys (`OrderedPassTracker`): a pass ends when he reaches the last written notes, and going back to the top drops the run he abandoned.
 - What counts is decided by the section's verifier (`LessonVerifiers`): `WrittenNotesVerifier` in Swift, or a script from the bundle run by `ScriptVerifier` in JavaScriptCore.
 - Key times: a CoreMIDI packet carries its own time. A Bluetooth key is placed by the keyboard's own clock (`BLEMIDIClock`), so a busy main thread or a late packet does not make a note late.
@@ -48,7 +50,7 @@ Memory Flash also serves an `apple-app-site-association` file for that address, 
 
 Debug builds have a demo player (`LessonDemo`), set by environment variables at launch:
 
-- `LESSON_DEMO=clean` plays every note of whatever section is playing, in time. `sloppy` leaves out bar 2, so passes fall short.
+- `LESSON_DEMO=clean` plays every note of whatever section is playing, in time. `sloppy` leaves out bar 2, so passes fall short. `late` comes in two bars after the count-in ends.
 - `LESSON_DEMO_PLAY=<section id>` presses play when the lesson opens.
 - `LESSON_DEMO_MUTE=1` keeps the click silent.
 - `LESSON_DEMO_KEEP=1` keeps and uploads the demo's passes. Without it they go to a scratch database, so nothing the demo plays reaches Sam's history. Use it only against a local Memory Flash with a test account.
