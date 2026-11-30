@@ -3,16 +3,22 @@ import CoreBluetooth
 import Foundation
 
 final class BluetoothMIDILink: NSObject {
+    /// The channel messages of one packet, with when the packet arrived on `HostClock`.
+    struct Delivery {
+        let messages: [BLEMIDIPacket.Stamped]
+        let received: TimeInterval
+    }
+
     static let service = CBUUID(string: "03B80E5A-EDE8-4B33-A751-6CE34EC4C700")
     private static let dataIO = CBUUID(string: "7772E5DB-3868-4112-A1A9-F2669D106BF3")
 
     let endpoint: MIDIEndpoint
-    var messages: AnyPublisher<[UInt8], Never> { messageSubject.eraseToAnyPublisher() }
+    var messages: AnyPublisher<Delivery, Never> { messageSubject.eraseToAnyPublisher() }
     var packets: AnyPublisher<[UInt8], Never> { packetSubject.eraseToAnyPublisher() }
 
     private let peripheral: CBPeripheral
     private let onReady: (BluetoothMIDILink) -> Void
-    private let messageSubject = PassthroughSubject<[UInt8], Never>()
+    private let messageSubject = PassthroughSubject<Delivery, Never>()
     private let packetSubject = PassthroughSubject<[UInt8], Never>()
     private var dataIO: CBCharacteristic?
     private var isReady = false
@@ -68,9 +74,10 @@ extension BluetoothMIDILink: @preconcurrency CBPeripheralDelegate {
 
     func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {
         guard let value = characteristic.value else { return }
+        let received = HostClock.now()
         let packet = [UInt8](value)
         packetSubject.send(packet)
-        let message = BLEMIDIPacket.messages(from: packet)
-        if !message.isEmpty { messageSubject.send(message) }
+        let messages = BLEMIDIPacket.stamped(from: packet)
+        if !messages.isEmpty { messageSubject.send(Delivery(messages: messages, received: received)) }
     }
 }

@@ -2,22 +2,37 @@ import CoreMIDI
 import Foundation
 
 nonisolated enum BLEMIDIPacket {
+    /// One channel message with the keyboard's 13-bit millisecond timestamp.
+    struct Stamped: Equatable, Sendable {
+        let stamp: Int
+        let bytes: [UInt8]
+    }
+
     static func messages(from packet: [UInt8]) -> [UInt8] {
+        stamped(from: packet).flatMap(\.bytes)
+    }
+
+    static func stamped(from packet: [UInt8]) -> [Stamped] {
         guard packet.count > 1, packet[0] & 0xC0 == 0x80 else { return [] }
-        var output: [UInt8] = []
+        var output: [Stamped] = []
+        var high = Int(packet[0] & 0x3F)
+        var low: Int?
         var status: UInt8?
         var data: [UInt8] = []
         var expectingTimestamp = true
         for byte in packet.dropFirst() {
             if byte & 0x80 == 0 {
-                guard let current = status else { continue }
+                guard let current = status, let stampLow = low else { continue }
                 data.append(byte)
                 if data.count == dataLength(current) {
-                    output += [current] + data
+                    output.append(Stamped(stamp: high << 7 | stampLow, bytes: [current] + data))
                     data = []
                     expectingTimestamp = true
                 }
             } else if expectingTimestamp {
+                let next = Int(byte & 0x7F)
+                if let stampLow = low, next < stampLow { high = (high + 1) & 0x3F }
+                low = next
                 expectingTimestamp = false
             } else {
                 status = byte < 0xF0 ? byte : nil

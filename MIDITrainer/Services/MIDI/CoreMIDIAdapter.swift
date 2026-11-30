@@ -10,7 +10,7 @@ private func midiNotifyCallback(notification: UnsafePointer<MIDINotification>, r
     adapter.handleNotification(notification)
 }
 
-final class CoreMIDIAdapter: ObservableObject, MIDIService {
+final class CoreMIDIAdapter: ObservableObject, MIDIService, TimedNoteSource {
     @Published private(set) var availableInputs: [MIDIEndpoint] = []
     @Published private(set) var connectedInputs: [MIDIEndpoint] = []
     @Published private(set) var availableOutputs: [MIDIEndpoint] = []
@@ -26,9 +26,12 @@ final class CoreMIDIAdapter: ObservableObject, MIDIService {
     var sustainEvents: AnyPublisher<Bool, Never> { sustainSubject.eraseToAnyPublisher() }
     /// Every note from the keyboard, in the foreground and the background alike.
     var playedNotes: AnyPublisher<MIDINoteEvent, Never> { playedSubject.eraseToAnyPublisher() }
+    /// The note-ons of `noteEvents`, each with when its key was struck.
+    var timedNotes: AnyPublisher<TimedNote, Never> { timedSubject.eraseToAnyPublisher() }
 
     private let noteSubject = PassthroughSubject<MIDINoteEvent, Never>()
     private let playedSubject = PassthroughSubject<MIDINoteEvent, Never>()
+    private let timedSubject = PassthroughSubject<TimedNote, Never>()
     private let sustainSubject = PassthroughSubject<Bool, Never>()
 
     private var client = MIDIClientRef()
@@ -44,6 +47,7 @@ final class CoreMIDIAdapter: ObservableObject, MIDIService {
     private var bluetoothLink: BluetoothMIDILink?
     private var bluetoothLinkSubscription: AnyCancellable?
     private var bluetoothMessageSubscription: AnyCancellable?
+    private var bluetoothClock = BLEMIDIClock()
     private var lifecycle: Set<AnyCancellable> = []
 
     init() {
@@ -67,14 +71,18 @@ final class CoreMIDIAdapter: ObservableObject, MIDIService {
 
     private func useBluetoothLink(_ link: BluetoothMIDILink?) {
         bluetoothLink = link
+        bluetoothClock = BLEMIDIClock()
         bluetoothMessageSubscription = link?.messages
-            .sink { [weak self] bytes in self?.receiveBluetooth(bytes) }
+            .sink { [weak self] delivery in self?.receiveBluetooth(delivery) }
         refreshEndpointsInternal()
     }
 
-    private func receiveBluetooth(_ bytes: [UInt8]) {
+    private func receiveBluetooth(_ delivery: BluetoothMIDILink.Delivery) {
+        let struck = bluetoothClock.place(delivery.messages.map(\.stamp), received: delivery.received * 1000)
         guard let id = bluetoothLink?.endpoint.id, desiredInputIDs.contains(id) else { return }
-        parseMessages(bytes)
+        for (message, milliseconds) in zip(delivery.messages, struck) {
+            parseMessages(message.bytes, at: milliseconds / 1000)
+        }
     }
 
     private var bluetoothEndpoints: [MIDIEndpoint] {
@@ -139,7 +147,7 @@ final class CoreMIDIAdapter: ObservableObject, MIDIService {
     }
 
     func injectNoteEvent(_ event: MIDINoteEvent) {
-        noteSubject.send(event)
+        send(event, at: HostClock.now())
     }
 
     private func sendMessage(_ bytes: [UInt8]) {
@@ -370,7 +378,7 @@ final class CoreMIDIAdapter: ObservableObject, MIDIService {
         for _ in 0..<mutableList.pointee.numPackets {
             let packet = packetPointer.pointee
             let bytes = packetBytes(packet)
-            parseMessages(bytes)
+            parseMessages(bytes, at: packet.timeStamp == 0 ? HostClock.now() : HostClock.seconds(ticks: packet.timeStamp))
             packetPointer = MIDIPacketNext(packetPointer)
         }
     }
@@ -384,7 +392,7 @@ final class CoreMIDIAdapter: ObservableObject, MIDIService {
         }
     }
 
-    private func parseMessages(_ bytes: [UInt8]) {
+    private func parseMessages(_ bytes: [UInt8], at time: TimeInterval) {
         var index = 0
         while index < bytes.count {
             let status = bytes[index]
@@ -400,7 +408,7 @@ final class CoreMIDIAdapter: ObservableObject, MIDIService {
                 let data1 = bytes[index + 1]
                 let data2 = bytes[index + 2]
                 if let event = noteEvent(status: status, data1: data1, data2: data2) {
-                    forward(event)
+                    forward(event, at: time)
                 } else if status & 0xF0 == 0xB0, data1 == Self.sustainController {
                     sustainSubject.send(data2 >= 64)
                 }
@@ -414,10 +422,17 @@ final class CoreMIDIAdapter: ObservableObject, MIDIService {
     /// must not answer a question here. Releases still flow, so held keys stay accurate.
     var forwardsNoteOns = true
 
-    private func forward(_ event: MIDINoteEvent) {
+    private func forward(_ event: MIDINoteEvent, at time: TimeInterval) {
         playedSubject.send(event)
         if case .noteOn = event, !forwardsNoteOns { return }
+        send(event, at: time)
+    }
+
+    private func send(_ event: MIDINoteEvent, at time: TimeInterval) {
         noteSubject.send(event)
+        if case .noteOn(let note, let velocity) = event {
+            timedSubject.send(TimedNote(note: note, velocity: velocity, time: time))
+        }
     }
 
     private static let sustainController: UInt8 = 64
