@@ -84,10 +84,26 @@ This repo is a SwiftUI iPad app: a MIDI-based piano trainer. The app plays a 1-b
 - **One queue per melody source:** a queued mistake belongs to the source in its `settingsJson`, and a fragment to its parent mistake's source. Switching source must never delete or show another source's queue. Learning keeps its state in `learning_progress` and runs `LearningScheduler` whatever the question mode.
 - **New material is never starved:** Learning alternates a new step with a waiting one. Keep that guarantee when changing its scheduling.
 
+## Lessons rules
+
+- **What it is:** the Lessons tab shows Sam's nightly piano lessons as interactive PDFs that listen to his playing. His decisions are in `~/code/brain/tasks/miditrainer-lessons-tab.md`, the mockup he approved is beside it in `piano/build/lessons-mockup/`, and how the app side works is in `docs/lessons.md`.
+- **The bundle format belongs to the piano coach** (`~/code/brain/piano/lesson-bundle.md`). The app reads it and never writes it. Change the format there, with `bundle.py`, never only here.
+- **The page is the PDF, drawn as vector** (`LessonCanvas`). Never show the page he reads as an image. Sizes on the page are the mockup's numbers on a 1024-point page, times the page's scale (`LessonPageLayout`).
+- **Play always listens.** There is no play that does not listen. Play gives one bar of count-in, then the section loops in time with no gap.
+- **Only right notes are marked.** A wrong or late note is left as it is. Nothing ever stops or restarts at a mistake, and nothing is ever locked: no section or lesson waits on another.
+- **Verifiers decide what counts.** `written-notes` is built in, and its script in the brain (`piano/verifiers/written-notes.js`) is its definition: for the same take the Swift must give the same result. `LessonVerifierTests` holds the takes of the brain's `test_verifiers.py` and runs the script beside the Swift; add a take there when the script changes. Verifiers shipped in a bundle run in JavaScriptCore with nothing of the app exposed to them.
+- **Passes:** a pass is clean when its share reaches the section's. The dots count clean passes at the tempo he is on, so changing the tempo changes the dots, and every pass stays in `lesson_result`. Bars on repeat never count. A time through in which he played nothing is not a pass.
+- **A key's time is when it was struck:** judge timing from `TimedNoteSource.timedNotes` (the CoreMIDI packet's time, or the keyboard's own clock for Bluetooth, `BLEMIDIClock`), never from when the main thread got to it. `BLEMIDIClock` follows Memory Flash's `bleClock.ts`; keep the two the same.
+- **The click never waits on the screen:** `Metronome` runs on its own queue. The count-in clicks every beat whatever beats are silenced. Stopping a run silences the click.
+- **Results go to Memory Flash by themselves** (`LessonResultsSync`, `/lessons/results`), not through practice sync, and only when a login is stored. Keep `PRIVACY.md` in step with what a result holds.
+- **No model API, ever.** "Ask Claude" posts to Switchboard with the lesson key, which files the message on the brain project. The text starts with `/piano`, which is what sends it to the piano coach. Nothing is sent unless he taps send.
+- **The demo player is not Sam:** `LessonDemo` (debug builds) plays a lesson by itself. Its passes go to a scratch database and its keys never pass through CoreMIDI on a real device, so they reach neither his lesson history nor MIDI capture. Keep it that way.
+- **The lesson link is signed into Release builds only** (`SupportingFiles/Config.xcconfig`). The development build on Sam's iPad is signed with a wildcard profile under another App ID prefix; a Debug build with an entitlement, or one signed with the App Store Connect key, cannot be installed over it without deleting the app and its practice history.
+
 ## Bug report rules
 
 - **Where reports go:** a shake, or Report a Bug in Settings, posts text and a screenshot to the Switchboard report server (`switchboard/src/server`, Cloud Run `switchboard-reports` in the brain GCP project), which adds a card to this project's Switchboard backlog.
-- **Report key:** this repo is public, so never commit the key. `SupportingFiles/Config.xcconfig` reads `SWITCHBOARD_REPORT_KEY` from `~/.config/miditrainer/Secrets.xcconfig`; without it the app builds with bug reporting off. Mint a new key with `scripts/report-server.sh add-key` in the Switchboard repo.
+- **Report key:** this repo is public, so never commit a key. `SupportingFiles/Config.xcconfig` reads `SWITCHBOARD_REPORT_KEY` from `~/.config/miditrainer/Secrets.xcconfig`; without it the app builds with bug reporting off. `SWITCHBOARD_LESSON_KEY` beside it is the key for the lesson page's "Ask Claude" box, and files under the brain project. Mint a new key with `scripts/report-server.sh add-key <project> <reporter>` in the Switchboard repo.
 - **Nothing leaves the device unless Sam taps Send.** Keep `PRIVACY.md` in step with what a report contains.
 - **Shake needs a real device:** the simulator has no motion sensor, so test the sheet there through Settings.
 

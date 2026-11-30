@@ -1,2 +1,7 @@
 #include? "../../../.config/miditrainer/Secrets.xcconfig"
 #include? "../../../../.config/miditrainer/Secrets.xcconfig"
+
+// The lesson link (Associated Domains) is signed into Release builds only. A development build is signed with
+// the team's wildcard profile, which cannot carry it and has a different App ID prefix: a build signed any
+// other way could not be installed over the one on Sam's iPad without deleting the app and its practice history.
+CODE_SIGN_ENTITLEMENTS[config=Release] = SupportingFiles/MIDITrainer.entitlements

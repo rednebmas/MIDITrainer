@@ -1,0 +1,38 @@
+import SwiftUI
+
+/// A small picture of one page of a lesson, for the list and the page strip.
+struct LessonThumbnail: View {
+    @EnvironmentObject private var library: LessonLibrary
+    let lessonId: String
+    var page = 1
+    let width: CGFloat
+    @State private var image: UIImage?
+
+    var body: some View {
+        Color.white
+            .overlay {
+                if let image {
+                    Image(uiImage: image).resizable().scaledToFill()
+                }
+            }
+            .task(id: library.lessons.first { $0.id == lessonId }?.hash) {
+                guard let lesson = library.lessons.first(where: { $0.id == lessonId }) else { return }
+                image = LessonPages.thumbnail(of: lesson, page: page, width: width * 2, in: library.store)
+            }
+    }
+}
+
+enum LessonDates {
+    private static let stored: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter
+    }()
+
+    /// "2026-11-29" as "Sun Nov 29".
+    static func short(_ date: String) -> String {
+        stored.date(from: date)?.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()).replacingOccurrences(of: ",", with: "") ?? date
+    }
+}

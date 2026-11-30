@@ -1,6 +1,6 @@
 # Privacy Policy for MIDITrainer
 
-**Last updated: November 29, 2026**
+**Last updated: November 30, 2026**
 
 ## Overview
 
@@ -11,10 +11,10 @@ MIDITrainer is an ear training app that helps musicians improve their ability to
 **We do not collect any personal data.**
 
 MIDITrainer:
-- Does not require an account. Logging in is needed only for the optional Cards tab and for optional syncing (see below)
+- Does not require an account. Logging in is needed only for the optional Cards and Lessons tabs and for optional syncing (see below)
 - Does not collect analytics or usage data
 - Does not use any third-party tracking services
-- Does not transmit any data over the internet, unless you send a bug report, use the Cards tab, or turn on syncing (see below)
+- Does not transmit any data over the internet, unless you send a bug report, use the Cards tab or the Lessons tab, or turn on syncing (see below)
 - Does not access your contacts, photos, or other personal information, except a photo you pick yourself for a bug report or for making cards
 
 ## Data Storage
@@ -63,6 +63,16 @@ The Cards tab is optional. It lets you study flashcards from Memory Flash, the d
 
 Signing out removes the Memory Flash session from your device. If you never open the Cards tab, nothing is sent to Memory Flash.
 
+## Lessons Tab (Memory Flash)
+
+The Lessons tab is optional. It shows lessons that have been stored for your Memory Flash account, and it is empty for an account that has none. If you are logged in to Memory Flash:
+- The app asks Memory Flash for your lessons and keeps a copy of them on your device.
+- While a lesson's section is playing, the app listens to your MIDI keyboard to mark the notes you get right. The notes you play are not kept.
+- What you did in a lesson is saved on your device and uploaded to your Memory Flash account: for each time through a section, the lesson and section, when it was, the tempo, whether the metronome was on and how it was set, the share of notes that counted, how close to the click they landed, and which bars were missed; and for each section and timer, how long you spent. The device's name is stored with each of these.
+- If you type a message into "Ask Claude" and tap send, the message is sent to the developer's server (hosted on Google Cloud), with the lesson's date and title, the page you were on, any bars you had picked out, the result of your last time through, and the app version, system version and device model. Nothing is sent until you tap send, and no AI service is contacted by the app.
+
+If you never log in to Memory Flash, the Lessons tab sends nothing.
+
 ## MIDI Device Access
 
 The app requires access to MIDI devices (via USB or Bluetooth) solely for the purpose of:
@@ -70,7 +80,7 @@ The app requires access to MIDI devices (via USB or Bluetooth) solely for the pu
 - Sending MIDI output for melody playback
 - Sounding your keyboard through the device, if you turn on "Play keyboard through this device" in Settings. While that is on, the app stays active in the background as long as you are playing, so the keyboard keeps sounding with another app open or the screen locked.
 
-No data from your MIDI devices is stored or transmitted (the developer's own account is the one exception, described under Keyboard Recordings above).
+The notes you play are not stored or transmitted (the developer's own account is the one exception, described under Keyboard Recordings above). The Lessons tab stores and uploads results worked out from your playing, described under Lessons Tab above.
 
 ## Bluetooth
 
@@ -82,7 +92,7 @@ The Sing tab requests microphone access to show your pitch as you sing. Micropho
 
 ## Third-Party Services
 
-MIDITrainer does not integrate with any analytics platforms or advertising networks. Bug reports you choose to send are stored on Google Cloud and MongoDB Atlas. If you use the Cards tab or turn on syncing, that data is stored by Memory Flash.
+MIDITrainer does not integrate with any analytics platforms or advertising networks. Bug reports you choose to send are stored on Google Cloud and MongoDB Atlas. If you use the Cards tab or the Lessons tab, or turn on syncing, that data is stored by Memory Flash. A message you send from a lesson's "Ask Claude" box is stored on Google Cloud and MongoDB Atlas, like a bug report.
 
 ## Children's Privacy
 

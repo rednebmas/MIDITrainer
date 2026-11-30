@@ -291,7 +291,8 @@ extension Database {
                 "CREATE INDEX IF NOT EXISTS idx_tunerval_answer_at ON tunerval_answer(at);"
             ]),
             SyncSchema.migration(version: 18, setup: SyncSchema.bookkeeping, tables: SyncTable.practice),
-            SyncSchema.migration(version: 19, setup: LearningSchema.tables, tables: SyncTable.learning)
+            SyncSchema.migration(version: 19, setup: LearningSchema.tables, tables: SyncTable.learning),
+            SyncSchema.migration(version: 20, setup: LessonSchema.tables, tables: [])
         ]
     }()
 }

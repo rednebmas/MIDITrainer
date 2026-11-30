@@ -1,0 +1,55 @@
+# Lessons
+
+The Lessons tab shows Sam's nightly piano lessons as interactive PDFs that listen to his playing. What he decided about it is in `~/code/brain/tasks/miditrainer-lessons-tab.md`; the rules that must hold are in `AGENTS.md`. This file says how the app side works.
+
+## Where a lesson comes from
+
+The piano coach in the brain repo writes each lesson as a bundle: `lesson.pdf`, `lesson.json` (where every note, bar, play button and timer sits on the page, with each section's tempo, requirement, timing window and verifier), and any verifier scripts. The format is `~/code/brain/piano/lesson-bundle.md` and belongs to the coach. To change it, change that file and `piano/scripts/bundle.py` together in the brain.
+
+Bundles reach the app through Memory Flash (`~/code/memoryflash/docs/lessons.md`):
+
+- `scripts/lesson-bundles.sh <email> <folder>` in the Memory Flash repo uploads bundles for an account, `--list` shows what is stored and `--remove <id>` deletes one.
+- `LessonLibrary` asks `GET /lessons` when the tab opens and when the app comes to the front, downloads any lesson whose hash changed, and drops lessons the server no longer lists. It asks nothing when no Memory Flash login is stored.
+- `LessonStore` keeps each lesson in `Application Support/Lessons/<id>/`, so lessons open with no network.
+
+## The page
+
+- `LessonCanvas` draws the page from the PDF as vector. The notes he has played are a green layer over it with a screen blend, which turns black note heads green and leaves the white of the page alone.
+- Everything on the page is placed from the bundle's fractions by `LessonPageLayout`. The mockup was drawn on a page 1024 points wide, so sizes are its numbers times the page's scale. A control whose next neighbor down is closer than a full stack takes a one-line compact form (step timers on adjacent lines).
+- A tap on either edge turns the page, a tap in the middle shows the controls, and a sideways drag that starts on a bar picks out bars to repeat. A sideways drag that starts anywhere else turns the page.
+
+## Listening
+
+- `SectionPlayer` runs one section: it starts the click, takes keys from `TimedNoteSource.timedNotes`, and asks a `RunJudge` what is green and when a pass has ended.
+- With the click on, `TimedJudge` works on the grid of `LessonLoop`: one bar of count-in, then the section over and over with no gap. A key belongs to the pass whose time it falls in; a key just before the One also counts for the pass it leads into. A pass ends when the loop comes round, and a time through with no keys is not a pass.
+- With the click off, `OrderedJudge` uses only the order of the keys (`OrderedPassTracker`): a pass ends when he reaches the last written notes, and going back to the top drops the run he abandoned.
+- What counts is decided by the section's verifier (`LessonVerifiers`): `WrittenNotesVerifier` in Swift, or a script from the bundle run by `ScriptVerifier` in JavaScriptCore.
+- Key times: a CoreMIDI packet carries its own time. A Bluetooth key is placed by the keyboard's own clock (`BLEMIDIClock`), so a busy main thread or a late packet does not make a note late.
+- `Metronome` plays a `ClickTrack` on its own queue through a `ClickSink`: `MIDIClickSink` (notes to the keyboard, sent 8 ms early for Bluetooth) or `SpeakerClickSink` (this device's speaker, each click placed on its sample).
+
+## Results
+
+`LessonBook` keeps each pass and each stretch of time in `lesson_result` (`LessonHistoryRepository`), and the tempo and click choice per section in `lesson_section_state`. `LessonResultsSync` posts results to Memory Flash `/lessons/results` and takes in the other device's, so both devices show the same dots. The coach reads them with `scripts/lesson-results.sh <email>` in the Memory Flash repo.
+
+A pass records: tempo, click on or off, share, clean or not, how far his notes typically landed from the click (`offMs`, and signed in `leadMs`), the bars he missed, and the metronome's settings.
+
+## Ask Claude
+
+The box in the controls posts to the Switchboard report server with the lesson key (`SWITCHBOARD_LESSON_KEY` in `~/.config/miditrainer/Secrets.xcconfig`), which files the message on the brain project's backlog. The text starts with `/piano`, then the lesson, the page, any bars on repeat and the last pass, then what he typed. Without the key the box is hidden.
+
+## The link
+
+`https://mflash-api.riker.tech/lessons/open/<date>` opens that night's lesson. A TestFlight or App Store build takes it directly (Associated Domains). A development build cannot carry that entitlement, so there the page it lands on sends the browser on to `miditrainer://lesson/<date>`, which the app also takes.
+
+## Checking it with nobody at the piano
+
+Debug builds have a demo player (`LessonDemo`), set by environment variables at launch:
+
+- `LESSON_DEMO=clean` plays every note of whatever section is playing, in time. `sloppy` leaves out bar 2, so passes fall short.
+- `LESSON_DEMO_PLAY=<section id>` presses play when the lesson opens.
+- `LESSON_DEMO_MUTE=1` keeps the click silent.
+- `LESSON_DEMO_KEEP=1` keeps and uploads the demo's passes. Without it they go to a scratch database, so nothing the demo plays reaches Sam's history. Use it only against a local Memory Flash with a test account.
+
+In the Simulator: copy bundle folders into the app's `Library/Application Support/Lessons/`, or run a local Memory Flash (`USE_MEMORY_DB=true`, see its `docs/lessons.md`) and launch with `-CardsAPIURL http://localhost:<port>`. `xcrun simctl openurl <udid> miditrainer://lesson/<date>` opens a lesson.
+
+On the iPad: `xcrun devicectl device process launch --device <udid> --terminate-existing --environment-variables '{"LESSON_DEMO":"clean","LESSON_DEMO_MUTE":"1","LESSON_DEMO_PLAY":"score-1"}' --payload-url miditrainer://lesson/<date> com.sambender.TheMIDITrainer`, then `xcrun devicectl device capture screenshot`.

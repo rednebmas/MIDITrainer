@@ -1,0 +1,94 @@
+import Combine
+import XCTest
+@testable import MIDITrainer
+
+@MainActor
+final class SectionPlayerTests: XCTestCase {
+    private final class Click: SectionClick {
+        let lead = 0.5
+        var loops: [LessonLoop] = []
+        var stops = 0
+        func play(_ loop: LessonLoop) { loops.append(loop) }
+        func stop() { stops += 1 }
+    }
+
+    private let keys = PassthroughSubject<TimedNote, Never>()
+    private let click = Click()
+    private var now = 100.0
+    private var player: SectionPlayer!
+    private var finished: [SectionPlayer.Finished] = []
+    private var subscription: AnyCancellable?
+    private let section = LessonFixtures.bundle("2026-11-29").section("score-1")!
+
+    override func setUp() async throws {
+        player = SectionPlayer(notes: keys.eraseToAnyPublisher(), metronome: click, verifier: { _ in WrittenNotesVerifier() }, clock: { self.now })
+        subscription = player.finished.sink { self.finished.append($0) }
+    }
+
+    /// Plays every note of the section in time for one pass, at tempo 60 where a beat is a second.
+    private func playPass(_ pass: Int, firstOne: Double) async {
+        for note in section.notes where note.isTarget {
+            keys.send(TimedNote(note: UInt8(note.midi), velocity: 80, time: firstOne + Double(pass) * section.beats + note.beat))
+        }
+        await waitFor { self.player.green.count == self.section.notes.count { $0.isTarget } }
+    }
+
+    func testPlayCountsInOneBarThenLoopsTheSection() throws {
+        player.start(section, tempo: 60, clickOn: true, selection: nil)
+        let loop = try XCTUnwrap(click.loops.first)
+        XCTAssertEqual(loop.start, 100.5)
+        XCTAssertEqual(loop.firstOne, 104.5)
+        XCTAssertEqual(loop.length, 12)
+        XCTAssertEqual(player.run?.pass, 1)
+        XCTAssertEqual(player.musicPage, 1)
+    }
+
+    func testACleanPassIsReportedWhenTheLoopComesRound() async {
+        player.start(section, tempo: 60, clickOn: true, selection: nil)
+        await playPass(0, firstOne: 104.5)
+        now = 116.7
+        player.tick()
+        XCTAssertEqual(finished.map(\.pass.verdict.share), [1])
+        XCTAssertEqual(player.run?.pass, 2)
+        XCTAssertEqual(player.green, [])
+    }
+
+    func testStoppingSilencesTheClickAndClearsTheNotes() async {
+        player.start(section, tempo: 60, clickOn: true, selection: nil)
+        await playPass(0, firstOne: 104.5)
+        now = 106
+        player.stop()
+        XCTAssertNil(player.run)
+        XCTAssertEqual(player.green, [])
+        XCTAssertEqual(click.stops, 1)
+        XCTAssertEqual(finished.count, 0, "the pass was not finished")
+    }
+
+    func testStoppingOnceTheLastNotesAreDownStillCountsThePass() async {
+        player.start(section, tempo: 60, clickOn: true, selection: nil)
+        await playPass(0, firstOne: 104.5)
+        now = 113.5
+        player.stop()
+        XCTAssertEqual(finished.map(\.pass.verdict.share), [1])
+    }
+
+    func testWithTheClickOffThereIsNoClickAndOrderIsEnough() async {
+        player.start(section, tempo: 60, clickOn: false, selection: nil)
+        XCTAssertTrue(click.loops.isEmpty)
+        for note in section.notes where note.isTarget {
+            keys.send(TimedNote(note: UInt8(note.midi), velocity: 80, time: now))
+        }
+        await waitFor { self.finished.count == 1 }
+        XCTAssertEqual(finished.first?.run.clickOn, false)
+        XCTAssertEqual(finished.first?.pass.verdict.share, 1)
+    }
+
+    func testBarsOnRepeatLoopOnlyThoseBars() throws {
+        let bars = BarSelection(sectionId: section.id, from: 2, to: 3)
+        player.start(section, tempo: 60, clickOn: true, selection: bars)
+        let loop = try XCTUnwrap(click.loops.first)
+        XCTAssertEqual(loop.firstBeat, 4)
+        XCTAssertEqual(loop.length, 8)
+        XCTAssertEqual(player.run?.selection, bars)
+    }
+}

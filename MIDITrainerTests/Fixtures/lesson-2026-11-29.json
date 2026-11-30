@@ -1,0 +1,5638 @@
+{
+ "version": 1,
+ "id": "2026-11-29",
+ "date": "2026-11-29",
+ "title": "Slip note on I, IV, V",
+ "minutes": 20,
+ "pdf": "lesson.pdf",
+ "pages": [
+  {
+   "width": 612.0,
+   "height": 792.0
+  },
+  {
+   "width": 612.0,
+   "height": 792.0
+  },
+  {
+   "width": 612.0,
+   "height": 792.0
+  }
+ ],
+ "sections": [
+  {
+   "id": "score-1",
+   "name": "Key of C",
+   "step": 1,
+   "tempo": 60,
+   "requirement": {
+    "cleanPasses": 2,
+    "share": 0.9
+   },
+   "window": 0.1,
+   "verifier": {
+    "id": "written-notes",
+    "script": null,
+    "params": {}
+   },
+   "beatsPerBar": 4.0,
+   "anchor": {
+    "page": 1,
+    "x": 0.07452,
+    "y": 0.32957
+   },
+   "bars": [
+    {
+     "number": 1,
+     "beat": 0.0,
+     "beats": 4.0,
+     "page": 1,
+     "rect": [
+      0.07452,
+      0.31668,
+      0.31527,
+      0.02579
+     ]
+    },
+    {
+     "number": 2,
+     "beat": 4.0,
+     "beats": 4.0,
+     "page": 1,
+     "rect": [
+      0.38978,
+      0.31668,
+      0.26501,
+      0.02579
+     ]
+    },
+    {
+     "number": 3,
+     "beat": 8.0,
+     "beats": 4.0,
+     "page": 1,
+     "rect": [
+      0.65479,
+      0.31668,
+      0.26557,
+      0.02579
+     ]
+    }
+   ],
+   "notes": [
+    {
+     "id": "n1",
+     "midi": 62,
+     "bar": 1,
+     "beat": 0.0,
+     "beats": 0.5,
+     "grace": true,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 1,
+     "rect": [
+      0.13585,
+      0.34282,
+      0.00747,
+      0.00496
+     ]
+    },
+    {
+     "id": "n3",
+     "midi": 64,
+     "bar": 1,
+     "beat": 0.0,
+     "beats": 4.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 1,
+     "rect": [
+      0.1521,
+      0.33873,
+      0.01597,
+      0.00685
+     ]
+    },
+    {
+     "id": "n4",
+     "midi": 67,
+     "bar": 1,
+     "beat": 0.0,
+     "beats": 4.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 1,
+     "rect": [
+      0.1521,
+      0.33244,
+      0.01597,
+      0.00686
+     ]
+    },
+    {
+     "id": "n5",
+     "midi": 67,
+     "bar": 2,
+     "beat": 4.0,
+     "beats": 0.5,
+     "grace": true,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 1,
+     "rect": [
+      0.40085,
+      0.33339,
+      0.00747,
+      0.00496
+     ]
+    },
+    {
+     "id": "n7",
+     "midi": 69,
+     "bar": 2,
+     "beat": 4.0,
+     "beats": 4.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 1,
+     "rect": [
+      0.4171,
+      0.32929,
+      0.01597,
+      0.00685
+     ]
+    },
+    {
+     "id": "n8",
+     "midi": 72,
+     "bar": 2,
+     "beat": 4.0,
+     "beats": 4.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 1,
+     "rect": [
+      0.4171,
+      0.323,
+      0.01597,
+      0.00686
+     ]
+    },
+    {
+     "id": "n9",
+     "midi": 69,
+     "bar": 3,
+     "beat": 8.0,
+     "beats": 0.5,
+     "grace": true,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 1,
+     "rect": [
+      0.66586,
+      0.33024,
+      0.00747,
+      0.00496
+     ]
+    },
+    {
+     "id": "n11",
+     "midi": 71,
+     "bar": 3,
+     "beat": 8.0,
+     "beats": 4.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 1,
+     "rect": [
+      0.68211,
+      0.32615,
+      0.01597,
+      0.00685
+     ]
+    },
+    {
+     "id": "n12",
+     "midi": 74,
+     "bar": 3,
+     "beat": 8.0,
+     "beats": 4.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 1,
+     "rect": [
+      0.68211,
+      0.31986,
+      0.01597,
+      0.00685
+     ]
+    }
+   ]
+  },
+  {
+   "id": "score-2",
+   "name": "Key of G",
+   "step": 2,
+   "tempo": 80,
+   "requirement": {
+    "cleanPasses": 2,
+    "share": 0.9
+   },
+   "window": 0.1,
+   "verifier": {
+    "id": "written-notes",
+    "script": null,
+    "params": {}
+   },
+   "beatsPerBar": 4.0,
+   "anchor": {
+    "page": 1,
+    "x": 0.07452,
+    "y": 0.49665
+   },
+   "bars": [
+    {
+     "number": 1,
+     "beat": 0.0,
+     "beats": 4.0,
+     "page": 1,
+     "rect": [
+      0.07452,
+      0.48376,
+      0.32383,
+      0.02579
+     ]
+    },
+    {
+     "number": 2,
+     "beat": 4.0,
+     "beats": 4.0,
+     "page": 1,
+     "rect": [
+      0.39834,
+      0.48376,
+      0.26078,
+      0.02579
+     ]
+    },
+    {
+     "number": 3,
+     "beat": 8.0,
+     "beats": 4.0,
+     "page": 1,
+     "rect": [
+      0.65912,
+      0.48376,
+      0.26124,
+      0.02579
+     ]
+    }
+   ],
+   "notes": [
+    {
+     "id": "n14",
+     "midi": 69,
+     "bar": 1,
+     "beat": 0.0,
+     "beats": 0.5,
+     "grace": true,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 1,
+     "rect": [
+      0.14846,
+      0.49732,
+      0.00747,
+      0.00496
+     ]
+    },
+    {
+     "id": "n16",
+     "midi": 71,
+     "bar": 1,
+     "beat": 0.0,
+     "beats": 4.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 1,
+     "rect": [
+      0.16445,
+      0.49322,
+      0.01597,
+      0.00685
+     ]
+    },
+    {
+     "id": "n17",
+     "midi": 74,
+     "bar": 1,
+     "beat": 0.0,
+     "beats": 4.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 1,
+     "rect": [
+      0.16445,
+      0.48693,
+      0.01597,
+      0.00686
+     ]
+    },
+    {
+     "id": "n18",
+     "midi": 74,
+     "bar": 2,
+     "beat": 4.0,
+     "beats": 0.5,
+     "grace": true,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 1,
+     "rect": [
+      0.40924,
+      0.48788,
+      0.00747,
+      0.00496
+     ]
+    },
+    {
+     "id": "n20",
+     "midi": 76,
+     "bar": 2,
+     "beat": 4.0,
+     "beats": 4.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 1,
+     "rect": [
+      0.42523,
+      0.48379,
+      0.01597,
+      0.00685
+     ]
+    },
+    {
+     "id": "n21",
+     "midi": 79,
+     "bar": 2,
+     "beat": 4.0,
+     "beats": 4.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 1,
+     "rect": [
+      0.42523,
+      0.4775,
+      0.01597,
+      0.00686
+     ]
+    },
+    {
+     "id": "n22",
+     "midi": 76,
+     "bar": 3,
+     "beat": 8.0,
+     "beats": 0.5,
+     "grace": true,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 1,
+     "rect": [
+      0.67001,
+      0.48474,
+      0.00747,
+      0.00496
+     ]
+    },
+    {
+     "id": "n24",
+     "midi": 78,
+     "bar": 3,
+     "beat": 8.0,
+     "beats": 4.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 1,
+     "rect": [
+      0.68601,
+      0.48064,
+      0.01597,
+      0.00686
+     ]
+    },
+    {
+     "id": "n25",
+     "midi": 81,
+     "bar": 3,
+     "beat": 8.0,
+     "beats": 4.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 1,
+     "rect": [
+      0.68601,
+      0.47435,
+      0.01597,
+      0.00685
+     ]
+    }
+   ]
+  },
+  {
+   "id": "score-3",
+   "name": "Key of F",
+   "step": 2,
+   "tempo": 80,
+   "requirement": {
+    "cleanPasses": 2,
+    "share": 0.9
+   },
+   "window": 0.1,
+   "verifier": {
+    "id": "written-notes",
+    "script": null,
+    "params": {}
+   },
+   "beatsPerBar": 4.0,
+   "anchor": {
+    "page": 1,
+    "x": 0.07452,
+    "y": 0.60513
+   },
+   "bars": [
+    {
+     "number": 1,
+     "beat": 0.0,
+     "beats": 4.0,
+     "page": 1,
+     "rect": [
+      0.07452,
+      0.59224,
+      0.32283,
+      0.02579
+     ]
+    },
+    {
+     "number": 2,
+     "beat": 4.0,
+     "beats": 4.0,
+     "page": 1,
+     "rect": [
+      0.39735,
+      0.59224,
+      0.26127,
+      0.02579
+     ]
+    },
+    {
+     "number": 3,
+     "beat": 8.0,
+     "beats": 4.0,
+     "page": 1,
+     "rect": [
+      0.65862,
+      0.59224,
+      0.26174,
+      0.02579
+     ]
+    }
+   ],
+   "notes": [
+    {
+     "id": "n27",
+     "midi": 67,
+     "bar": 1,
+     "beat": 0.0,
+     "beats": 0.5,
+     "grace": true,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 1,
+     "rect": [
+      0.147,
+      0.60894,
+      0.00747,
+      0.00496
+     ]
+    },
+    {
+     "id": "n29",
+     "midi": 69,
+     "bar": 1,
+     "beat": 0.0,
+     "beats": 4.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 1,
+     "rect": [
+      0.16302,
+      0.60485,
+      0.01597,
+      0.00685
+     ]
+    },
+    {
+     "id": "n30",
+     "midi": 72,
+     "bar": 1,
+     "beat": 0.0,
+     "beats": 4.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 1,
+     "rect": [
+      0.16302,
+      0.59856,
+      0.01597,
+      0.00686
+     ]
+    },
+    {
+     "id": "n31",
+     "midi": 72,
+     "bar": 2,
+     "beat": 4.0,
+     "beats": 0.5,
+     "grace": true,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 1,
+     "rect": [
+      0.40826,
+      0.59951,
+      0.00747,
+      0.00496
+     ]
+    },
+    {
+     "id": "n33",
+     "midi": 74,
+     "bar": 2,
+     "beat": 4.0,
+     "beats": 4.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 1,
+     "rect": [
+      0.42429,
+      0.59541,
+      0.01597,
+      0.00685
+     ]
+    },
+    {
+     "id": "n34",
+     "midi": 77,
+     "bar": 2,
+     "beat": 4.0,
+     "beats": 4.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 1,
+     "rect": [
+      0.42429,
+      0.58912,
+      0.01597,
+      0.00686
+     ]
+    },
+    {
+     "id": "n35",
+     "midi": 74,
+     "bar": 3,
+     "beat": 8.0,
+     "beats": 0.5,
+     "grace": true,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 1,
+     "rect": [
+      0.66953,
+      0.59636,
+      0.00747,
+      0.00496
+     ]
+    },
+    {
+     "id": "n37",
+     "midi": 76,
+     "bar": 3,
+     "beat": 8.0,
+     "beats": 4.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 1,
+     "rect": [
+      0.68555,
+      0.59227,
+      0.01597,
+      0.00686
+     ]
+    },
+    {
+     "id": "n38",
+     "midi": 79,
+     "bar": 3,
+     "beat": 8.0,
+     "beats": 4.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 1,
+     "rect": [
+      0.68555,
+      0.58598,
+      0.01597,
+      0.00685
+     ]
+    }
+   ]
+  },
+  {
+   "id": "score-4",
+   "name": "Silent Night, comping",
+   "step": 3,
+   "tempo": 80,
+   "requirement": {
+    "cleanPasses": 3,
+    "share": 0.85
+   },
+   "window": 0.1,
+   "verifier": {
+    "id": "written-notes",
+    "script": null,
+    "params": {}
+   },
+   "beatsPerBar": 3.0,
+   "anchor": {
+    "page": 1,
+    "x": 0.07452,
+    "y": 0.90535
+   },
+   "bars": [
+    {
+     "number": 1,
+     "beat": 0.0,
+     "beats": 3.0,
+     "page": 1,
+     "rect": [
+      0.07452,
+      0.81408,
+      0.24895,
+      0.1292
+     ]
+    },
+    {
+     "number": 2,
+     "beat": 3.0,
+     "beats": 3.0,
+     "page": 1,
+     "rect": [
+      0.32347,
+      0.81408,
+      0.20413,
+      0.1292
+     ]
+    },
+    {
+     "number": 3,
+     "beat": 6.0,
+     "beats": 3.0,
+     "page": 1,
+     "rect": [
+      0.5276,
+      0.81408,
+      0.19417,
+      0.1292
+     ]
+    },
+    {
+     "number": 4,
+     "beat": 9.0,
+     "beats": 3.0,
+     "page": 1,
+     "rect": [
+      0.72176,
+      0.81408,
+      0.20258,
+      0.1292
+     ]
+    },
+    {
+     "number": 5,
+     "beat": 12.0,
+     "beats": 3.0,
+     "page": 2,
+     "rect": [
+      0.07452,
+      0.08822,
+      0.23127,
+      0.13514
+     ]
+    },
+    {
+     "number": 6,
+     "beat": 15.0,
+     "beats": 3.0,
+     "page": 2,
+     "rect": [
+      0.30578,
+      0.08822,
+      0.21001,
+      0.13514
+     ]
+    },
+    {
+     "number": 7,
+     "beat": 18.0,
+     "beats": 3.0,
+     "page": 2,
+     "rect": [
+      0.5158,
+      0.08822,
+      0.20008,
+      0.13514
+     ]
+    },
+    {
+     "number": 8,
+     "beat": 21.0,
+     "beats": 3.0,
+     "page": 2,
+     "rect": [
+      0.71588,
+      0.08822,
+      0.20847,
+      0.13514
+     ]
+    },
+    {
+     "number": 9,
+     "beat": 24.0,
+     "beats": 3.0,
+     "page": 2,
+     "rect": [
+      0.07452,
+      0.2679,
+      0.2415,
+      0.13514
+     ]
+    },
+    {
+     "number": 10,
+     "beat": 27.0,
+     "beats": 3.0,
+     "page": 2,
+     "rect": [
+      0.31602,
+      0.2679,
+      0.20012,
+      0.13514
+     ]
+    },
+    {
+     "number": 11,
+     "beat": 30.0,
+     "beats": 3.0,
+     "page": 2,
+     "rect": [
+      0.51614,
+      0.2679,
+      0.19975,
+      0.13514
+     ]
+    },
+    {
+     "number": 12,
+     "beat": 33.0,
+     "beats": 3.0,
+     "page": 2,
+     "rect": [
+      0.71589,
+      0.2679,
+      0.20845,
+      0.13514
+     ]
+    },
+    {
+     "number": 13,
+     "beat": 36.0,
+     "beats": 3.0,
+     "page": 2,
+     "rect": [
+      0.07452,
+      0.44758,
+      0.2415,
+      0.13514
+     ]
+    },
+    {
+     "number": 14,
+     "beat": 39.0,
+     "beats": 3.0,
+     "page": 2,
+     "rect": [
+      0.31602,
+      0.44758,
+      0.20012,
+      0.13514
+     ]
+    },
+    {
+     "number": 15,
+     "beat": 42.0,
+     "beats": 3.0,
+     "page": 2,
+     "rect": [
+      0.51614,
+      0.44758,
+      0.19975,
+      0.13514
+     ]
+    },
+    {
+     "number": 16,
+     "beat": 45.0,
+     "beats": 3.0,
+     "page": 2,
+     "rect": [
+      0.71589,
+      0.44758,
+      0.20845,
+      0.13514
+     ]
+    },
+    {
+     "number": 17,
+     "beat": 48.0,
+     "beats": 3.0,
+     "page": 2,
+     "rect": [
+      0.07452,
+      0.62726,
+      0.23078,
+      0.13514
+     ]
+    },
+    {
+     "number": 18,
+     "beat": 51.0,
+     "beats": 3.0,
+     "page": 2,
+     "rect": [
+      0.3053,
+      0.62726,
+      0.20033,
+      0.13514
+     ]
+    },
+    {
+     "number": 19,
+     "beat": 54.0,
+     "beats": 3.0,
+     "page": 2,
+     "rect": [
+      0.50562,
+      0.62726,
+      0.20978,
+      0.13514
+     ]
+    },
+    {
+     "number": 20,
+     "beat": 57.0,
+     "beats": 3.0,
+     "page": 2,
+     "rect": [
+      0.7154,
+      0.62726,
+      0.20895,
+      0.13514
+     ]
+    },
+    {
+     "number": 21,
+     "beat": 60.0,
+     "beats": 3.0,
+     "page": 2,
+     "rect": [
+      0.07452,
+      0.80694,
+      0.23372,
+      0.13514
+     ]
+    },
+    {
+     "number": 22,
+     "beat": 63.0,
+     "beats": 3.0,
+     "page": 2,
+     "rect": [
+      0.30824,
+      0.80694,
+      0.20242,
+      0.13514
+     ]
+    },
+    {
+     "number": 23,
+     "beat": 66.0,
+     "beats": 3.0,
+     "page": 2,
+     "rect": [
+      0.51066,
+      0.80694,
+      0.21281,
+      0.13514
+     ]
+    },
+    {
+     "number": 24,
+     "beat": 69.0,
+     "beats": 3.0,
+     "page": 2,
+     "rect": [
+      0.72347,
+      0.80694,
+      0.19355,
+      0.13514
+     ]
+    }
+   ],
+   "notes": [
+    {
+     "id": "n40",
+     "midi": 67,
+     "bar": 1,
+     "beat": 0.0,
+     "beats": 1.5,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": false,
+     "page": 1,
+     "rect": [
+      0.14417,
+      0.82983,
+      0.01062,
+      0.00686
+     ]
+    },
+    {
+     "id": "n42",
+     "midi": 64,
+     "bar": 1,
+     "beat": 0.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 1,
+     "rect": [
+      0.14417,
+      0.88946,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n43",
+     "midi": 67,
+     "bar": 1,
+     "beat": 0.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 1,
+     "rect": [
+      0.14417,
+      0.88317,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n44",
+     "midi": 72,
+     "bar": 1,
+     "beat": 0.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 1,
+     "rect": [
+      0.14417,
+      0.87374,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n46",
+     "midi": 48,
+     "bar": 1,
+     "beat": 0.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 2,
+     "played": true,
+     "page": 1,
+     "rect": [
+      0.14417,
+      0.9301,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n48",
+     "midi": 69,
+     "bar": 1,
+     "beat": 1.5,
+     "beats": 0.5,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": false,
+     "page": 1,
+     "rect": [
+      0.23382,
+      0.82669,
+      0.01062,
+      0.00686
+     ]
+    },
+    {
+     "id": "n49",
+     "midi": 67,
+     "bar": 1,
+     "beat": 2.0,
+     "beats": 1.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": false,
+     "page": 1,
+     "rect": [
+      0.2637,
+      0.82983,
+      0.01061,
+      0.00686
+     ]
+    },
+    {
+     "id": "n50",
+     "midi": 64,
+     "bar": 2,
+     "beat": 3.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": false,
+     "page": 1,
+     "rect": [
+      0.33834,
+      0.83612,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n53",
+     "midi": 48,
+     "bar": 2,
+     "beat": 3.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 2,
+     "played": true,
+     "page": 1,
+     "rect": [
+      0.33834,
+      0.9301,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n56",
+     "midi": 62,
+     "bar": 2,
+     "beat": 4.0,
+     "beats": 0.5,
+     "grace": true,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 1,
+     "rect": [
+      0.39213,
+      0.89356,
+      0.00747,
+      0.00496
+     ]
+    },
+    {
+     "id": "n57",
+     "midi": 64,
+     "bar": 2,
+     "beat": 4.0,
+     "beats": 2.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 1,
+     "rect": [
+      0.40807,
+      0.88946,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n58",
+     "midi": 67,
+     "bar": 2,
+     "beat": 4.0,
+     "beats": 2.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 1,
+     "rect": [
+      0.40807,
+      0.88317,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n59",
+     "midi": 67,
+     "bar": 3,
+     "beat": 6.0,
+     "beats": 1.5,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": false,
+     "page": 1,
+     "rect": [
+      0.54247,
+      0.82983,
+      0.01061,
+      0.00686
+     ]
+    },
+    {
+     "id": "n61",
+     "midi": 64,
+     "bar": 3,
+     "beat": 6.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 1,
+     "rect": [
+      0.54247,
+      0.88946,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n62",
+     "midi": 67,
+     "bar": 3,
+     "beat": 6.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 1,
+     "rect": [
+      0.54247,
+      0.88317,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n63",
+     "midi": 72,
+     "bar": 3,
+     "beat": 6.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 1,
+     "rect": [
+      0.54247,
+      0.87374,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n65",
+     "midi": 48,
+     "bar": 3,
+     "beat": 6.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 2,
+     "played": true,
+     "page": 1,
+     "rect": [
+      0.54247,
+      0.9301,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n68",
+     "midi": 69,
+     "bar": 3,
+     "beat": 7.5,
+     "beats": 0.5,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": false,
+     "page": 1,
+     "rect": [
+      0.63212,
+      0.82669,
+      0.01062,
+      0.00686
+     ]
+    },
+    {
+     "id": "n69",
+     "midi": 67,
+     "bar": 3,
+     "beat": 8.0,
+     "beats": 1.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": false,
+     "page": 1,
+     "rect": [
+      0.662,
+      0.82983,
+      0.01062,
+      0.00686
+     ]
+    },
+    {
+     "id": "n70",
+     "midi": 64,
+     "bar": 4,
+     "beat": 9.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": false,
+     "page": 1,
+     "rect": [
+      0.73664,
+      0.83612,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n73",
+     "midi": 48,
+     "bar": 4,
+     "beat": 9.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 2,
+     "played": true,
+     "page": 1,
+     "rect": [
+      0.73664,
+      0.9301,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n76",
+     "midi": 74,
+     "bar": 4,
+     "beat": 10.0,
+     "beats": 0.5,
+     "grace": true,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 1,
+     "rect": [
+      0.79043,
+      0.87154,
+      0.00747,
+      0.00496
+     ]
+    },
+    {
+     "id": "n77",
+     "midi": 76,
+     "bar": 4,
+     "beat": 10.0,
+     "beats": 2.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 1,
+     "rect": [
+      0.80636,
+      0.86745,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n78",
+     "midi": 79,
+     "bar": 4,
+     "beat": 10.0,
+     "beats": 2.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 1,
+     "rect": [
+      0.80636,
+      0.86116,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n79",
+     "midi": 74,
+     "bar": 5,
+     "beat": 12.0,
+     "beats": 2.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": false,
+     "page": 2,
+     "rect": [
+      0.12132,
+      0.0914,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n81",
+     "midi": 62,
+     "bar": 5,
+     "beat": 12.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.12132,
+      0.16873,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n82",
+     "midi": 67,
+     "bar": 5,
+     "beat": 12.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.12132,
+      0.1593,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n83",
+     "midi": 71,
+     "bar": 5,
+     "beat": 12.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.12132,
+      0.15301,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n85",
+     "midi": 43,
+     "bar": 5,
+     "beat": 12.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 2,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.12132,
+      0.21962,
+      0.01121,
+      0.00685
+     ]
+    },
+    {
+     "id": "n88",
+     "midi": 74,
+     "bar": 5,
+     "beat": 14.0,
+     "beats": 1.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": false,
+     "page": 2,
+     "rect": [
+      0.24429,
+      0.0914,
+      0.01062,
+      0.00686
+     ]
+    },
+    {
+     "id": "n89",
+     "midi": 71,
+     "bar": 6,
+     "beat": 15.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": false,
+     "page": 2,
+     "rect": [
+      0.32108,
+      0.09769,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n92",
+     "midi": 43,
+     "bar": 6,
+     "beat": 15.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 2,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.32108,
+      0.21962,
+      0.01121,
+      0.00685
+     ]
+    },
+    {
+     "id": "n95",
+     "midi": 57,
+     "bar": 6,
+     "beat": 16.0,
+     "beats": 0.5,
+     "grace": true,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.37642,
+      0.17911,
+      0.00747,
+      0.00496
+     ]
+    },
+    {
+     "id": "n96",
+     "midi": 59,
+     "bar": 6,
+     "beat": 16.0,
+     "beats": 2.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.39282,
+      0.17502,
+      0.01121,
+      0.00685
+     ]
+    },
+    {
+     "id": "n97",
+     "midi": 62,
+     "bar": 6,
+     "beat": 16.0,
+     "beats": 2.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.39282,
+      0.16873,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n98",
+     "midi": 72,
+     "bar": 7,
+     "beat": 18.0,
+     "beats": 2.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": false,
+     "page": 2,
+     "rect": [
+      0.53141,
+      0.09454,
+      0.01121,
+      0.00685
+     ]
+    },
+    {
+     "id": "n100",
+     "midi": 64,
+     "bar": 7,
+     "beat": 18.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.53141,
+      0.16559,
+      0.01121,
+      0.00685
+     ]
+    },
+    {
+     "id": "n101",
+     "midi": 67,
+     "bar": 7,
+     "beat": 18.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.53141,
+      0.1593,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n102",
+     "midi": 72,
+     "bar": 7,
+     "beat": 18.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.53141,
+      0.14986,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n104",
+     "midi": 48,
+     "bar": 7,
+     "beat": 18.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 2,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.53141,
+      0.21018,
+      0.01121,
+      0.00685
+     ]
+    },
+    {
+     "id": "n107",
+     "midi": 72,
+     "bar": 7,
+     "beat": 20.0,
+     "beats": 1.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": false,
+     "page": 2,
+     "rect": [
+      0.65439,
+      0.09454,
+      0.01061,
+      0.00685
+     ]
+    },
+    {
+     "id": "n108",
+     "midi": 67,
+     "bar": 8,
+     "beat": 21.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": false,
+     "page": 2,
+     "rect": [
+      0.73118,
+      0.10398,
+      0.01121,
+      0.00685
+     ]
+    },
+    {
+     "id": "n111",
+     "midi": 48,
+     "bar": 8,
+     "beat": 21.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 2,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.73118,
+      0.21018,
+      0.01121,
+      0.00685
+     ]
+    },
+    {
+     "id": "n114",
+     "midi": 62,
+     "bar": 8,
+     "beat": 22.0,
+     "beats": 0.5,
+     "grace": true,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.78652,
+      0.16968,
+      0.00747,
+      0.00496
+     ]
+    },
+    {
+     "id": "n115",
+     "midi": 64,
+     "bar": 8,
+     "beat": 22.0,
+     "beats": 2.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.80292,
+      0.16559,
+      0.01121,
+      0.00685
+     ]
+    },
+    {
+     "id": "n116",
+     "midi": 67,
+     "bar": 8,
+     "beat": 22.0,
+     "beats": 2.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.80292,
+      0.1593,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n117",
+     "midi": 69,
+     "bar": 9,
+     "beat": 24.0,
+     "beats": 2.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": false,
+     "page": 2,
+     "rect": [
+      0.12132,
+      0.28051,
+      0.01121,
+      0.00685
+     ]
+    },
+    {
+     "id": "n119",
+     "midi": 65,
+     "bar": 9,
+     "beat": 24.0,
+     "beats": 1.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.12132,
+      0.34212,
+      0.01062,
+      0.00686
+     ]
+    },
+    {
+     "id": "n120",
+     "midi": 69,
+     "bar": 9,
+     "beat": 24.0,
+     "beats": 1.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.12132,
+      0.33583,
+      0.01062,
+      0.00685
+     ]
+    },
+    {
+     "id": "n121",
+     "midi": 72,
+     "bar": 9,
+     "beat": 24.0,
+     "beats": 1.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.12132,
+      0.32954,
+      0.01062,
+      0.00686
+     ]
+    },
+    {
+     "id": "n123",
+     "midi": 41,
+     "bar": 9,
+     "beat": 24.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 2,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.12132,
+      0.40244,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n126",
+     "midi": 67,
+     "bar": 9,
+     "beat": 25.0,
+     "beats": 0.5,
+     "grace": true,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.17665,
+      0.33993,
+      0.00747,
+      0.00496
+     ]
+    },
+    {
+     "id": "n127",
+     "midi": 69,
+     "bar": 9,
+     "beat": 25.0,
+     "beats": 2.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.19305,
+      0.33583,
+      0.01121,
+      0.00685
+     ]
+    },
+    {
+     "id": "n128",
+     "midi": 72,
+     "bar": 9,
+     "beat": 25.0,
+     "beats": 2.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.19305,
+      0.32954,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n129",
+     "midi": 69,
+     "bar": 9,
+     "beat": 26.0,
+     "beats": 1.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": false,
+     "page": 2,
+     "rect": [
+      0.25453,
+      0.28051,
+      0.01061,
+      0.00685
+     ]
+    },
+    {
+     "id": "n130",
+     "midi": 72,
+     "bar": 10,
+     "beat": 27.0,
+     "beats": 1.5,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": false,
+     "page": 2,
+     "rect": [
+      0.33168,
+      0.27422,
+      0.01061,
+      0.00685
+     ]
+    },
+    {
+     "id": "n132",
+     "midi": 65,
+     "bar": 10,
+     "beat": 27.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.33168,
+      0.34212,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n133",
+     "midi": 69,
+     "bar": 10,
+     "beat": 27.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.33168,
+      0.33583,
+      0.01121,
+      0.00685
+     ]
+    },
+    {
+     "id": "n134",
+     "midi": 72,
+     "bar": 10,
+     "beat": 27.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.33168,
+      0.32954,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n136",
+     "midi": 41,
+     "bar": 10,
+     "beat": 27.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 2,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.33168,
+      0.40244,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n139",
+     "midi": 71,
+     "bar": 10,
+     "beat": 28.5,
+     "beats": 0.5,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": false,
+     "page": 2,
+     "rect": [
+      0.42391,
+      0.27737,
+      0.01062,
+      0.00686
+     ]
+    },
+    {
+     "id": "n140",
+     "midi": 69,
+     "bar": 10,
+     "beat": 29.0,
+     "beats": 1.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": false,
+     "page": 2,
+     "rect": [
+      0.45465,
+      0.28051,
+      0.01062,
+      0.00685
+     ]
+    },
+    {
+     "id": "n141",
+     "midi": 67,
+     "bar": 11,
+     "beat": 30.0,
+     "beats": 1.5,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": false,
+     "page": 2,
+     "rect": [
+      0.53144,
+      0.28366,
+      0.01062,
+      0.00685
+     ]
+    },
+    {
+     "id": "n143",
+     "midi": 64,
+     "bar": 11,
+     "beat": 30.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.53144,
+      0.34527,
+      0.01121,
+      0.00685
+     ]
+    },
+    {
+     "id": "n144",
+     "midi": 67,
+     "bar": 11,
+     "beat": 30.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.53144,
+      0.33898,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n145",
+     "midi": 72,
+     "bar": 11,
+     "beat": 30.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.53144,
+      0.32954,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n147",
+     "midi": 48,
+     "bar": 11,
+     "beat": 30.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 2,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.53144,
+      0.38986,
+      0.01121,
+      0.00685
+     ]
+    },
+    {
+     "id": "n150",
+     "midi": 69,
+     "bar": 11,
+     "beat": 31.5,
+     "beats": 0.5,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": false,
+     "page": 2,
+     "rect": [
+      0.62367,
+      0.28051,
+      0.01061,
+      0.00685
+     ]
+    },
+    {
+     "id": "n151",
+     "midi": 67,
+     "bar": 11,
+     "beat": 32.0,
+     "beats": 1.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": false,
+     "page": 2,
+     "rect": [
+      0.65441,
+      0.28366,
+      0.01061,
+      0.00685
+     ]
+    },
+    {
+     "id": "n152",
+     "midi": 64,
+     "bar": 12,
+     "beat": 33.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": false,
+     "page": 2,
+     "rect": [
+      0.73119,
+      0.28995,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n155",
+     "midi": 48,
+     "bar": 12,
+     "beat": 33.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 2,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.73119,
+      0.38986,
+      0.01121,
+      0.00685
+     ]
+    },
+    {
+     "id": "n158",
+     "midi": 62,
+     "bar": 12,
+     "beat": 34.0,
+     "beats": 0.5,
+     "grace": true,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.78653,
+      0.34936,
+      0.00747,
+      0.00496
+     ]
+    },
+    {
+     "id": "n159",
+     "midi": 64,
+     "bar": 12,
+     "beat": 34.0,
+     "beats": 2.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.80292,
+      0.34527,
+      0.01121,
+      0.00685
+     ]
+    },
+    {
+     "id": "n160",
+     "midi": 67,
+     "bar": 12,
+     "beat": 34.0,
+     "beats": 2.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.80292,
+      0.33898,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n161",
+     "midi": 69,
+     "bar": 13,
+     "beat": 36.0,
+     "beats": 2.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": false,
+     "page": 2,
+     "rect": [
+      0.12132,
+      0.46019,
+      0.01121,
+      0.00685
+     ]
+    },
+    {
+     "id": "n163",
+     "midi": 65,
+     "bar": 13,
+     "beat": 36.0,
+     "beats": 1.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.12132,
+      0.5218,
+      0.01062,
+      0.00685
+     ]
+    },
+    {
+     "id": "n164",
+     "midi": 69,
+     "bar": 13,
+     "beat": 36.0,
+     "beats": 1.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.12132,
+      0.51551,
+      0.01062,
+      0.00686
+     ]
+    },
+    {
+     "id": "n165",
+     "midi": 72,
+     "bar": 13,
+     "beat": 36.0,
+     "beats": 1.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.12132,
+      0.50922,
+      0.01062,
+      0.00686
+     ]
+    },
+    {
+     "id": "n167",
+     "midi": 41,
+     "bar": 13,
+     "beat": 36.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 2,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.12132,
+      0.58212,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n170",
+     "midi": 67,
+     "bar": 13,
+     "beat": 37.0,
+     "beats": 0.5,
+     "grace": true,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.17665,
+      0.51961,
+      0.00747,
+      0.00496
+     ]
+    },
+    {
+     "id": "n171",
+     "midi": 69,
+     "bar": 13,
+     "beat": 37.0,
+     "beats": 2.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.19305,
+      0.51551,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n172",
+     "midi": 72,
+     "bar": 13,
+     "beat": 37.0,
+     "beats": 2.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.19305,
+      0.50922,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n173",
+     "midi": 69,
+     "bar": 13,
+     "beat": 38.0,
+     "beats": 1.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": false,
+     "page": 2,
+     "rect": [
+      0.25453,
+      0.46019,
+      0.01061,
+      0.00685
+     ]
+    },
+    {
+     "id": "n174",
+     "midi": 72,
+     "bar": 14,
+     "beat": 39.0,
+     "beats": 1.5,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": false,
+     "page": 2,
+     "rect": [
+      0.33168,
+      0.4539,
+      0.01061,
+      0.00686
+     ]
+    },
+    {
+     "id": "n176",
+     "midi": 65,
+     "bar": 14,
+     "beat": 39.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.33168,
+      0.5218,
+      0.01121,
+      0.00685
+     ]
+    },
+    {
+     "id": "n177",
+     "midi": 69,
+     "bar": 14,
+     "beat": 39.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.33168,
+      0.51551,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n178",
+     "midi": 72,
+     "bar": 14,
+     "beat": 39.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.33168,
+      0.50922,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n180",
+     "midi": 41,
+     "bar": 14,
+     "beat": 39.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 2,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.33168,
+      0.58212,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n183",
+     "midi": 71,
+     "bar": 14,
+     "beat": 40.5,
+     "beats": 0.5,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": false,
+     "page": 2,
+     "rect": [
+      0.42391,
+      0.45705,
+      0.01062,
+      0.00686
+     ]
+    },
+    {
+     "id": "n184",
+     "midi": 69,
+     "bar": 14,
+     "beat": 41.0,
+     "beats": 1.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": false,
+     "page": 2,
+     "rect": [
+      0.45465,
+      0.46019,
+      0.01062,
+      0.00685
+     ]
+    },
+    {
+     "id": "n185",
+     "midi": 67,
+     "bar": 15,
+     "beat": 42.0,
+     "beats": 1.5,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": false,
+     "page": 2,
+     "rect": [
+      0.53144,
+      0.46334,
+      0.01062,
+      0.00686
+     ]
+    },
+    {
+     "id": "n187",
+     "midi": 64,
+     "bar": 15,
+     "beat": 42.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.53144,
+      0.52495,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n188",
+     "midi": 67,
+     "bar": 15,
+     "beat": 42.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.53144,
+      0.51866,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n189",
+     "midi": 72,
+     "bar": 15,
+     "beat": 42.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.53144,
+      0.50922,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n191",
+     "midi": 48,
+     "bar": 15,
+     "beat": 42.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 2,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.53144,
+      0.56954,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n194",
+     "midi": 69,
+     "bar": 15,
+     "beat": 43.5,
+     "beats": 0.5,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": false,
+     "page": 2,
+     "rect": [
+      0.62367,
+      0.46019,
+      0.01061,
+      0.00685
+     ]
+    },
+    {
+     "id": "n195",
+     "midi": 67,
+     "bar": 15,
+     "beat": 44.0,
+     "beats": 1.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": false,
+     "page": 2,
+     "rect": [
+      0.65441,
+      0.46334,
+      0.01061,
+      0.00686
+     ]
+    },
+    {
+     "id": "n196",
+     "midi": 64,
+     "bar": 16,
+     "beat": 45.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": false,
+     "page": 2,
+     "rect": [
+      0.73119,
+      0.46963,
+      0.01121,
+      0.00685
+     ]
+    },
+    {
+     "id": "n199",
+     "midi": 48,
+     "bar": 16,
+     "beat": 45.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 2,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.73119,
+      0.56954,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n202",
+     "midi": 74,
+     "bar": 16,
+     "beat": 46.0,
+     "beats": 0.5,
+     "grace": true,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.78653,
+      0.50703,
+      0.00747,
+      0.00496
+     ]
+    },
+    {
+     "id": "n203",
+     "midi": 76,
+     "bar": 16,
+     "beat": 46.0,
+     "beats": 2.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.80292,
+      0.50293,
+      0.01121,
+      0.00685
+     ]
+    },
+    {
+     "id": "n204",
+     "midi": 79,
+     "bar": 16,
+     "beat": 46.0,
+     "beats": 2.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.80292,
+      0.49664,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n205",
+     "midi": 74,
+     "bar": 17,
+     "beat": 48.0,
+     "beats": 2.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": false,
+     "page": 2,
+     "rect": [
+      0.12132,
+      0.63044,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n207",
+     "midi": 62,
+     "bar": 17,
+     "beat": 48.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.12132,
+      0.70777,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n208",
+     "midi": 67,
+     "bar": 17,
+     "beat": 48.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.12132,
+      0.69834,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n209",
+     "midi": 71,
+     "bar": 17,
+     "beat": 48.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.12132,
+      0.69205,
+      0.01121,
+      0.00685
+     ]
+    },
+    {
+     "id": "n211",
+     "midi": 43,
+     "bar": 17,
+     "beat": 48.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 2,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.12132,
+      0.75866,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n214",
+     "midi": 74,
+     "bar": 17,
+     "beat": 50.0,
+     "beats": 1.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": false,
+     "page": 2,
+     "rect": [
+      0.24397,
+      0.63044,
+      0.01061,
+      0.00686
+     ]
+    },
+    {
+     "id": "n215",
+     "midi": 77,
+     "bar": 18,
+     "beat": 51.0,
+     "beats": 1.5,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": false,
+     "page": 2,
+     "rect": [
+      0.32164,
+      0.62415,
+      0.01062,
+      0.00685
+     ]
+    },
+    {
+     "id": "n217",
+     "midi": 62,
+     "bar": 18,
+     "beat": 51.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.32164,
+      0.70777,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n218",
+     "midi": 67,
+     "bar": 18,
+     "beat": 51.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.32164,
+      0.69834,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n219",
+     "midi": 71,
+     "bar": 18,
+     "beat": 51.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.32164,
+      0.69205,
+      0.01121,
+      0.00685
+     ]
+    },
+    {
+     "id": "n221",
+     "midi": 43,
+     "bar": 18,
+     "beat": 51.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 2,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.32164,
+      0.75866,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n224",
+     "midi": 74,
+     "bar": 18,
+     "beat": 52.5,
+     "beats": 0.5,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": false,
+     "page": 2,
+     "rect": [
+      0.41363,
+      0.63044,
+      0.01062,
+      0.00686
+     ]
+    },
+    {
+     "id": "n225",
+     "midi": 71,
+     "bar": 18,
+     "beat": 53.0,
+     "beats": 1.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": false,
+     "page": 2,
+     "rect": [
+      0.4443,
+      0.63673,
+      0.01061,
+      0.00686
+     ]
+    },
+    {
+     "id": "n226",
+     "midi": 72,
+     "bar": 19,
+     "beat": 54.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": false,
+     "page": 2,
+     "rect": [
+      0.5212,
+      0.63358,
+      0.01121,
+      0.00685
+     ]
+    },
+    {
+     "id": "n229",
+     "midi": 48,
+     "bar": 19,
+     "beat": 54.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 2,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.5212,
+      0.74922,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n232",
+     "midi": 62,
+     "bar": 19,
+     "beat": 55.0,
+     "beats": 0.5,
+     "grace": true,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.57639,
+      0.70872,
+      0.00747,
+      0.00496
+     ]
+    },
+    {
+     "id": "n233",
+     "midi": 64,
+     "bar": 19,
+     "beat": 55.0,
+     "beats": 2.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.59275,
+      0.70463,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n234",
+     "midi": 67,
+     "bar": 19,
+     "beat": 55.0,
+     "beats": 2.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.59275,
+      0.69834,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n235",
+     "midi": 76,
+     "bar": 20,
+     "beat": 57.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": false,
+     "page": 2,
+     "rect": [
+      0.73169,
+      0.62729,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n238",
+     "midi": 48,
+     "bar": 20,
+     "beat": 57.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 2,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.73169,
+      0.74922,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n241",
+     "midi": 62,
+     "bar": 20,
+     "beat": 58.0,
+     "beats": 0.5,
+     "grace": true,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.78688,
+      0.70872,
+      0.00747,
+      0.00496
+     ]
+    },
+    {
+     "id": "n242",
+     "midi": 64,
+     "bar": 20,
+     "beat": 58.0,
+     "beats": 2.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.80324,
+      0.70463,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n243",
+     "midi": 67,
+     "bar": 20,
+     "beat": 58.0,
+     "beats": 2.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.80324,
+      0.69834,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n244",
+     "midi": 72,
+     "bar": 21,
+     "beat": 60.0,
+     "beats": 1.5,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": false,
+     "page": 2,
+     "rect": [
+      0.12132,
+      0.81326,
+      0.01062,
+      0.00685
+     ]
+    },
+    {
+     "id": "n246",
+     "midi": 64,
+     "bar": 21,
+     "beat": 60.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.12132,
+      0.88431,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n247",
+     "midi": 67,
+     "bar": 21,
+     "beat": 60.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.12132,
+      0.87802,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n248",
+     "midi": 72,
+     "bar": 21,
+     "beat": 60.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.12132,
+      0.86858,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n250",
+     "midi": 48,
+     "bar": 21,
+     "beat": 60.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 2,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.12132,
+      0.9289,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n253",
+     "midi": 67,
+     "bar": 21,
+     "beat": 61.5,
+     "beats": 0.5,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": false,
+     "page": 2,
+     "rect": [
+      0.21478,
+      0.8227,
+      0.01061,
+      0.00685
+     ]
+    },
+    {
+     "id": "n254",
+     "midi": 64,
+     "bar": 21,
+     "beat": 62.0,
+     "beats": 1.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": false,
+     "page": 2,
+     "rect": [
+      0.24593,
+      0.82899,
+      0.01061,
+      0.00686
+     ]
+    },
+    {
+     "id": "n255",
+     "midi": 67,
+     "bar": 22,
+     "beat": 63.0,
+     "beats": 1.5,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": false,
+     "page": 2,
+     "rect": [
+      0.32374,
+      0.8227,
+      0.01061,
+      0.00685
+     ]
+    },
+    {
+     "id": "n257",
+     "midi": 62,
+     "bar": 22,
+     "beat": 63.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.32374,
+      0.88745,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n258",
+     "midi": 67,
+     "bar": 22,
+     "beat": 63.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.32374,
+      0.87802,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n259",
+     "midi": 71,
+     "bar": 22,
+     "beat": 63.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.32374,
+      0.87173,
+      0.01121,
+      0.00685
+     ]
+    },
+    {
+     "id": "n261",
+     "midi": 43,
+     "bar": 22,
+     "beat": 63.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 2,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.32374,
+      0.93834,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n264",
+     "midi": 65,
+     "bar": 22,
+     "beat": 64.5,
+     "beats": 0.5,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": false,
+     "page": 2,
+     "rect": [
+      0.4172,
+      0.82584,
+      0.01061,
+      0.00686
+     ]
+    },
+    {
+     "id": "n265",
+     "midi": 62,
+     "bar": 22,
+     "beat": 65.0,
+     "beats": 1.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": false,
+     "page": 2,
+     "rect": [
+      0.44835,
+      0.83213,
+      0.01062,
+      0.00685
+     ]
+    },
+    {
+     "id": "n266",
+     "midi": 60,
+     "bar": 23,
+     "beat": 66.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": false,
+     "page": 2,
+     "rect": [
+      0.52617,
+      0.83528,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n269",
+     "midi": 48,
+     "bar": 23,
+     "beat": 66.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 2,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.52617,
+      0.9289,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n272",
+     "midi": 62,
+     "bar": 23,
+     "beat": 67.0,
+     "beats": 0.5,
+     "grace": true,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.58224,
+      0.8884,
+      0.00747,
+      0.00496
+     ]
+    },
+    {
+     "id": "n273",
+     "midi": 64,
+     "bar": 23,
+     "beat": 67.0,
+     "beats": 2.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.59886,
+      0.88431,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n274",
+     "midi": 67,
+     "bar": 23,
+     "beat": 67.0,
+     "beats": 2.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.59886,
+      0.87802,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n275",
+     "midi": 60,
+     "bar": 24,
+     "beat": 69.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": true,
+     "staff": 0,
+     "played": false,
+     "page": 2,
+     "rect": [
+      0.73897,
+      0.83528,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n277",
+     "midi": 60,
+     "bar": 24,
+     "beat": 69.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.73897,
+      0.8906,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n278",
+     "midi": 64,
+     "bar": 24,
+     "beat": 69.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.73897,
+      0.88431,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n279",
+     "midi": 67,
+     "bar": 24,
+     "beat": 69.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.73897,
+      0.87802,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n280",
+     "midi": 72,
+     "bar": 24,
+     "beat": 69.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.73897,
+      0.86858,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n282",
+     "midi": 48,
+     "bar": 24,
+     "beat": 69.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 2,
+     "played": true,
+     "page": 2,
+     "rect": [
+      0.73897,
+      0.9289,
+      0.01121,
+      0.00686
+     ]
+    }
+   ]
+  },
+  {
+   "id": "score-5",
+   "name": "Silent Night, the tune",
+   "step": 3,
+   "tempo": 80,
+   "requirement": {
+    "cleanPasses": 3,
+    "share": 0.85
+   },
+   "window": 0.1,
+   "verifier": {
+    "id": "written-notes",
+    "script": null,
+    "params": {}
+   },
+   "beatsPerBar": 3.0,
+   "anchor": {
+    "page": 3,
+    "x": 0.07452,
+    "y": 0.15717
+   },
+   "bars": [
+    {
+     "number": 1,
+     "beat": 0.0,
+     "beats": 3.0,
+     "page": 3,
+     "rect": [
+      0.07452,
+      0.11726,
+      0.2598,
+      0.07982
+     ]
+    },
+    {
+     "number": 2,
+     "beat": 3.0,
+     "beats": 3.0,
+     "page": 3,
+     "rect": [
+      0.33431,
+      0.11726,
+      0.19114,
+      0.07982
+     ]
+    },
+    {
+     "number": 3,
+     "beat": 6.0,
+     "beats": 3.0,
+     "page": 3,
+     "rect": [
+      0.52545,
+      0.11726,
+      0.20931,
+      0.07982
+     ]
+    },
+    {
+     "number": 4,
+     "beat": 9.0,
+     "beats": 3.0,
+     "page": 3,
+     "rect": [
+      0.73476,
+      0.11726,
+      0.18959,
+      0.07982
+     ]
+    },
+    {
+     "number": 5,
+     "beat": 12.0,
+     "beats": 3.0,
+     "page": 3,
+     "rect": [
+      0.07452,
+      0.24162,
+      0.24007,
+      0.07982
+     ]
+    },
+    {
+     "number": 6,
+     "beat": 15.0,
+     "beats": 3.0,
+     "page": 3,
+     "rect": [
+      0.31458,
+      0.24162,
+      0.20161,
+      0.07982
+     ]
+    },
+    {
+     "number": 7,
+     "beat": 18.0,
+     "beats": 3.0,
+     "page": 3,
+     "rect": [
+      0.51619,
+      0.24162,
+      0.19572,
+      0.07982
+     ]
+    },
+    {
+     "number": 8,
+     "beat": 21.0,
+     "beats": 3.0,
+     "page": 3,
+     "rect": [
+      0.71191,
+      0.24162,
+      0.21243,
+      0.07982
+     ]
+    },
+    {
+     "number": 9,
+     "beat": 24.0,
+     "beats": 3.0,
+     "page": 3,
+     "rect": [
+      0.07452,
+      0.36598,
+      0.22704,
+      0.07982
+     ]
+    },
+    {
+     "number": 10,
+     "beat": 27.0,
+     "beats": 3.0,
+     "page": 3,
+     "rect": [
+      0.30155,
+      0.36598,
+      0.2081,
+      0.07982
+     ]
+    },
+    {
+     "number": 11,
+     "beat": 30.0,
+     "beats": 3.0,
+     "page": 3,
+     "rect": [
+      0.50965,
+      0.36598,
+      0.21432,
+      0.07982
+     ]
+    },
+    {
+     "number": 12,
+     "beat": 33.0,
+     "beats": 3.0,
+     "page": 3,
+     "rect": [
+      0.72397,
+      0.36598,
+      0.20038,
+      0.07982
+     ]
+    },
+    {
+     "number": 13,
+     "beat": 36.0,
+     "beats": 3.0,
+     "page": 3,
+     "rect": [
+      0.07452,
+      0.49034,
+      0.22844,
+      0.07982
+     ]
+    },
+    {
+     "number": 14,
+     "beat": 39.0,
+     "beats": 3.0,
+     "page": 3,
+     "rect": [
+      0.30296,
+      0.49034,
+      0.20972,
+      0.07982
+     ]
+    },
+    {
+     "number": 15,
+     "beat": 42.0,
+     "beats": 3.0,
+     "page": 3,
+     "rect": [
+      0.51267,
+      0.49034,
+      0.21598,
+      0.07982
+     ]
+    },
+    {
+     "number": 16,
+     "beat": 45.0,
+     "beats": 3.0,
+     "page": 3,
+     "rect": [
+      0.72866,
+      0.49034,
+      0.19569,
+      0.07982
+     ]
+    },
+    {
+     "number": 17,
+     "beat": 48.0,
+     "beats": 3.0,
+     "page": 3,
+     "rect": [
+      0.07452,
+      0.6147,
+      0.24108,
+      0.07982
+     ]
+    },
+    {
+     "number": 18,
+     "beat": 51.0,
+     "beats": 3.0,
+     "page": 3,
+     "rect": [
+      0.31559,
+      0.6147,
+      0.20371,
+      0.07982
+     ]
+    },
+    {
+     "number": 19,
+     "beat": 54.0,
+     "beats": 3.0,
+     "page": 3,
+     "rect": [
+      0.5193,
+      0.6147,
+      0.20293,
+      0.07982
+     ]
+    },
+    {
+     "number": 20,
+     "beat": 57.0,
+     "beats": 3.0,
+     "page": 3,
+     "rect": [
+      0.72224,
+      0.6147,
+      0.20211,
+      0.07982
+     ]
+    },
+    {
+     "number": 21,
+     "beat": 60.0,
+     "beats": 3.0,
+     "page": 3,
+     "rect": [
+      0.07452,
+      0.73907,
+      0.23616,
+      0.07982
+     ]
+    },
+    {
+     "number": 22,
+     "beat": 63.0,
+     "beats": 3.0,
+     "page": 3,
+     "rect": [
+      0.31067,
+      0.73907,
+      0.20507,
+      0.07982
+     ]
+    },
+    {
+     "number": 23,
+     "beat": 66.0,
+     "beats": 3.0,
+     "page": 3,
+     "rect": [
+      0.51575,
+      0.73907,
+      0.20507,
+      0.07982
+     ]
+    },
+    {
+     "number": 24,
+     "beat": 69.0,
+     "beats": 3.0,
+     "page": 3,
+     "rect": [
+      0.72082,
+      0.73907,
+      0.1962,
+      0.07982
+     ]
+    }
+   ],
+   "notes": [
+    {
+     "id": "n289",
+     "midi": 62,
+     "bar": 1,
+     "beat": 0.0,
+     "beats": 0.5,
+     "grace": true,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.13603,
+      0.1434,
+      0.00747,
+      0.00496
+     ]
+    },
+    {
+     "id": "n292",
+     "midi": 64,
+     "bar": 1,
+     "beat": 0.0,
+     "beats": 1.5,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.15222,
+      0.13931,
+      0.01062,
+      0.00686
+     ]
+    },
+    {
+     "id": "n293",
+     "midi": 67,
+     "bar": 1,
+     "beat": 0.0,
+     "beats": 1.5,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.15222,
+      0.13302,
+      0.01062,
+      0.00686
+     ]
+    },
+    {
+     "id": "n294",
+     "midi": 48,
+     "bar": 1,
+     "beat": 0.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.15222,
+      0.1839,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n295",
+     "midi": 69,
+     "bar": 1,
+     "beat": 1.5,
+     "beats": 0.5,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.24327,
+      0.12987,
+      0.01062,
+      0.00686
+     ]
+    },
+    {
+     "id": "n296",
+     "midi": 67,
+     "bar": 1,
+     "beat": 2.0,
+     "beats": 1.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.27362,
+      0.13302,
+      0.01062,
+      0.00686
+     ]
+    },
+    {
+     "id": "n297",
+     "midi": 64,
+     "bar": 2,
+     "beat": 3.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.34943,
+      0.13931,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n299",
+     "midi": 48,
+     "bar": 2,
+     "beat": 3.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.34943,
+      0.1839,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n302",
+     "midi": 62,
+     "bar": 3,
+     "beat": 6.0,
+     "beats": 0.5,
+     "grace": true,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.53648,
+      0.1434,
+      0.00747,
+      0.00496
+     ]
+    },
+    {
+     "id": "n306",
+     "midi": 64,
+     "bar": 3,
+     "beat": 6.0,
+     "beats": 1.5,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.55266,
+      0.13931,
+      0.01062,
+      0.00686
+     ]
+    },
+    {
+     "id": "n307",
+     "midi": 67,
+     "bar": 3,
+     "beat": 6.0,
+     "beats": 1.5,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.55266,
+      0.13302,
+      0.01062,
+      0.00686
+     ]
+    },
+    {
+     "id": "n308",
+     "midi": 48,
+     "bar": 3,
+     "beat": 6.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.55266,
+      0.1839,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n309",
+     "midi": 69,
+     "bar": 3,
+     "beat": 7.5,
+     "beats": 0.5,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.64371,
+      0.12987,
+      0.01062,
+      0.00686
+     ]
+    },
+    {
+     "id": "n310",
+     "midi": 67,
+     "bar": 3,
+     "beat": 8.0,
+     "beats": 1.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.67406,
+      0.13302,
+      0.01061,
+      0.00686
+     ]
+    },
+    {
+     "id": "n311",
+     "midi": 64,
+     "bar": 4,
+     "beat": 9.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.74987,
+      0.13931,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n313",
+     "midi": 48,
+     "bar": 4,
+     "beat": 9.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.74987,
+      0.1839,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n316",
+     "midi": 69,
+     "bar": 5,
+     "beat": 12.0,
+     "beats": 0.5,
+     "grace": true,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.11188,
+      0.25518,
+      0.00747,
+      0.00496
+     ]
+    },
+    {
+     "id": "n320",
+     "midi": 71,
+     "bar": 5,
+     "beat": 12.0,
+     "beats": 2.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.12842,
+      0.25109,
+      0.01121,
+      0.00685
+     ]
+    },
+    {
+     "id": "n321",
+     "midi": 74,
+     "bar": 5,
+     "beat": 12.0,
+     "beats": 2.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.12842,
+      0.2448,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n322",
+     "midi": 43,
+     "bar": 5,
+     "beat": 12.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.12842,
+      0.3177,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n323",
+     "midi": 74,
+     "bar": 5,
+     "beat": 14.0,
+     "beats": 1.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.25253,
+      0.2448,
+      0.01062,
+      0.00686
+     ]
+    },
+    {
+     "id": "n324",
+     "midi": 71,
+     "bar": 6,
+     "beat": 15.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.33003,
+      0.25109,
+      0.01121,
+      0.00685
+     ]
+    },
+    {
+     "id": "n326",
+     "midi": 43,
+     "bar": 6,
+     "beat": 15.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.33003,
+      0.3177,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n329",
+     "midi": 72,
+     "bar": 7,
+     "beat": 18.0,
+     "beats": 2.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.53196,
+      0.24794,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n331",
+     "midi": 48,
+     "bar": 7,
+     "beat": 18.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.53196,
+      0.30827,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n334",
+     "midi": 72,
+     "bar": 7,
+     "beat": 20.0,
+     "beats": 1.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.65606,
+      0.24794,
+      0.01062,
+      0.00686
+     ]
+    },
+    {
+     "id": "n335",
+     "midi": 62,
+     "bar": 8,
+     "beat": 21.0,
+     "beats": 0.5,
+     "grace": true,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.72318,
+      0.26776,
+      0.00747,
+      0.00496
+     ]
+    },
+    {
+     "id": "n339",
+     "midi": 64,
+     "bar": 8,
+     "beat": 21.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.73973,
+      0.26367,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n340",
+     "midi": 67,
+     "bar": 8,
+     "beat": 21.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.73973,
+      0.25738,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n341",
+     "midi": 48,
+     "bar": 8,
+     "beat": 21.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.73973,
+      0.30827,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n342",
+     "midi": 69,
+     "bar": 9,
+     "beat": 24.0,
+     "beats": 2.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.12132,
+      0.37859,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n344",
+     "midi": 41,
+     "bar": 9,
+     "beat": 24.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.12132,
+      0.44521,
+      0.01121,
+      0.00685
+     ]
+    },
+    {
+     "id": "n347",
+     "midi": 69,
+     "bar": 9,
+     "beat": 26.0,
+     "beats": 1.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.24562,
+      0.37859,
+      0.01061,
+      0.00686
+     ]
+    },
+    {
+     "id": "n348",
+     "midi": 67,
+     "bar": 10,
+     "beat": 27.0,
+     "beats": 0.5,
+     "grace": true,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.31284,
+      0.38269,
+      0.00747,
+      0.00496
+     ]
+    },
+    {
+     "id": "n352",
+     "midi": 69,
+     "bar": 10,
+     "beat": 27.0,
+     "beats": 1.5,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.32942,
+      0.37859,
+      0.01062,
+      0.00686
+     ]
+    },
+    {
+     "id": "n353",
+     "midi": 72,
+     "bar": 10,
+     "beat": 27.0,
+     "beats": 1.5,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.32942,
+      0.3723,
+      0.01062,
+      0.00685
+     ]
+    },
+    {
+     "id": "n354",
+     "midi": 41,
+     "bar": 10,
+     "beat": 27.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.32942,
+      0.44521,
+      0.01121,
+      0.00685
+     ]
+    },
+    {
+     "id": "n355",
+     "midi": 71,
+     "bar": 10,
+     "beat": 28.5,
+     "beats": 0.5,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.42264,
+      0.37545,
+      0.01062,
+      0.00686
+     ]
+    },
+    {
+     "id": "n356",
+     "midi": 69,
+     "bar": 10,
+     "beat": 29.0,
+     "beats": 1.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.45372,
+      0.37859,
+      0.01061,
+      0.00686
+     ]
+    },
+    {
+     "id": "n357",
+     "midi": 62,
+     "bar": 11,
+     "beat": 30.0,
+     "beats": 0.5,
+     "grace": true,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.52094,
+      0.39212,
+      0.00747,
+      0.00496
+     ]
+    },
+    {
+     "id": "n361",
+     "midi": 64,
+     "bar": 11,
+     "beat": 30.0,
+     "beats": 1.5,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.53752,
+      0.38803,
+      0.01062,
+      0.00686
+     ]
+    },
+    {
+     "id": "n362",
+     "midi": 67,
+     "bar": 11,
+     "beat": 30.0,
+     "beats": 1.5,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.53752,
+      0.38174,
+      0.01062,
+      0.00685
+     ]
+    },
+    {
+     "id": "n363",
+     "midi": 48,
+     "bar": 11,
+     "beat": 30.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.53752,
+      0.43263,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n364",
+     "midi": 69,
+     "bar": 11,
+     "beat": 31.5,
+     "beats": 0.5,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.63074,
+      0.37859,
+      0.01062,
+      0.00686
+     ]
+    },
+    {
+     "id": "n365",
+     "midi": 67,
+     "bar": 11,
+     "beat": 32.0,
+     "beats": 1.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.66182,
+      0.38174,
+      0.01062,
+      0.00685
+     ]
+    },
+    {
+     "id": "n366",
+     "midi": 64,
+     "bar": 12,
+     "beat": 33.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.73944,
+      0.38803,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n368",
+     "midi": 48,
+     "bar": 12,
+     "beat": 33.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.73944,
+      0.43263,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n371",
+     "midi": 69,
+     "bar": 13,
+     "beat": 36.0,
+     "beats": 2.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.12132,
+      0.50295,
+      0.01121,
+      0.00685
+     ]
+    },
+    {
+     "id": "n373",
+     "midi": 41,
+     "bar": 13,
+     "beat": 36.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.12132,
+      0.56957,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n376",
+     "midi": 69,
+     "bar": 13,
+     "beat": 38.0,
+     "beats": 1.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.24658,
+      0.50295,
+      0.01062,
+      0.00685
+     ]
+    },
+    {
+     "id": "n377",
+     "midi": 67,
+     "bar": 14,
+     "beat": 39.0,
+     "beats": 0.5,
+     "grace": true,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.31433,
+      0.50705,
+      0.00747,
+      0.00496
+     ]
+    },
+    {
+     "id": "n381",
+     "midi": 69,
+     "bar": 14,
+     "beat": 39.0,
+     "beats": 1.5,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.33104,
+      0.50295,
+      0.01062,
+      0.00685
+     ]
+    },
+    {
+     "id": "n382",
+     "midi": 72,
+     "bar": 14,
+     "beat": 39.0,
+     "beats": 1.5,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.33104,
+      0.49666,
+      0.01062,
+      0.00686
+     ]
+    },
+    {
+     "id": "n383",
+     "midi": 41,
+     "bar": 14,
+     "beat": 39.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.33104,
+      0.56957,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n384",
+     "midi": 71,
+     "bar": 14,
+     "beat": 40.5,
+     "beats": 0.5,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.42499,
+      0.49981,
+      0.01061,
+      0.00686
+     ]
+    },
+    {
+     "id": "n385",
+     "midi": 69,
+     "bar": 14,
+     "beat": 41.0,
+     "beats": 1.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.45631,
+      0.50295,
+      0.01061,
+      0.00685
+     ]
+    },
+    {
+     "id": "n386",
+     "midi": 62,
+     "bar": 15,
+     "beat": 42.0,
+     "beats": 0.5,
+     "grace": true,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.52405,
+      0.51648,
+      0.00747,
+      0.00496
+     ]
+    },
+    {
+     "id": "n390",
+     "midi": 64,
+     "bar": 15,
+     "beat": 42.0,
+     "beats": 1.5,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.54076,
+      0.51239,
+      0.01062,
+      0.00685
+     ]
+    },
+    {
+     "id": "n391",
+     "midi": 67,
+     "bar": 15,
+     "beat": 42.0,
+     "beats": 1.5,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.54076,
+      0.5061,
+      0.01062,
+      0.00686
+     ]
+    },
+    {
+     "id": "n392",
+     "midi": 48,
+     "bar": 15,
+     "beat": 42.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.54076,
+      0.55699,
+      0.01121,
+      0.00685
+     ]
+    },
+    {
+     "id": "n393",
+     "midi": 69,
+     "bar": 15,
+     "beat": 43.5,
+     "beats": 0.5,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.63471,
+      0.50295,
+      0.01062,
+      0.00685
+     ]
+    },
+    {
+     "id": "n394",
+     "midi": 67,
+     "bar": 15,
+     "beat": 44.0,
+     "beats": 1.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.66602,
+      0.5061,
+      0.01062,
+      0.00686
+     ]
+    },
+    {
+     "id": "n395",
+     "midi": 64,
+     "bar": 16,
+     "beat": 45.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.74425,
+      0.51239,
+      0.01121,
+      0.00685
+     ]
+    },
+    {
+     "id": "n397",
+     "midi": 48,
+     "bar": 16,
+     "beat": 45.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.74425,
+      0.55699,
+      0.01121,
+      0.00685
+     ]
+    },
+    {
+     "id": "n400",
+     "midi": 69,
+     "bar": 17,
+     "beat": 48.0,
+     "beats": 0.5,
+     "grace": true,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.11188,
+      0.62827,
+      0.00747,
+      0.00496
+     ]
+    },
+    {
+     "id": "n404",
+     "midi": 71,
+     "bar": 17,
+     "beat": 48.0,
+     "beats": 2.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.12851,
+      0.62417,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n405",
+     "midi": 74,
+     "bar": 17,
+     "beat": 48.0,
+     "beats": 2.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.12851,
+      0.61788,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n406",
+     "midi": 43,
+     "bar": 17,
+     "beat": 48.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.12851,
+      0.69078,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n407",
+     "midi": 74,
+     "bar": 17,
+     "beat": 50.0,
+     "beats": 1.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.25323,
+      0.61788,
+      0.01062,
+      0.00686
+     ]
+    },
+    {
+     "id": "n408",
+     "midi": 77,
+     "bar": 18,
+     "beat": 51.0,
+     "beats": 1.5,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.33222,
+      0.61159,
+      0.01061,
+      0.00685
+     ]
+    },
+    {
+     "id": "n410",
+     "midi": 43,
+     "bar": 18,
+     "beat": 51.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.33222,
+      0.69078,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n413",
+     "midi": 74,
+     "bar": 18,
+     "beat": 52.5,
+     "beats": 0.5,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.42576,
+      0.61788,
+      0.01062,
+      0.00686
+     ]
+    },
+    {
+     "id": "n414",
+     "midi": 71,
+     "bar": 18,
+     "beat": 53.0,
+     "beats": 1.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.45694,
+      0.62417,
+      0.01061,
+      0.00686
+     ]
+    },
+    {
+     "id": "n415",
+     "midi": 72,
+     "bar": 19,
+     "beat": 54.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.53515,
+      0.62103,
+      0.01121,
+      0.00685
+     ]
+    },
+    {
+     "id": "n417",
+     "midi": 48,
+     "bar": 19,
+     "beat": 54.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.53515,
+      0.68135,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n420",
+     "midi": 76,
+     "bar": 20,
+     "beat": 57.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.7388,
+      0.61474,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n422",
+     "midi": 48,
+     "bar": 20,
+     "beat": 57.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.7388,
+      0.68135,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n425",
+     "midi": 72,
+     "bar": 21,
+     "beat": 60.0,
+     "beats": 1.5,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.12132,
+      0.74539,
+      0.01062,
+      0.00686
+     ]
+    },
+    {
+     "id": "n427",
+     "midi": 48,
+     "bar": 21,
+     "beat": 60.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.12132,
+      0.80571,
+      0.01121,
+      0.00685
+     ]
+    },
+    {
+     "id": "n430",
+     "midi": 67,
+     "bar": 21,
+     "beat": 61.5,
+     "beats": 0.5,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.216,
+      0.75482,
+      0.01062,
+      0.00686
+     ]
+    },
+    {
+     "id": "n431",
+     "midi": 64,
+     "bar": 21,
+     "beat": 62.0,
+     "beats": 1.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.24756,
+      0.76111,
+      0.01062,
+      0.00685
+     ]
+    },
+    {
+     "id": "n432",
+     "midi": 67,
+     "bar": 22,
+     "beat": 63.0,
+     "beats": 1.5,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.32639,
+      0.75482,
+      0.01062,
+      0.00686
+     ]
+    },
+    {
+     "id": "n434",
+     "midi": 43,
+     "bar": 22,
+     "beat": 63.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.32639,
+      0.81514,
+      0.01121,
+      0.00685
+     ]
+    },
+    {
+     "id": "n437",
+     "midi": 65,
+     "bar": 22,
+     "beat": 64.5,
+     "beats": 0.5,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.42107,
+      0.75797,
+      0.01061,
+      0.00686
+     ]
+    },
+    {
+     "id": "n438",
+     "midi": 62,
+     "bar": 22,
+     "beat": 65.0,
+     "beats": 1.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.45263,
+      0.76426,
+      0.01062,
+      0.00686
+     ]
+    },
+    {
+     "id": "n439",
+     "midi": 60,
+     "bar": 23,
+     "beat": 66.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.53146,
+      0.7674,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n441",
+     "midi": 48,
+     "bar": 23,
+     "beat": 66.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.53146,
+      0.80571,
+      0.01121,
+      0.00685
+     ]
+    },
+    {
+     "id": "n444",
+     "midi": 60,
+     "bar": 24,
+     "beat": 69.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": true,
+     "staff": 0,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.73653,
+      0.7674,
+      0.01121,
+      0.00686
+     ]
+    },
+    {
+     "id": "n446",
+     "midi": 48,
+     "bar": 24,
+     "beat": 69.0,
+     "beats": 3.0,
+     "grace": false,
+     "tied": false,
+     "staff": 1,
+     "played": true,
+     "page": 3,
+     "rect": [
+      0.73653,
+      0.80571,
+      0.01121,
+      0.00685
+     ]
+    }
+   ]
+  }
+ ],
+ "timers": [
+  {
+   "id": "free-play",
+   "name": "Free play",
+   "suggestedSeconds": null,
+   "anchor": {
+    "page": 3,
+    "x": 0.05855,
+    "y": 0.93287
+   }
+  }
+ ]
+}
