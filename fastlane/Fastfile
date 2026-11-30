@@ -39,6 +39,18 @@ platform :ios do
     )
   end
 
+  desc "Set the What to Test notes on a processed build: fastlane notes build:11 changelog:\"...\""
+  lane :notes do |options|
+    upload_to_testflight(
+      distribute_only: true,
+      app_identifier: "com.sambender.TheMIDITrainer",
+      app_platform: "ios",
+      app_version: get_version_number(target: "MIDITrainer"),
+      build_number: options[:build].to_s,
+      changelog: options[:changelog]
+    )
+  end
+
   desc "Upload to App Store for review"
   lane :release do
     build
