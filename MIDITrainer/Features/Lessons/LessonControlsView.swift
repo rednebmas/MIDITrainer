@@ -5,15 +5,16 @@ import SwiftUI
 struct LessonControlsView: View {
     @ObservedObject var model: LessonPageModel
     let close: () -> Void
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
         VStack(spacing: 12) {
             HStack(spacing: 12) {
-                backPill
+                backPill.fixedSize()
                 Spacer(minLength: 0)
                 titlePill
                 Spacer(minLength: 0)
-                timePill
+                timePill.fixedSize()
             }
             Spacer(minLength: 0)
             PageStripView(model: model)
@@ -31,15 +32,18 @@ struct LessonControlsView: View {
         Button(action: close) {
             HStack(spacing: 6) {
                 Image(systemName: "chevron.left").font(.system(size: 17, weight: .bold))
-                Text("Lessons").font(.system(size: 17, weight: .semibold))
+                if sizeClass != .compact {
+                    Text("Lessons").font(.system(size: 17, weight: .semibold))
+                }
             }
             .padding(.leading, 14)
-            .padding(.trailing, 18)
+            .padding(.trailing, sizeClass == .compact ? 14 : 18)
             .frame(height: 48)
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .lessonGlass(in: Capsule())
+        .accessibilityLabel("Lessons")
     }
 
     private var titlePill: some View {
@@ -50,7 +54,7 @@ struct LessonControlsView: View {
                 .foregroundStyle(LessonInk.soft)
                 .lineLimit(1)
         }
-        .padding(.horizontal, 22)
+        .padding(.horizontal, sizeClass == .compact ? 14 : 22)
         .frame(height: 48)
         .lessonGlass(in: Capsule())
     }

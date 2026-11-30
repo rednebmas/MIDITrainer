@@ -95,14 +95,24 @@ struct LessonChromeView: View {
 
 extension LessonPageModel {
     static func live(lesson: LessonBundle, store: LessonStore, keyboard: CoreMIDIAdapter, settingsStore: SettingsStore) -> LessonPageModel {
+        #if DEBUG
+        let history = LessonDemo.scratchHistory() ?? LessonHistoryRepository.live()
+        let isDemo = LessonDemo.isRequested
+        let sync = LessonResultsSync(history: history) {
+            if isDemo { return false }
+            return await CardsAPIClient().hasStoredLogin()
+        }
+        #else
         let history = LessonHistoryRepository.live()
+        let sync = LessonResultsSync(history: history)
+        #endif
         let metronome = LessonMetronome(midiService: keyboard, settingsStore: settingsStore)
         let player = SectionPlayer(notes: keyboard.timedNotes, metronome: metronome) { section in
             LessonVerifiers.verifier(for: section) { store.script($0, ofLesson: lesson.id) }
         }
         let model = LessonPageModel(
             lesson: lesson, pages: LessonPages(url: store.file(lesson.pdf, ofLesson: lesson.id)),
-            book: LessonBook(lesson: lesson, history: history, sync: LessonResultsSync(history: history)),
+            book: LessonBook(lesson: lesson, history: history, sync: sync),
             player: player, metronome: metronome, chat: LessonChat(), settingsStore: settingsStore,
             connectedInputs: keyboard.connectedInputsPublisher
         )

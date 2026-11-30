@@ -1,0 +1,105 @@
+import XCTest
+@testable import MIDITrainer
+
+final class LessonStorageTests: XCTestCase {
+    private var history: LessonHistoryRepository!
+    private var store: LessonStore!
+
+    override func setUp() {
+        history = LessonHistoryRepository(db: try! Database(path: NSTemporaryDirectory() + "lessons_\(UUID().uuidString).sqlite"))
+        store = LessonStore(directory: URL.temporaryDirectory.appending(path: "lessons-\(UUID().uuidString)"))
+    }
+
+    private func pass(_ id: String, lesson: String = "2026-11-29", at seconds: Double = 1_800_000_000) -> LessonResult {
+        let body = LessonPass(tempo: 60, clickOn: true, share: 1, clean: true, offMs: 12, leadMs: -3, missedBars: [], metronome: nil)
+        return LessonResult(id: id, kind: .pass, lessonId: lesson, targetId: "score-1", at: Date(timeIntervalSince1970: seconds), device: "iPad", body)
+    }
+
+    private func stretch(_ id: String, seconds: Double) -> LessonResult {
+        LessonResult(
+            id: id, kind: .time, lessonId: "2026-11-29", targetId: "free-play", at: Date(timeIntervalSince1970: 1_800_000_000),
+            device: "iPad", LessonStretch(seconds: seconds, targetKind: .timer)
+        )
+    }
+
+    private func download(_ id: String, hash: String) -> LessonDownload {
+        let bundle = try! JSONEncoder().encode(LessonFixtures.bundle("2026-12-07"))
+        return try! JSONDecoder().decode(LessonDownload.self, from: JSONSerialization.data(withJSONObject: [
+            "id": id, "date": id, "title": "Rhythm", "minutes": 20, "pages": 1, "hash": hash,
+            "files": [
+                ["path": "lesson.json", "data": bundle.base64EncodedString()],
+                ["path": "verifiers/land-on-beat-one.js", "data": Data("function verify() {}".utf8).base64EncodedString()],
+                ["path": "../escape.txt", "data": Data("no".utf8).base64EncodedString()]
+            ]
+        ]))
+    }
+
+    func testAPassIsKeptWithItsNumbers() throws {
+        try history.save(pass("p1"))
+        let stored = try history.results(forLesson: "2026-11-29")
+        XCTAssertEqual(stored.map(\.id), ["p1"])
+        XCTAssertEqual(stored.first?.pass?.offMs, 12)
+        XCTAssertEqual(try history.results(forLesson: "2026-11-30"), [])
+    }
+
+    func testARunningStretchIsNotUploadedUntilItEnds() throws {
+        try history.save(stretch("t1", seconds: 15), isOpen: true)
+        XCTAssertEqual(try history.waitingForUpload(limit: 10), [])
+        try history.save(stretch("t1", seconds: 40), isOpen: false)
+        XCTAssertEqual(try history.waitingForUpload(limit: 10).first?.stretch?.seconds, 40)
+    }
+
+    func testAStretchLeftRunningByAClosedAppEndsWhereItGotTo() throws {
+        try history.save(stretch("t1", seconds: 15), isOpen: true)
+        try history.closeOpenStretches()
+        XCTAssertEqual(try history.waitingForUpload(limit: 10).first?.stretch?.seconds, 15)
+    }
+
+    func testUploadedResultsAreNotSentAgain() throws {
+        try history.save(pass("p1"))
+        try history.save(pass("p2"))
+        try history.markUploaded(["p1"])
+        XCTAssertEqual(try history.waitingForUpload(limit: 10).map(\.id), ["p2"])
+    }
+
+    func testAnotherDevicesResultsAreTakenInOnce() throws {
+        try history.save(pass("mine"))
+        try history.merge([pass("mine"), pass("theirs", at: 1_800_000_100)], cursor: "abc")
+        try history.merge([pass("theirs", at: 1_800_000_100)], cursor: "def")
+        XCTAssertEqual(try history.results(forLesson: "2026-11-29").map(\.id), ["mine", "theirs"])
+        XCTAssertEqual(try history.cursor(), "def")
+        XCTAssertEqual(try history.waitingForUpload(limit: 10).map(\.id), ["mine"])
+    }
+
+    func testEachSectionRemembersItsTempoAndClick() throws {
+        XCTAssertNil(try history.state(lessonId: "2026-11-29", sectionId: "score-1"))
+        try history.setState(.init(tempo: 72, clickOn: false), lessonId: "2026-11-29", sectionId: "score-1")
+        try history.setState(.init(tempo: 76, clickOn: true), lessonId: "2026-11-29", sectionId: "score-1")
+        XCTAssertEqual(try history.state(lessonId: "2026-11-29", sectionId: "score-1"), .init(tempo: 76, clickOn: true))
+    }
+
+    func testAResultTravelsToMemoryFlashWithItsTimeAsText() throws {
+        let sent = try JSONSerialization.jsonObject(with: JSONEncoder().encode(pass("p1"))) as? [String: Any]
+        XCTAssertEqual(sent?["at"] as? String, "2027-01-15T08:00:00.000Z")
+        XCTAssertEqual(sent?["kind"] as? String, "pass")
+        let back = try JSONDecoder().decode(LessonResult.self, from: JSONEncoder().encode(pass("p1")))
+        XCTAssertEqual(back, pass("p1"))
+    }
+
+    func testADownloadedLessonIsKeptWithItsScripts() throws {
+        try store.save(download("2026-12-07", hash: "one"))
+        XCTAssertEqual(store.summaries().map(\.hash), ["one"])
+        XCTAssertEqual(store.bundle("2026-12-07")?.sections.count, 3)
+        XCTAssertEqual(store.script("verifiers/land-on-beat-one.js", ofLesson: "2026-12-07"), "function verify() {}")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: store.directory.appending(path: "escape.txt").path))
+    }
+
+    func testANewerDownloadReplacesTheLessonAndOthersCanBeRemoved() throws {
+        try store.save(download("2026-12-07", hash: "one"))
+        try store.save(download("2026-12-07", hash: "two"))
+        try store.save(download("2026-12-08", hash: "x"))
+        XCTAssertEqual(store.summaries().map(\.hash), ["two", "x"])
+        store.removeAll(except: ["2026-12-08"])
+        XCTAssertEqual(store.summaries().map(\.id), ["2026-12-08"])
+    }
+}

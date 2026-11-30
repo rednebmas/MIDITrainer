@@ -1,6 +1,14 @@
 import Combine
 import Foundation
 
+/// The click a section is played to.
+protocol SectionClick: AnyObject {
+    /// How long before a run's first click the click must be started.
+    var lead: TimeInterval { get }
+    func play(_ loop: LessonLoop)
+    func stop()
+}
+
 /// Plays one section: count-in, click, and listening, pass after pass until it is stopped. Play always listens.
 final class SectionPlayer: ObservableObject {
     struct Run: Equatable {
@@ -29,14 +37,14 @@ final class SectionPlayer: ObservableObject {
     var loop: LessonLoop? { (judge as? TimedJudge)?.loop }
 
     private let notes: AnyPublisher<TimedNote, Never>
-    private let metronome: LessonMetronome
+    private let metronome: SectionClick
     private let verifier: (LessonSection) -> LessonVerifier
     private let clock: () -> TimeInterval
     private var judge: RunJudge?
     private var listening: Set<AnyCancellable> = []
 
     init(
-        notes: AnyPublisher<TimedNote, Never>, metronome: LessonMetronome,
+        notes: AnyPublisher<TimedNote, Never>, metronome: SectionClick,
         verifier: @escaping (LessonSection) -> LessonVerifier, clock: @escaping () -> TimeInterval = HostClock.now
     ) {
         self.notes = notes

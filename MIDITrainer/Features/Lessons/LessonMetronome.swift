@@ -3,7 +3,7 @@ import Foundation
 
 /// The click for lessons: over MIDI to the keyboard, or from this device's speaker when he chose that or no
 /// keyboard is there to sound it. It plays for a section, and by itself from the metronome panel.
-final class LessonMetronome: ObservableObject {
+final class LessonMetronome: ObservableObject, SectionClick {
     @Published private(set) var isFreeRunning = false
     @Published private(set) var outputName: String?
 

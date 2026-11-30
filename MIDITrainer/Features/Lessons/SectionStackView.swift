@@ -48,7 +48,7 @@ struct SectionStackView: View {
 
     private func details(alignment: HorizontalAlignment) -> some View {
         Button { model.popover = model.popover?.id == section.id ? nil : section } label: {
-            VStack(alignment: alignment, spacing: (isCompact ? 2 : 5) * scale) {
+            VStack(alignment: alignment, spacing: (isCompact ? 1 : 5) * scale) {
                 Text("♩ \(model.book.tempo(of: section))")
                     .font(LessonInk.rounded((isCompact ? 10.5 : 13) * scale))
                     .foregroundStyle(model.book.clickOn(of: section) ? LessonInk.ink : LessonInk.faint)
@@ -56,7 +56,7 @@ struct SectionStackView: View {
                     .fixedSize()
                 PassDots(progress: progress, size: (isCompact ? 5.5 : 8) * scale)
             }
-            .padding(.vertical, 3 * scale)
+            .padding(.vertical, (isCompact ? 0 : 3) * scale)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

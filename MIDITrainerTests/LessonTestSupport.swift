@@ -13,11 +13,12 @@ enum LessonFixtures {
     }
 
     static func note(
-        _ id: String, _ midi: Int, _ beat: Double, _ bar: Int, grace: Bool = false, tied: Bool = false, played: Bool = true
+        _ id: String, _ midi: Int, _ beat: Double, _ bar: Int, grace: Bool = false, tied: Bool = false, played: Bool = true,
+        page: Int = 1
     ) -> LessonNote {
         LessonNote(
             id: id, midi: midi, bar: bar, beat: beat, beats: 1, grace: grace, tied: tied, staff: 0, played: played,
-            page: 1, rect: LessonRect(x: 0, y: 0, width: 0, height: 0)
+            page: page, rect: LessonRect(x: 0, y: 0, width: 0, height: 0)
         )
     }
 
