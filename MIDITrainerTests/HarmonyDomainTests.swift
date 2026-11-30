@@ -14,10 +14,10 @@ final class HarmonyDomainTests: XCTestCase {
     func testRootIsDerivedFromTheTargetOnEachSide() {
         let above = HarmonyStep(target: 52, interval: .majorThird, isAbove: true)
         XCTAssertEqual(above.root, 48, "E3 is a major 3rd above C3")
-        XCTAssertEqual(above.instruction, "Sing a major 3rd above")
+        XCTAssertEqual(above.heading, "Major 3rd above")
         let below = HarmonyStep(target: 52, interval: .perfectFifth, isAbove: false)
         XCTAssertEqual(below.root, 59, "E3 is a perfect 5th below B3")
-        XCTAssertEqual(below.instruction, "Sing a perfect 5th below")
+        XCTAssertEqual(below.heading, "Perfect 5th below")
         XCTAssertEqual(SingPrompt(target: 52, harmony: above).reference, 48)
         XCTAssertEqual(SingPrompt(target: 52).reference, 52)
     }

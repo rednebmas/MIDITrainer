@@ -6,9 +6,7 @@ struct SingProgressView: View {
     @ObservedObject var model: SingModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Progress")
-                .font(.subheadline.weight(.semibold))
+        SingCard(title: "Progress") {
             if model.progress.isEmpty {
                 Text("Your daily averages will show here after your first note.")
                     .font(.caption)
@@ -17,7 +15,6 @@ struct SingProgressView: View {
                 chart
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var chart: some View {
@@ -30,16 +27,34 @@ struct SingProgressView: View {
             }
         }
         .chartForegroundStyleScale(["Miss": Color.blue, "Wobble": Color.orange])
-        .chartXAxis { AxisMarks(values: .stride(by: .day)) { _ in AxisGridLine() } }
-        .chartYAxisLabel("cents")
-        .frame(minHeight: 110)
+        .chartXAxis {
+            AxisMarks(values: .stride(by: .day, count: dayStride)) { _ in
+                AxisGridLine()
+                AxisValueLabel(format: .dateTime.month(.abbreviated).day())
+            }
+        }
+        .chartYAxis {
+            AxisMarks { value in
+                AxisGridLine()
+                AxisValueLabel { Text("\(value.as(Int.self) ?? 0)¢") }
+            }
+        }
+        .frame(height: 140)
+    }
+
+    private var dayStride: Int {
+        guard let first = model.progress.first?.day, let last = model.progress.last?.day else { return 1 }
+        let days = Calendar.current.dateComponents([.day], from: first, to: last).day ?? 0
+        return max(1, abs(days) / 4)
     }
 
     @ChartContentBuilder
     private func mark(day: SingDayProgress, cents: Double, series: String) -> some ChartContent {
         LineMark(x: .value("Day", day.day, unit: .day), y: .value("Cents", cents))
             .foregroundStyle(by: .value("Measure", series))
+            .interpolationMethod(.monotone)
         PointMark(x: .value("Day", day.day, unit: .day), y: .value("Cents", cents))
             .foregroundStyle(by: .value("Measure", series))
+            .symbolSize(36)
     }
 }

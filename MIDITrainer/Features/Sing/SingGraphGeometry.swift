@@ -26,6 +26,11 @@ nonisolated struct SingGraphGeometry: Equatable {
         highCents = max(Self.plainSpanCents, root + Self.rootPaddingCents)
     }
 
+    /// The whole semitones around the target that fit on the graph.
+    var neighborSemitones: [Int] {
+        (Int((lowCents / 100).rounded(.up))...Int((highCents / 100).rounded(.down))).filter { $0 != 0 }
+    }
+
     /// 0 at the top of the graph, 1 at the bottom.
     func fraction(cents: Double) -> Double {
         (highCents - cents) / (highCents - lowCents)

@@ -5,17 +5,17 @@ struct SingResultView: View {
     @ObservedObject var model: SingModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(title)
-                .font(.subheadline.weight(.semibold))
-            HStack(alignment: .top, spacing: 20) {
+        SingCard(title: title) {
+            HStack(alignment: .top, spacing: 0) {
                 stat(value: center, label: "Center")
+                Spacer(minLength: 8)
                 stat(value: zoneShare, label: "In zone")
+                Spacer(minLength: 8)
                 stat(value: wobble, label: "Wobble")
+                Spacer(minLength: 8)
                 stat(value: timeToHold, label: "Time to hold")
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var grade: SungNoteGrade? { model.lastResult?.grade }
@@ -24,7 +24,7 @@ struct SingResultView: View {
         guard let result = model.lastResult else { return "Last note" }
         let name = NoteName.label(midiNote: result.prompt.target)
         let note = result.prompt.harmony.map {
-            "Last: \($0.interval.name) \($0.directionWord) \(NoteName.label(midiNote: $0.root)), \(name)"
+            "Last: \($0.heading) \(NoteName.label(midiNote: $0.root)), \(name)"
         } ?? "Last note: \(name)"
         return result.grade == nil ? "\(note), skipped" : note
     }
@@ -51,10 +51,13 @@ struct SingResultView: View {
     private func stat(value: String, label: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(value)
-                .font(.title3.monospacedDigit().weight(.semibold))
+                .font(.system(.title3, design: .rounded).weight(.semibold).monospacedDigit())
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
             Text(label)
                 .font(.caption)
                 .foregroundStyle(.secondary)
+                .lineLimit(1)
         }
     }
 }
