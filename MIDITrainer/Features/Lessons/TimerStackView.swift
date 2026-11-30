@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// A start timer beside a step with nothing to listen to. It turns green at the time the lesson suggests.
-/// The one-line form shows only the time gone by: the margin has no room for the suggested time beside it.
+/// A start timer beside a step with nothing to listen to, with its time under the button. It turns green at
+/// the time the lesson suggests. On adjacent lines the button is small and only the time gone by fits under it.
 struct TimerStackView: View {
     @ObservedObject var model: LessonPageModel
     let timer: LessonTimer
@@ -14,7 +14,7 @@ struct TimerStackView: View {
         TimelineView(.periodic(from: .now, by: isRunning ? 1 : 3600)) { moment in
             let seconds = model.book.seconds(on: timer.id, at: moment.date)
             let isReached = timer.suggestedSeconds.map { seconds >= Double($0) } ?? false
-            MarginStack(anchor: timer.anchor, layout: layout, lesson: model.lesson) { size in
+            MarginStack(anchor: timer.anchor, layout: layout, lesson: model.lesson, tight: .below) { size in
                 button(size: size, isReached: isReached)
             } details: { isCompact in
                 clock(seconds, isReached: isReached, isCompact: isCompact)
@@ -38,7 +38,7 @@ struct TimerStackView: View {
     private func clock(_ seconds: Double, isReached: Bool, isCompact: Bool) -> some View {
         VStack(spacing: 0) {
             Text(LessonTime.clock(seconds))
-                .font(LessonInk.rounded((isCompact ? 11 : 13) * scale))
+                .font(LessonInk.rounded((isCompact ? 7.5 : 13) * scale))
                 .foregroundStyle(isReached ? LessonInk.greenText : LessonInk.blueText)
             if let suggested = timer.suggestedSeconds, !isCompact {
                 Text("of \(LessonTime.clock(Double(suggested)))")
@@ -47,7 +47,6 @@ struct TimerStackView: View {
             }
         }
         .monospacedDigit()
-        .lineLimit(1)
-        .minimumScaleFactor(0.6)
+        .fixedSize()
     }
 }
