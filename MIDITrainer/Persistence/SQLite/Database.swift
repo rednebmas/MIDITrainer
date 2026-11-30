@@ -292,7 +292,7 @@ extension Database {
             ]),
             SyncSchema.migration(version: 18, setup: SyncSchema.bookkeeping, tables: SyncTable.practice),
             SyncSchema.migration(version: 19, setup: LearningSchema.tables, tables: SyncTable.learning),
-            LessonSchema.migration
+            SyncSchema.migration(version: 20, setup: LessonSchema.tables, tables: [])
         ]
     }()
 }

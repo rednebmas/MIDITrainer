@@ -7,7 +7,7 @@ import Foundation
 /// recorded it. A stretch still running is `isOpen` and is not uploaded until it ends.
 /// `lesson_section_state` holds the tempo and click choice he last left each section on, on this device.
 nonisolated enum LessonSchema {
-    static let migration = Migration(version: 20, statements: [
+    static let tables = [
         """
         CREATE TABLE lesson_result (
             id TEXT PRIMARY KEY,
@@ -38,5 +38,5 @@ nonisolated enum LessonSchema {
         );
         """,
         "INSERT INTO lesson_sync (id) VALUES (1);"
-    ])
+    ]
 }

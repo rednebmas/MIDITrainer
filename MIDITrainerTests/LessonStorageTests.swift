@@ -34,6 +34,21 @@ final class LessonStorageTests: XCTestCase {
         ]))
     }
 
+    func testAnOlderDatabaseGainsTheLessonTablesAndKeepsItsHistory() throws {
+        let path = NSTemporaryDirectory() + "lessons_upgrade_\(UUID().uuidString).sqlite"
+        do {
+            let older = try Database(path: path, migrations: Database.defaultMigrations.filter { $0.version < 20 })
+            try older.readWrite { try Database.execute(statement: "INSERT INTO sing_result (drill, targetMidi, at) VALUES ('notes', 60, 1);", db: $0) }
+        }
+        let upgraded = try Database(path: path)
+        let lessons = LessonHistoryRepository(db: upgraded)
+        try lessons.save(pass("p1"))
+        XCTAssertEqual(try lessons.results(forLesson: "2026-11-29").count, 1)
+        XCTAssertEqual(try lessons.cursor(), "")
+        XCTAssertEqual(try upgraded.readWrite { try SQLStatement("SELECT COUNT(*) FROM sing_result;", $0).rows() }[0][0].integer, 1)
+        XCTAssertEqual(try upgraded.readWrite { try Database.userVersion(db: $0) }, 20)
+    }
+
     func testAPassIsKeptWithItsNumbers() throws {
         try history.save(pass("p1"))
         let stored = try history.results(forLesson: "2026-11-29")
