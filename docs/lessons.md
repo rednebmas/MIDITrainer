@@ -39,7 +39,9 @@ The box in the controls posts to the Switchboard report server with the lesson k
 
 ## The link
 
-`https://mflash-api.riker.tech/lessons/open/<date>` opens that night's lesson. A TestFlight or App Store build takes it directly (Associated Domains). A development build cannot carry that entitlement, so there the page it lands on sends the browser on to `miditrainer://lesson/<date>`, which the app also takes.
+`https://mflash-api.riker.tech/lessons/open/<date>` opens that night's lesson: the page it lands on sends the browser on to `miditrainer://lesson/<date>`, which the app takes (`LessonLink`), after iOS asks whether to open MIDI Trainer. `miditrainer://lesson/<date>` can also be used directly where a link of that kind can be tapped.
+
+Memory Flash also serves an `apple-app-site-association` file for that address, but the app does not claim it. Opening the https link with no page in between would need the Associated Domains entitlement, and that cannot be signed into the build on Sam's iPad (see the last Lessons rule in `AGENTS.md`).
 
 ## Checking it with nobody at the piano
 

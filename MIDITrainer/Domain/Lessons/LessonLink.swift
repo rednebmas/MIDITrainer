@@ -1,7 +1,8 @@
 import Foundation
 
-/// The link in a calendar event that opens a night's lesson: `miditrainer://lesson/2026-11-29`, or the same
-/// night on Memory Flash's server, `https://mflash-api.riker.tech/lessons/open/2026-11-29`.
+/// The link in a calendar event that opens a night's lesson: `miditrainer://lesson/2026-11-29`. Memory Flash's
+/// page for the night, `https://mflash-api.riker.tech/lessons/open/2026-11-29`, hands over to that link; the
+/// same address is understood here too.
 nonisolated enum LessonLink {
     static let scheme = "miditrainer"
 
