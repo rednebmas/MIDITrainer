@@ -224,6 +224,8 @@ struct SettingsView: View {
 
                 SingingSettingsSection()
 
+                SyncSettingsSection()
+
                 Section("Tunerval") {
                     NavigationLink("Tunerval settings") { TunervalSettingsView() }
                 }

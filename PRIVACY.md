@@ -1,6 +1,6 @@
 # Privacy Policy for MIDITrainer
 
-**Last updated: November 25, 2026**
+**Last updated: November 29, 2026**
 
 ## Overview
 
@@ -11,21 +11,31 @@ MIDITrainer is an ear training app that helps musicians improve their ability to
 **We do not collect any personal data.**
 
 MIDITrainer:
-- Does not require an account. Logging in is needed only for the optional Cards tab (see below)
+- Does not require an account. Logging in is needed only for the optional Cards tab and for optional syncing (see below)
 - Does not collect analytics or usage data
 - Does not use any third-party tracking services
-- Does not transmit any data over the internet, unless you send a bug report or use the Cards tab (see below)
+- Does not transmit any data over the internet, unless you send a bug report, use the Cards tab, or turn on syncing (see below)
 - Does not access your contacts, photos, or other personal information, except a photo you pick yourself for a bug report or for making cards
 
 ## Data Storage
 
-All app data is stored locally on your device only. This includes:
+Unless you turn on syncing (see below), all app data is stored locally on your device only. This includes:
 - Your practice settings (key, scale, tempo preferences)
 - Your practice history and statistics
 - MIDI device preferences
 - Your singing results (pitch accuracy numbers only, never audio)
 
-This data never leaves your device and is not accessible to us or any third party.
+With syncing off, this data never leaves your device and is not accessible to us or any third party.
+
+## Syncing Between Devices
+
+Syncing is off unless you turn it on in Settings. It keeps your practice history the same on each of your devices, through your Memory Flash account. If you turn it on:
+- Your practice history is uploaded to Memory Flash and stored under your account: the melodies you were asked, each note you played and whether it was right, your queue of melodies to repeat, your singing results (pitch accuracy numbers only, never audio), and your Tunerval answers.
+- Your melody settings are uploaded too (key, scale, melody source, length, tempo, octaves and excluded degrees), so each device asks the same questions. Your other settings and MIDI device preferences are not uploaded.
+- The device's name (such as "iPad") is stored so the app can tell you which device the history came from.
+- If you choose to replace a device's history with the account's, the app first keeps a copy of the replaced history on that device.
+
+Turning syncing off stops uploads from that device. The history already uploaded stays in your Memory Flash account until it is replaced or the account is deleted.
 
 ## Bug Reports
 
@@ -65,7 +75,7 @@ The Sing tab requests microphone access to show your pitch as you sing. Micropho
 
 ## Third-Party Services
 
-MIDITrainer does not integrate with any analytics platforms or advertising networks. Bug reports you choose to send are stored on Google Cloud and MongoDB Atlas. If you use the Cards tab, your Memory Flash data is stored by Memory Flash.
+MIDITrainer does not integrate with any analytics platforms or advertising networks. Bug reports you choose to send are stored on Google Cloud and MongoDB Atlas. If you use the Cards tab or turn on syncing, that data is stored by Memory Flash.
 
 ## Children's Privacy
 

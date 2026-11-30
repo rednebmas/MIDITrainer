@@ -47,6 +47,11 @@ final class CardsModel: ObservableObject {
         }
     }
 
+    /// For features outside Cards whose request was turned away as logged out.
+    func recheckSession() async {
+        if (try? await client.hasSession()) == false { endSession() }
+    }
+
     func signOut() async {
         await client.signOut()
         endSession()

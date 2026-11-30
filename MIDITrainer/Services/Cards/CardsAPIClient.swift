@@ -65,16 +65,17 @@ struct CardsAPIClient {
         return decoder
     }()
 
-    func get<Response: Decodable>(_ type: Response.Type, _ path: String) async throws -> Response {
-        try Self.decoder.decode(type, from: await send(path))
+    func get<Response: Decodable>(_ type: Response.Type, _ path: String, query: [URLQueryItem] = []) async throws -> Response {
+        try Self.decoder.decode(type, from: await send(path, query: query))
     }
 
     func post<Response: Decodable>(_ type: Response.Type, _ path: String, _ body: some Encodable) async throws -> Response {
         try Self.decoder.decode(type, from: await send(path, method: "POST", body: JSONEncoder().encode(body)))
     }
 
-    private func send(_ path: String, method: String = "GET", body: Data? = nil) async throws -> Data {
-        let url = CardsServer.api.appending(path: path)
+    private func send(_ path: String, query: [URLQueryItem] = [], method: String = "GET", body: Data? = nil) async throws -> Data {
+        let endpoint = CardsServer.api.appending(path: path)
+        let url = query.isEmpty ? endpoint : endpoint.appending(queryItems: query)
         var request = URLRequest(url: url)
         request.httpMethod = method
         request.httpBody = body

@@ -28,7 +28,7 @@ struct ContentView: View {
                     Label("Tunerval", systemImage: "tuningfork")
                 }
 
-            CardsView(midiService: midiService)
+            CardsView()
                 .tabItem {
                     Label("Cards", systemImage: "rectangle.on.rectangle.angled")
                 }

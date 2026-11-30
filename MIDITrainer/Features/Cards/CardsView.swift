@@ -1,11 +1,7 @@
 import SwiftUI
 
 struct CardsView: View {
-    @StateObject private var model: CardsModel
-
-    init(midiService: MIDIService) {
-        _model = StateObject(wrappedValue: CardsModel(midiService: midiService))
-    }
+    @EnvironmentObject private var model: CardsModel
 
     var body: some View {
         NavigationStack {

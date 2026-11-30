@@ -153,6 +153,13 @@ nonisolated final class SchedulingCoordinator: ObservableObject {
         updatePublishedState()
     }
 
+    /// Re-reads the queues after a sync wrote another device's changes.
+    func reloadFromStore() {
+        spacedScheduler.reload()
+        adaptiveScheduler.reload()
+        updatePublishedState()
+    }
+
     private func updatePublishedState() {
         pendingCount = activeScheduler.pendingCount
         questionsUntilNextReask = activeScheduler.questionsUntilNextReask
