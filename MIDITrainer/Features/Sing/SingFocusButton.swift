@@ -5,20 +5,16 @@ struct SingFocusButton: View {
     @ObservedObject var model: SingModel
 
     var body: some View {
-        if model.isFocused {
-            button.buttonStyle(.borderedProminent).tint(.orange)
-        } else {
-            button.buttonStyle(.bordered)
-        }
-    }
-
-    private var button: some View {
         Button {
             model.toggleFocus()
         } label: {
             Label(model.isFocused ? "Focus on" : "Focus", systemImage: model.isFocused ? "lock.fill" : "lock.open")
+                .contentTransition(.symbolEffect(.replace))
+                .foregroundStyle(model.isFocused ? Color.white : Color.primary)
+                .singPill(fill: model.isFocused ? .orange : .singSurface)
         }
-        .controlSize(.large)
+        .buttonStyle(SingPressStyle())
+        .animation(.snappy(duration: 0.2), value: model.isFocused)
         .accessibilityValue(model.isFocused ? "On" : "Off")
     }
 }

@@ -26,6 +26,11 @@ final class SingGraphGeometryTests: XCTestCase {
         XCTAssertEqual(plain.fraction(cents: 0), 0.5)
     }
 
+    func testNeighborSemitonesFitTheGraphAndSkipTheTarget() {
+        XCTAssertEqual(SingGraphGeometry(prompt: SingPrompt(target: 55)).neighborSemitones, [-1, 1])
+        XCTAssertEqual(SingGraphGeometry(prompt: harmony(.minorThird, above: false)).neighborSemitones, [-1, 1, 2, 3])
+    }
+
     func testOnsetGlitchFramesAreNotDrawnButTheHeldLineIs() {
         let onset = [-3.68, -2.93, -0.70, 0.35, 0.38, 0.42, 0.46, 0.51]
         let frames = onset.enumerated().map { PitchFrame(time: Double($0.offset) * 0.01, midi: 55 + $0.element) }

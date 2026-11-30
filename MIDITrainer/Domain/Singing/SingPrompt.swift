@@ -28,5 +28,5 @@ nonisolated struct HarmonyStep: Equatable, Sendable {
     }
 
     var directionWord: String { isAbove ? "above" : "below" }
-    var instruction: String { "Sing a \(interval.name) \(directionWord)" }
+    var heading: String { "\(interval.title) \(directionWord)" }
 }

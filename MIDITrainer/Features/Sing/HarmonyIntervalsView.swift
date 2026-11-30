@@ -8,10 +8,8 @@ struct HarmonyIntervalsView: View {
     private static let weakSkipRate = 0.25
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("By interval")
-                .font(.subheadline.weight(.semibold))
-            Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 4) {
+        SingCard(title: "By interval") {
+            Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 6) {
                 GridRow {
                     ForEach(["", "Miss", "Time to hold", "Skipped"], id: \.self) { header in
                         Text(header).font(.caption).foregroundStyle(.secondary)
@@ -23,12 +21,12 @@ struct HarmonyIntervalsView: View {
             }
             .font(.subheadline.monospacedDigit())
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func row(_ interval: HarmonyInterval, stats: HarmonyIntervalStats?) -> some View {
         GridRow {
-            Text(interval.name)
+            Text(interval.title)
+                .frame(maxWidth: .infinity, alignment: .leading)
             Text(stats?.averageMissCents.map { "\(Int($0.rounded()))¢" } ?? "–")
                 .foregroundStyle(isWeak(stats?.averageMissCents, over: Self.weakMissCents) ? .orange : .primary)
             Text(stats?.averageSecondsToHold.map { "\($0.formatted(.number.precision(.fractionLength(1)))) s" } ?? "–")

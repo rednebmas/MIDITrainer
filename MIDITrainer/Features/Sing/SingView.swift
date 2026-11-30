@@ -3,6 +3,13 @@ import SwiftUI
 struct SingView: View {
     @StateObject private var model: SingModel
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+
+    private static let readableWidth = 720.0
+    private static let minimumStageHeight = 200.0
+    private static let foldInset = 72.0
+    private static let tallestFold = 900.0
+    private static let fadeHeight = 24.0
 
     init(settingsStore: SettingsStore, midiService: MIDIService) {
         _model = StateObject(wrappedValue: SingModel.live(settingsStore: settingsStore, midiService: midiService))
@@ -10,21 +17,13 @@ struct SingView: View {
 
     var body: some View {
         GeometryReader { geometry in
-            let isWide = geometry.size.width > geometry.size.height
-            VStack(spacing: 16) {
-                controls
-                if isWide {
-                    HStack(alignment: .top, spacing: 20) {
-                        practiceColumn
-                        summaryColumn.frame(width: geometry.size.width * 0.32, alignment: .top)
-                    }
-                } else {
-                    practiceColumn
-                    summaryColumn.frame(height: geometry.size.height * 0.34, alignment: .top)
-                }
+            if geometry.size.width > geometry.size.height, verticalSizeClass == .regular {
+                sideBySide(summaryWidth: geometry.size.width * 0.32)
+            } else {
+                stacked
             }
-            .padding(20)
         }
+        .background(Color.singPage.ignoresSafeArea())
         .onAppear { model.refreshProgress() }
         .onDisappear { model.stop() }
         .onChange(of: scenePhase) { _, phase in
@@ -32,72 +31,72 @@ struct SingView: View {
         }
     }
 
-    private var controls: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 16) {
-                SingDrillPicker(model: model)
-                SingHarmonyMenus(model: model)
-                Spacer()
-                drillButtons
-                startButton
+    private func sideBySide(summaryWidth: CGFloat) -> some View {
+        HStack(alignment: .top, spacing: 20) {
+            VStack(spacing: 16) {
+                SingHeaderView(model: model)
+                SingPromptView(model: model)
+                SingStageView(model: model)
+                SingTransportView(model: model)
             }
-            VStack(spacing: 12) {
-                HStack(spacing: 16) {
-                    SingDrillPicker(model: model)
-                    Spacer()
-                    startButton
+            ScrollView {
+                VStack(spacing: 16) {
+                    SingResultView(model: model)
+                    history
                 }
-                HStack(spacing: 8) {
-                    if model.isRunning { drillButtons } else { SingHarmonyMenus(model: model) }
-                }
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
             }
+            .scrollBounceBehavior(.basedOnSize)
+            .frame(width: summaryWidth)
         }
+        .padding(20)
+    }
+
+    /// One scrolling page over the pinned controls. The stage stretches so the last note's
+    /// result sits just above the fold, with the next card peeking under it.
+    private var stacked: some View {
+        VStack(spacing: 0) {
+            GeometryReader { viewport in
+                ScrollView {
+                    page(foldHeight: min(viewport.size.height - Self.foldInset, Self.tallestFold))
+                }
+                .scrollBounceBehavior(.basedOnSize)
+            }
+            SingTransportView(model: model)
+                .overlay(alignment: .top) { transportFade }
+        }
+    }
+
+    private func page(foldHeight: CGFloat) -> some View {
+        VStack(spacing: 16) {
+            VStack(spacing: 16) {
+                SingHeaderView(model: model)
+                SingPromptView(model: model)
+                SingStageView(model: model)
+                    .frame(minHeight: Self.minimumStageHeight)
+                SingResultView(model: model)
+            }
+            .frame(minHeight: foldHeight, alignment: .top)
+            history
+        }
+        .frame(maxWidth: Self.readableWidth)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity)
+        .animation(.snappy(duration: 0.3), value: model.isRunning)
+    }
+
+    private var transportFade: some View {
+        LinearGradient(colors: [.singPage.opacity(0), .singPage], startPoint: .top, endPoint: .bottom)
+            .frame(height: Self.fadeHeight)
+            .offset(y: -Self.fadeHeight)
+            .allowsHitTesting(false)
     }
 
     @ViewBuilder
-    private var drillButtons: some View {
-        if model.isRunning {
-            SingFocusButton(model: model)
-            Group {
-                Button("Replay", systemImage: "speaker.wave.2.fill") { model.replay() }
-                Button("Skip", systemImage: "forward.end.fill") { model.skip() }
-            }
-            .buttonStyle(.bordered)
-            .controlSize(.large)
-            .disabled(model.phase != .sing)
+    private var history: some View {
+        if model.drill == .harmony {
+            HarmonyIntervalsView(model: model)
         }
-    }
-
-    private var startButton: some View {
-        Button(model.isRunning ? "Stop" : "Start") {
-            if model.isRunning { model.stop() } else { model.start() }
-        }
-        .buttonStyle(.borderedProminent)
-        .tint(model.isRunning ? .red : .accentColor)
-        .controlSize(.large)
-    }
-
-    private var practiceColumn: some View {
-        VStack(spacing: 12) {
-            SingPromptView(model: model)
-            SingHoldView(model: model)
-            SingPitchGraphView(model: model)
-            StraightnessMeterView(model: model)
-        }
-    }
-
-    private var summaryColumn: some View {
-        ScrollView {
-            VStack(spacing: 20) {
-                SingResultView(model: model)
-                if model.drill == .harmony {
-                    HarmonyIntervalsView(model: model)
-                }
-                SingProgressView(model: model)
-            }
-        }
-        .scrollBounceBehavior(.basedOnSize)
+        SingProgressView(model: model)
     }
 }
