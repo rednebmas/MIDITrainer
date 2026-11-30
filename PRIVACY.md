@@ -14,7 +14,7 @@ MIDITrainer:
 - Does not require an account. Logging in is needed only for the optional Cards tab and for optional syncing (see below)
 - Does not collect analytics or usage data
 - Does not use any third-party tracking services
-- Does not transmit any data over the internet, unless you send a bug report, use the Cards tab, or turn on syncing (see below)
+- Does not transmit any data over the internet, unless you send a bug report, use the Cards tab, turn on syncing, or are logged in to Memory Flash, which receives recordings of what you play (see below)
 - Does not access your contacts, photos, or other personal information, except a photo you pick yourself for a bug report or for making cards
 
 ## Data Storage
@@ -24,8 +24,9 @@ Unless you turn on syncing (see below), all app data is stored locally on your d
 - Your practice history and statistics
 - MIDI device preferences
 - Your singing results (pitch accuracy numbers only, never audio)
+- Recordings of what you play on your MIDI keyboard (see Keyboard Recordings below)
 
-With syncing off, this data never leaves your device and is not accessible to us or any third party.
+With syncing off and no Memory Flash login, this data never leaves your device and is not accessible to us or any third party.
 
 ## Syncing Between Devices
 
@@ -36,6 +37,14 @@ Syncing is off unless you turn it on in Settings. It keeps your practice history
 - If you choose to replace a device's history with the account's, the app first keeps a copy of the replaced history on that device.
 
 Turning syncing off stops uploads from that device. The history already uploaded stays in your Memory Flash account until it is replaced or the account is deleted.
+
+## Keyboard Recordings
+
+The app records what you play on a connected MIDI keyboard: the notes, pedals and other MIDI messages, when each one arrived, and the name of the keyboard. It records MIDI data only, never audio. This is always on while a keyboard is connected, including while the app is in the background, and the app has no setting to turn it off.
+
+- The recordings are kept on your device. If you are not logged in to Memory Flash they never leave it, and the oldest are deleted once they pass 200 MB.
+- If you are logged in to Memory Flash (through the Cards tab or syncing), each finished recording is uploaded to your Memory Flash account, together with your device's name and the app version, and then deleted from the device. Uploaded recordings stay in your Memory Flash account until the account is deleted.
+- To keep recording while another app is open or the screen is locked, the app stays active in the background while you are playing, and stops a few minutes after you stop.
 
 ## Bug Reports
 
@@ -53,7 +62,7 @@ The Cards tab is optional. It lets you study flashcards from Memory Flash, the d
 - The app loads your Memory Flash courses, decks, cards and deck statistics from Memory Flash to show them.
 - Each card you answer, and how long it took, is saved to your Memory Flash account, the same as on the Memory Flash website.
 - When you add cards, the text you type and any photo you attach are sent to Memory Flash, which passes them to its AI provider (OpenAI) to work out the cards. Memory Flash does not keep the text or photo, only the cards you choose to add. New decks and courses you create are saved to your Memory Flash account.
-- While a deck is open, notes from your MIDI keyboard are passed to the Memory Flash card on screen so it can check your answer. MIDITrainer does not record them.
+- While a deck is open, notes from your MIDI keyboard are passed to the Memory Flash card on screen so it can check your answer.
 
 Signing out removes the Memory Flash session from your device. If you never open the Cards tab, nothing is sent to Memory Flash.
 
@@ -62,12 +71,12 @@ Signing out removes the Memory Flash session from your device. If you never open
 The app requires access to MIDI devices (via USB or Bluetooth) solely for the purpose of:
 - Receiving your keyboard input during practice
 - Sending MIDI output for melody playback
-
-No data from your MIDI devices is stored or transmitted.
+- Recording what you play (see Keyboard Recordings above)
+- Sounding your keyboard through the device, if you turn that on in Settings
 
 ## Bluetooth
 
-If you use a Bluetooth MIDI device, the app will request Bluetooth permission. This is used exclusively for connecting to your MIDI keyboard and is not used for any tracking or data collection purposes.
+If you use a Bluetooth MIDI device, the app will request Bluetooth permission. This is used exclusively for connecting to your MIDI keyboard, including while the app is in the background, and is not used for tracking.
 
 ## Microphone
 
@@ -75,7 +84,7 @@ The Sing tab requests microphone access to show your pitch as you sing. Micropho
 
 ## Third-Party Services
 
-MIDITrainer does not integrate with any analytics platforms or advertising networks. Bug reports you choose to send are stored on Google Cloud and MongoDB Atlas. If you use the Cards tab or turn on syncing, that data is stored by Memory Flash.
+MIDITrainer does not integrate with any analytics platforms or advertising networks. Bug reports you choose to send are stored on Google Cloud and MongoDB Atlas. If you use the Cards tab or turn on syncing, that data is stored by Memory Flash, and so are your keyboard recordings while you are logged in to it.
 
 ## Children's Privacy
 

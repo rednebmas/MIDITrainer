@@ -11,11 +11,16 @@ import SwiftUI
 struct MIDITrainerApp: App {
     @StateObject private var midiService: CoreMIDIAdapter
     @StateObject private var settingsStore: SettingsStore
-    @StateObject private var bluetoothMIDI = BluetoothMIDIConnector()
+    @StateObject private var bluetoothMIDI: BluetoothMIDIConnector
     @StateObject private var bugReports = BugReportPresenter()
     @StateObject private var cards: CardsModel
     @StateObject private var practiceSync: PracticeSyncModel
     @Environment(\.scenePhase) private var scenePhase
+    private let capture: MIDICapture?
+    private let playThrough: KeyboardPlayThrough
+    #if DEBUG
+    private let demo: CaptureDemo?
+    #endif
 
     init() {
         let midiService = CoreMIDIAdapter()
@@ -24,6 +29,19 @@ struct MIDITrainerApp: App {
         _settingsStore = StateObject(wrappedValue: settingsStore)
         _practiceSync = StateObject(wrappedValue: PracticeSyncModel(settingsStore: settingsStore))
         _cards = StateObject(wrappedValue: CardsModel(midiService: midiService))
+        let bluetooth = BluetoothMIDIConnector()
+        _bluetoothMIDI = StateObject(wrappedValue: bluetooth)
+        bluetooth.follow(deviceNamed: settingsStore.lastSelectedOutputName)
+        capture = Self.isHostingUnitTests ? nil : MIDICapture(following: bluetooth)
+        playThrough = KeyboardPlayThrough(keyboard: midiService, settings: settingsStore)
+        #if DEBUG
+        demo = CaptureDemo.ifRequested(keyboard: midiService)
+        #endif
+    }
+
+    /// Unit tests run inside the app; their MIDI must not be recorded or sent anywhere.
+    private static var isHostingUnitTests: Bool {
+        ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
     }
 
     var body: some Scene {

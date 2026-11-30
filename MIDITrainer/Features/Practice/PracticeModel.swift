@@ -539,6 +539,7 @@ final class PracticeModel: ObservableObject {
                       self.engine.acceptsInput,
                       !self.useOnScreenKeyboard,
                       self.currentDeviceSettings?.playSamplesForMIDIInput == true,
+                      !self.settingsStore.keyboardPlayThrough,
                       case .noteOn(let noteNumber, let velocity) = event,
                       !self.settingsStore.replayHotkeyNotes.contains(noteNumber) else { return }
                 self.pianoSamplePlayer.play(midiNote: noteNumber, velocity: velocity)

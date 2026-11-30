@@ -10,6 +10,8 @@ struct BluetoothMIDIDevice: Identifiable, Equatable {
 
 final class BluetoothMIDIConnector: NSObject, ObservableObject {
     private static let midiService = BluetoothMIDILink.service
+    /// Lets iOS relaunch the app and hand the keyboard back when it sends data after the app was closed to free memory.
+    private static let restorationID = "com.sambender.miditrainer.bluetooth-midi"
 
     @Published private(set) var link: BluetoothMIDILink?
     @Published private(set) var discovered: [BluetoothMIDIDevice] = []
@@ -66,13 +68,14 @@ final class BluetoothMIDIConnector: NSObject, ObservableObject {
 
     private func createCentralIfNeeded() {
         guard central == nil else { return }
-        central = CBCentralManager(delegate: self, queue: nil)
+        central = CBCentralManager(delegate: self, queue: nil, options: [CBCentralManagerOptionRestoreIdentifierKey: Self.restorationID])
     }
 
     private func connectIfPossible() {
         guard let central, central.state == .poweredOn, let deviceName else { return updateScan() }
         if let peripheral {
             if peripheral.state == .disconnected { central.connect(peripheral) }
+            if peripheral.state == .connected, link == nil, pendingLink == nil { openLink(on: peripheral) }
         } else if let known = knownPeripheral(named: deviceName, in: central) {
             adopt(known)
         }
@@ -100,6 +103,11 @@ final class BluetoothMIDIConnector: NSObject, ObservableObject {
             .first { BluetoothMIDIMemory.matches(peripheralName: $0.name, endpointName: name) }
     }
 
+    private func isFollowed(_ candidate: CBPeripheral, as name: String) -> Bool {
+        candidate.identifier == memory.peripheralID(forDeviceNamed: name)
+            || BluetoothMIDIMemory.matches(peripheralName: candidate.name, endpointName: name)
+    }
+
     private func listConnectedPeripherals(in central: CBCentralManager) {
         for found in central.retrieveConnectedPeripherals(withServices: [Self.midiService]) {
             nearby[found.identifier] = found
@@ -116,6 +124,13 @@ final class BluetoothMIDIConnector: NSObject, ObservableObject {
         central.connect(found)
         updateScan()
         publishDiscovered()
+    }
+
+    private func openLink(on connected: CBPeripheral) {
+        pendingLink = BluetoothMIDILink(peripheral: connected) { [weak self] ready in
+            guard self?.pendingLink === ready else { return }
+            self?.link = ready
+        }
     }
 
     private func release() {
@@ -154,10 +169,15 @@ extension BluetoothMIDIConnector: @preconcurrency CBCentralManagerDelegate {
         print("[BLE-MIDI] Connected to '\(connected.name ?? "?")'")
         publishDiscovered()
         guard connected == peripheral else { return }
-        pendingLink = BluetoothMIDILink(peripheral: connected) { [weak self] ready in
-            guard self?.pendingLink === ready else { return }
-            self?.link = ready
-        }
+        openLink(on: connected)
+    }
+
+    func centralManager(_ central: CBCentralManager, willRestoreState state: [String: Any]) {
+        let restored = state[CBCentralManagerRestoredStatePeripheralsKey] as? [CBPeripheral] ?? []
+        guard peripheral == nil, let deviceName, let found = restored.first(where: { isFollowed($0, as: deviceName) }) else { return }
+        print("[BLE-MIDI] Restored '\(found.name ?? deviceName)'")
+        peripheral = found
+        nearby[found.identifier] = found
     }
 
     func centralManager(_ central: CBCentralManager, didFailToConnect failed: CBPeripheral, error: Error?) {

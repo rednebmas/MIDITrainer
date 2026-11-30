@@ -63,6 +63,10 @@ final class SettingsStore: ObservableObject {
     @Published var useOnScreenKeyboard: Bool {
         didSet { defaults.set(useOnScreenKeyboard, forKey: useOnScreenKeyboardKey) }
     }
+    /// Whether keys played on the MIDI keyboard sound through this device's piano, in the background too
+    @Published var keyboardPlayThrough: Bool {
+        didSet { defaults.set(keyboardPlayThrough, forKey: keyboardPlayThroughKey) }
+    }
     /// MIDI output volume (0.0 to 1.0)
     @Published var midiOutputVolume: Double {
         didSet { defaults.set(midiOutputVolume, forKey: midiOutputVolumeKey) }
@@ -155,6 +159,7 @@ final class SettingsStore: ObservableObject {
     private let keyChangePromptHandledDayKey = "com.sambender.miditrainer.keyChangePromptHandledDay"
     private let currentStreakKey = "com.sambender.miditrainer.currentStreak"
     private let useOnScreenKeyboardKey = "com.sambender.miditrainer.useOnScreenKeyboard"
+    private let keyboardPlayThroughKey = "com.sambender.miditrainer.keyboardPlayThrough"
     private let midiOutputVolumeKey = "com.sambender.miditrainer.midiOutputVolume"
     private let weaknessMatchExactSettingsKey = "com.sambender.miditrainer.weaknessMatchExactSettings"
     private let chordAccompanimentEnabledKey = "com.sambender.miditrainer.chordAccompanimentEnabled"
@@ -204,6 +209,7 @@ final class SettingsStore: ObservableObject {
         self.dailyGoal = defaults.object(forKey: dailyGoalKey) as? Int ?? 30
         self.currentStreak = defaults.object(forKey: currentStreakKey) as? Int ?? 0
         self.useOnScreenKeyboard = defaults.object(forKey: useOnScreenKeyboardKey) as? Bool ?? false
+        self.keyboardPlayThrough = defaults.bool(forKey: keyboardPlayThroughKey)
         self.midiOutputVolume = defaults.object(forKey: midiOutputVolumeKey) as? Double ?? 0.5
         self.weaknessMatchExactSettings = defaults.object(forKey: weaknessMatchExactSettingsKey) as? Bool ?? false
         self.chordAccompanimentEnabled = defaults.object(forKey: chordAccompanimentEnabledKey) as? Bool ?? true
