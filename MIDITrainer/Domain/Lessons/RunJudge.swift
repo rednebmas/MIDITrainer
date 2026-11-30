@@ -14,8 +14,14 @@ nonisolated protocol RunJudge {
     /// The run is being stopped: a pass whose last notes are already down still counts.
     mutating func finish(at time: TimeInterval) -> [JudgedPass]
     func passNumber(at time: TimeInterval) -> Int
-    /// The page the music has reached, so the app can turn to it.
-    func page(at time: TimeInterval) -> Int?
+    /// The bar the music has reached, so the app can turn or scroll the page to it.
+    func bar(at time: TimeInterval) -> LessonBar?
+}
+
+nonisolated extension RunJudge {
+    func page(at time: TimeInterval) -> Int? {
+        bar(at: time)?.page
+    }
 }
 
 nonisolated extension LessonTake {

@@ -31,7 +31,7 @@ nonisolated struct OrderedPassTracker {
             return played
         }
         played.append(midi)
-        if lastNotes.isSubset(of: after) {
+        if !lastNotes.isEmpty, lastNotes.isSubset(of: after) {
             defer { begin(with: []) }
             return played
         }

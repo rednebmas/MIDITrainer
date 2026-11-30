@@ -10,6 +10,7 @@ nonisolated struct TimedJudge: RunJudge {
     private let verifier: LessonVerifier
     private var hits = LessonHits()
     private var judged = 0
+    private var shownPass = 1
     private(set) var green: Set<String> = []
 
     init(loop: LessonLoop, take: LessonTake, verifier: LessonVerifier) {
@@ -31,7 +32,7 @@ nonisolated struct TimedJudge: RunJudge {
         while loop.loopBeat(at: time) >= Double(judged + 1) * loop.length + reach {
             ended += judgeNext()
         }
-        refresh(at: time)
+        if passNumber(at: time) != shownPass { refresh(at: time) }
         return ended
     }
 
@@ -47,10 +48,10 @@ nonisolated struct TimedJudge: RunJudge {
         max(loop.pass(atLoopBeat: loop.loopBeat(at: time)), 0) + 1
     }
 
-    func page(at time: TimeInterval) -> Int? {
+    func bar(at time: TimeInterval) -> LessonBar? {
         let ahead = max(loop.loopBeat(at: time) + Self.pageTurnLeadBeats, 0)
         let beat = loop.sectionBeat(ofLoopBeat: ahead)
-        return (base.bars.last { $0.beat <= beat } ?? base.bars.first)?.page
+        return base.bars.last { $0.beat <= beat } ?? base.bars.first
     }
 
     private func take(_ pass: Int) -> LessonTake {
@@ -58,7 +59,8 @@ nonisolated struct TimedJudge: RunJudge {
     }
 
     private mutating func refresh(at time: TimeInterval) {
-        green = Set(verifier.verify(take(passNumber(at: time) - 1)).green)
+        shownPass = passNumber(at: time)
+        green = Set(verifier.verify(take(shownPass - 1)).green)
     }
 
     /// A time through in which he played nothing is not a pass. Keys that only lead into the next one don't count.

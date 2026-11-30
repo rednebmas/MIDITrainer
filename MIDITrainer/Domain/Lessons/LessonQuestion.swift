@@ -24,6 +24,13 @@ nonisolated struct LessonQuestion: Encodable, Equatable, Sendable {
             return lines
         }
 
+        /// A few things he might ask, to start the message from.
+        var suggestions: [String] {
+            let missed = lastPass?.pass.missedBars.first.map { "Why didn't bar \($0) count?" }
+            let picked = bars.map { "Help me with \($0.selection.label)" }
+            return Array(([missed, picked].compactMap { $0 } + ["Write this in another key", "More like this tomorrow"]).prefix(3))
+        }
+
         private static func describe(_ pass: LessonPass) -> String {
             let missed = pass.missedBars.isEmpty ? "no bars missed" : "bars missed: " + pass.missedBars.map(String.init).joined(separator: ", ")
             let click = pass.clickOn ? "click on" : "click off"

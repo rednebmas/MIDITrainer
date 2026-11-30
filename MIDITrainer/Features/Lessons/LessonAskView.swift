@@ -18,10 +18,11 @@ struct LessonAskView: View {
                     .frame(height: 36)
                     .lessonGlass(in: Capsule())
             }
+            let questions = model.questionContext.suggestions
             ViewThatFits(in: .horizontal) {
-                suggestions(model.suggestedQuestions)
-                suggestions(Array(model.suggestedQuestions.prefix(2)))
-                suggestions(Array(model.suggestedQuestions.prefix(1)))
+                suggestions(questions)
+                suggestions(Array(questions.prefix(2)))
+                suggestions(Array(questions.prefix(1)))
             }
             field
         }

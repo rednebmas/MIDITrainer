@@ -14,6 +14,8 @@ nonisolated struct LessonSection: Codable, Equatable, Identifiable, Sendable {
     }
 
     static let defaultWindow = 0.1
+    /// The tempos a section can be played at.
+    static let tempos = 30...240
 
     let id: String
     let name: String

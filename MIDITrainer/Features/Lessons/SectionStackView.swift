@@ -9,31 +9,14 @@ struct SectionStackView: View {
     private var scale: CGFloat { layout.controlScale }
     private var progress: SectionProgress { model.book.progress(of: section) }
     private var isRunning: Bool { model.runningSection?.id == section.id }
-    private var isCompact: Bool {
-        layout.isCrowded(section.anchor, among: model.lesson.sections.map(\.anchor) + model.lesson.timers.map(\.anchor))
-    }
 
     var body: some View {
-        let anchor = layout.point(section.anchor)
-        if isCompact {
-            HStack(spacing: 3 * scale) {
-                button(size: 20)
-                details(alignment: .leading)
-            }
-            .frame(width: max(anchor.x - 4 * scale, 40), alignment: .trailing)
-            .position(x: max(anchor.x - 4 * scale, 40) / 2, y: anchor.y)
-        } else {
-            VStack(spacing: scale) {
-                button(size: 30).frame(width: 44 * scale, height: 36 * scale)
-                details(alignment: .center)
-            }
-            .position(x: layout.marginX, y: anchor.y + 20 * scale)
-        }
+        MarginStack(anchor: section.anchor, layout: layout, lesson: model.lesson, face: button, details: details)
     }
 
     private func button(size: CGFloat) -> some View {
         Button { model.press(section) } label: {
-            SectionButtonFace(state: face, size: size * scale)
+            SectionButtonFace(state: face, size: size)
                 .overlay { if model.celebrating == section.id { CelebrationBurst(scale: scale) } }
                 .frame(minWidth: 30, minHeight: 30)
                 .contentShape(Rectangle())
@@ -46,9 +29,9 @@ struct SectionStackView: View {
         isRunning ? .stop : progress.isPassed ? .check : .play
     }
 
-    private func details(alignment: HorizontalAlignment) -> some View {
+    private func details(isCompact: Bool) -> some View {
         Button { model.popover = model.popover?.id == section.id ? nil : section } label: {
-            VStack(alignment: alignment, spacing: (isCompact ? 1 : 5) * scale) {
+            VStack(alignment: isCompact ? .leading : .center, spacing: (isCompact ? 1 : 5) * scale) {
                 Text("♩ \(model.book.tempo(of: section))")
                     .font(LessonInk.rounded((isCompact ? 10.5 : 13) * scale))
                     .foregroundStyle(model.book.clickOn(of: section) ? LessonInk.ink : LessonInk.faint)

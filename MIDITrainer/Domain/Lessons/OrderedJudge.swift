@@ -30,13 +30,13 @@ nonisolated struct OrderedJudge: RunJudge {
 
     func passNumber(at time: TimeInterval) -> Int { passes + 1 }
 
-    /// The page of the furthest note he has reached; the next page once everything on that one is played.
-    func page(at time: TimeInterval) -> Int? {
+    /// The bar of the furthest note he has reached; the first bar of the next page once everything on that page is played.
+    func bar(at time: TimeInterval) -> LessonBar? {
         let targets = base.targets
-        guard let reached = targets.last(where: { green.contains($0.id) }) else { return targets.first?.page }
+        guard let reached = targets.last(where: { green.contains($0.id) }) else { return base.bars.first }
         let pageDone = targets.filter { $0.page == reached.page }.allSatisfy { green.contains($0.id) || $0.beat < reached.beat }
-        let next = targets.first { $0.page > reached.page }?.page
-        return pageDone ? next ?? reached.page : reached.page
+        let next = base.bars.first { $0.page > reached.page }
+        return (pageDone ? next : nil) ?? base.bars.first { $0.number == reached.bar }
     }
 
     private func take(_ keys: [Int]) -> LessonTake {

@@ -23,6 +23,20 @@ final class LessonDomainTests: XCTestCase {
         XCTAssertEqual(bundle.section(after: "score-1")?.name, "Key of G")
     }
 
+    func testASectionCarriesItsTimingWindowAndOlderBundlesGetTheUsualOne() throws {
+        let url = Bundle(for: LessonDomainTests.self).url(forResource: "lesson-2026-11-29", withExtension: "json")!
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        var sections = try XCTUnwrap(json["sections"] as? [[String: Any]])
+        XCTAssertEqual(sections[0]["window"] as? Double, 0.1)
+        sections[0]["window"] = 0.06
+        sections[1]["window"] = nil
+        json["sections"] = sections
+        let bundle = try JSONDecoder().decode(LessonBundle.self, from: JSONSerialization.data(withJSONObject: json))
+        XCTAssertEqual(bundle.sections[0].timingWindow, 0.06)
+        XCTAssertNil(bundle.sections[1].window)
+        XCTAssertEqual(bundle.sections[1].timingWindow, 0.1)
+    }
+
     func testAStepCheckedByAScriptNamesIt() {
         let step = LessonFixtures.bundle("2026-12-07").section("step-2")
         XCTAssertEqual(step?.verifier.script, "verifiers/land-on-beat-one.js")

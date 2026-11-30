@@ -39,7 +39,8 @@ final class LessonBook: ObservableObject {
     }
 
     func tempo(of section: LessonSection) -> Int {
-        states[section.id]?.tempo ?? passes(of: section).last?.tempo ?? section.tempo
+        let tempo = states[section.id]?.tempo ?? passes(of: section).last?.tempo ?? section.tempo
+        return min(max(tempo, LessonSection.tempos.lowerBound), LessonSection.tempos.upperBound)
     }
 
     func clickOn(of section: LessonSection) -> Bool {

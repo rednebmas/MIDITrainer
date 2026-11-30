@@ -5,6 +5,10 @@ struct LessonPageView: View {
     @StateObject private var model: LessonPageModel
     @EnvironmentObject private var library: LessonLibrary
     @Environment(\.scenePhase) private var scenePhase
+    @State private var scroll = ScrollPosition(edge: .top)
+
+    /// How much of the page above the line being played stays on screen when it scrolls.
+    private static let readAhead: CGFloat = 120
 
     init(lesson: LessonBundle, store: LessonStore, keyboard: CoreMIDIAdapter, settingsStore: SettingsStore) {
         _model = StateObject(wrappedValue: .live(lesson: lesson, store: store, keyboard: keyboard, settingsStore: settingsStore))
@@ -29,7 +33,7 @@ struct LessonPageView: View {
             model.leave()
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase != .active { model.stop() }
+            if phase == .background { model.stop() }
         }
     }
 
@@ -37,8 +41,19 @@ struct LessonPageView: View {
     private func page(_ layout: LessonPageLayout) -> some View {
         if layout.scrolls {
             ScrollView(.vertical) { LessonSheetView(model: model, layout: layout) }
+                .scrollPosition($scroll)
+                .onChange(of: model.player.musicBar?.rect.y) { follow(model.player.musicBar, layout) }
+                .onChange(of: model.page) { scroll.scrollTo(edge: .top) }
         } else {
             LessonSheetView(model: model, layout: layout).frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    /// On a page too tall for the screen, the line being played is kept in view.
+    private func follow(_ bar: LessonBar?, _ layout: LessonPageLayout) {
+        guard let bar, bar.page == model.page else { return }
+        withAnimation(.easeInOut(duration: 0.3)) {
+            scroll.scrollTo(y: max(layout.rect(bar.rect).minY - Self.readAhead, 0))
         }
     }
 
@@ -91,35 +106,5 @@ struct LessonChromeView: View {
         .animation(.easeOut(duration: 0.35), value: model.offer)
         .animation(.easeOut(duration: 0.2), value: model.showsControls)
         .animation(.easeOut(duration: 0.25), value: model.showsMetronome)
-    }
-}
-
-extension LessonPageModel {
-    static func live(lesson: LessonBundle, store: LessonStore, keyboard: CoreMIDIAdapter, settingsStore: SettingsStore) -> LessonPageModel {
-        #if DEBUG
-        let history = LessonDemo.scratchHistory() ?? LessonHistoryRepository.live()
-        let isScratch = LessonDemo.isRequested && !LessonDemo.keepsResults
-        let sync = LessonResultsSync(history: history) {
-            if isScratch { return false }
-            return await CardsAPIClient().hasStoredLogin()
-        }
-        #else
-        let history = LessonHistoryRepository.live()
-        let sync = LessonResultsSync(history: history)
-        #endif
-        let metronome = LessonMetronome(midiService: keyboard, settingsStore: settingsStore)
-        let player = SectionPlayer(notes: keyboard.timedNotes, metronome: metronome) { section in
-            LessonVerifiers.verifier(for: section) { store.script($0, ofLesson: lesson.id) }
-        }
-        let model = LessonPageModel(
-            lesson: lesson, pages: LessonPages(url: store.file(lesson.pdf, ofLesson: lesson.id)),
-            book: LessonBook(lesson: lesson, history: history, sync: sync),
-            player: player, metronome: metronome, chat: LessonChat(), settingsStore: settingsStore,
-            connectedInputs: keyboard.connectedInputsPublisher
-        )
-        #if DEBUG
-        model.demo = LessonDemo.ifRequested(for: model, keyboard: keyboard)
-        #endif
-        return model
     }
 }

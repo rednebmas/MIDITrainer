@@ -21,6 +21,7 @@
     "cleanPasses": 2,
     "share": 0.9
    },
+   "window": 0.1,
    "verifier": {
     "id": "written-notes",
     "script": null,
@@ -286,6 +287,7 @@
     "cleanPasses": 2,
     "share": 0.9
    },
+   "window": 0.1,
    "verifier": {
     "id": "land-on-beat-one",
     "script": "verifiers/land-on-beat-one.js",
@@ -551,6 +553,7 @@
     "cleanPasses": 1,
     "share": 0.9
    },
+   "window": 0.1,
    "verifier": {
     "id": "land-on-beat-one",
     "script": "verifiers/land-on-beat-one.js",
