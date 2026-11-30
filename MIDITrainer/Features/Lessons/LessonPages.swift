@@ -3,8 +3,8 @@ import UIKit
 
 /// A lesson's PDF, and small pictures of its pages for the list and the page strip. The page he reads is
 /// always drawn from the PDF itself (`LessonCanvas`), never from one of these pictures.
-final class LessonPages {
-    static let thumbnails = NSCache<NSString, UIImage>()
+nonisolated final class LessonPages {
+    private nonisolated(unsafe) static let thumbnails = NSCache<NSString, UIImage>()
 
     let document: CGPDFDocument?
 

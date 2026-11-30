@@ -17,8 +17,16 @@ struct LessonThumbnail: View {
             }
             .task(id: library.lessons.first { $0.id == lessonId }?.hash) {
                 guard let lesson = library.lessons.first(where: { $0.id == lessonId }) else { return }
-                image = LessonPages.thumbnail(of: lesson, page: page, width: width * 2, in: library.store)
+                image = await picture(of: lesson, in: library.store)
             }
+    }
+}
+
+extension LessonThumbnail {
+    /// Drawn off the main thread, so a list of lessons scrolls while its pictures arrive.
+    @concurrent
+    private nonisolated func picture(of lesson: LessonSummary, in store: LessonStore) async -> UIImage? {
+        LessonPages.thumbnail(of: lesson, page: page, width: width * 2, in: store)
     }
 }
 
