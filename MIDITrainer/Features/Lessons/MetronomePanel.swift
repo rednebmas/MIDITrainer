@@ -66,7 +66,7 @@ struct MetronomePanel: View {
                 (.none, "None"), (.dropout, "Dropout: 2 bars on, 2 bars silent"), (.fading, "Fading click"), (.countIn, "Count-in only")
             ])
             MetronomeChoice(title: "Sound from", selection: settings.sound, options: [
-                (.midi, model.metronome.outputName ?? "MIDI keyboard (none connected)"),
+                (.midi, model.metronome.outputName ?? "No MIDI keyboard"),
                 (.speaker, "\(UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone") speaker")
             ])
         }

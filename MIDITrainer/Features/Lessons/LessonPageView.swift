@@ -17,6 +17,7 @@ struct LessonPageView: View {
                 page(LessonPageLayout(container: proxy.size, aspect: model.lesson.pages[model.page - 1].aspect))
             }
             .ignoresSafeArea(.container, edges: .vertical)
+            .ignoresSafeArea(.keyboard)
             LessonChromeView(model: model, close: close)
         }
         .statusBarHidden()
@@ -97,9 +98,9 @@ extension LessonPageModel {
     static func live(lesson: LessonBundle, store: LessonStore, keyboard: CoreMIDIAdapter, settingsStore: SettingsStore) -> LessonPageModel {
         #if DEBUG
         let history = LessonDemo.scratchHistory() ?? LessonHistoryRepository.live()
-        let isDemo = LessonDemo.isRequested
+        let isScratch = LessonDemo.isRequested && !LessonDemo.keepsResults
         let sync = LessonResultsSync(history: history) {
-            if isDemo { return false }
+            if isScratch { return false }
             return await CardsAPIClient().hasStoredLogin()
         }
         #else

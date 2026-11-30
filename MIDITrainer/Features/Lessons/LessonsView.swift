@@ -11,23 +11,26 @@ struct LessonsView: View {
     private var isCompact: Bool { sizeClass == .compact }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 28) {
-                Text("Lessons").font(.system(size: 34, weight: .bold))
-                if library.lessons.isEmpty {
-                    LessonsEmptyView()
-                } else {
-                    shelf(library.shelf)
+        Group {
+            if library.lessons.isEmpty {
+                LessonsEmptyView().padding(.horizontal, isCompact ? 20 : 40).padding(.top, isCompact ? 20 : 44)
+            } else {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 28) {
+                        LessonsTitle()
+                        shelf(library.shelf)
+                    }
+                    .padding(.horizontal, isCompact ? 20 : 40)
+                    .padding(.top, isCompact ? 20 : 44)
+                    .padding(.bottom, 40)
+                    .frame(maxWidth: 1024, alignment: .leading)
+                    .frame(maxWidth: .infinity)
                 }
+                .refreshable { await library.refresh() }
             }
-            .padding(.horizontal, isCompact ? 20 : 40)
-            .padding(.top, isCompact ? 20 : 44)
-            .padding(.bottom, 40)
-            .frame(maxWidth: 1024, alignment: .leading)
-            .frame(maxWidth: .infinity)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(Color(.systemGroupedBackground))
-        .refreshable { await library.refresh() }
         .task { await library.refresh() }
         .onChange(of: cards.session) { _, session in
             if session == .signedIn { Task { await library.refresh() } }
@@ -48,6 +51,12 @@ struct LessonsView: View {
         }
         LessonRowsView(title: "Coming up", lessons: shelf.comingUp)
         LessonRowsView(title: "Earlier", lessons: shelf.earlier)
+    }
+}
+
+struct LessonsTitle: View {
+    var body: some View {
+        Text("Lessons").font(.system(size: 34, weight: .bold))
     }
 }
 
@@ -139,20 +148,23 @@ struct LessonsEmptyView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
+            LessonsTitle()
             Text(message).font(.system(size: 17)).foregroundStyle(LessonInk.softLabel)
             if library.needsLogin, cards.session == .signedOut {
                 CardsLoginView(model: cards)
-                    .frame(minHeight: 280)
             } else if library.isRefreshing {
                 ProgressView()
+            } else if library.couldNotRefresh {
+                Button("Try Again") { Task { await library.refresh() } }
             }
+            Spacer(minLength: 0)
         }
         .task { await cards.restoreSession() }
     }
 
     private var message: String {
         if library.needsLogin { return "Your lessons come from your Memory Flash account. Log in to get them." }
-        if library.couldNotRefresh { return "Couldn't reach Memory Flash. Pull down to try again." }
+        if library.couldNotRefresh { return "Couldn't reach Memory Flash." }
         return library.isRefreshing ? "Getting your lessons…" : "No lessons yet."
     }
 }

@@ -9,7 +9,8 @@ import Foundation
 ///
 /// What the demo plays is not Sam's playing, so none of it may reach his records: its passes go to a scratch
 /// database that is never uploaded, and on a real device its keys are handed straight to the app instead of
-/// coming through CoreMIDI, where MIDI capture would record them as his.
+/// coming through CoreMIDI, where MIDI capture would record them as his. `LESSON_DEMO_KEEP=1` keeps and
+/// uploads the passes after all, for checking results against a local Memory Flash with a test account.
 final class LessonDemo {
     private enum Style: String {
         case clean
@@ -18,10 +19,11 @@ final class LessonDemo {
 
     static var mutesClick: Bool { ProcessInfo.processInfo.environment["LESSON_DEMO_MUTE"] != nil }
     static var isRequested: Bool { ProcessInfo.processInfo.environment["LESSON_DEMO"] != nil }
+    static var keepsResults: Bool { ProcessInfo.processInfo.environment["LESSON_DEMO_KEEP"] != nil }
 
     /// Where a demo's passes are kept: a database of its own, thrown away with the temporary folder.
     static func scratchHistory() -> LessonHistoryRepository? {
-        guard isRequested else { return nil }
+        guard isRequested, !keepsResults else { return nil }
         return (try? Database(path: NSTemporaryDirectory() + "lesson-demo-\(UUID().uuidString).sqlite")).map(LessonHistoryRepository.init)
     }
 

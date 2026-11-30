@@ -227,6 +227,8 @@ struct SettingsView: View {
 
                 SingingSettingsSection()
 
+                LessonSettingsSection()
+
                 SyncSettingsSection()
 
                 Section("Tunerval") {
