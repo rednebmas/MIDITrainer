@@ -51,12 +51,10 @@ struct NoteOrbsContainerView: View {
         VStack(spacing: 24) {
             if let sequence = sequence {
                 if model.showNoteOrbs {
-                    HStack(spacing: 16) {
-                        ForEach(Array(sequence.notes.enumerated()), id: \.offset) { index, _ in
-                            NoteOrbView(state: orbState(for: index), index: index)
-                                .opacity(appearingOrbs.contains(index) ? 1 : 0)
-                                .scaleEffect(appearingOrbs.contains(index) ? 1 : 0.5)
-                        }
+                    NoteOrbRows(count: sequence.notes.count) { index, size in
+                        NoteOrbView(state: orbState(for: index), index: index, orbSize: size)
+                            .opacity(appearingOrbs.contains(index) ? 1 : 0)
+                            .scaleEffect(appearingOrbs.contains(index) ? 1 : 0.5)
                     }
                     .onChange(of: sequence.seed) { _, _ in
                         animateOrbsAppearance(count: sequence.notes.count)

@@ -2,6 +2,9 @@ import Foundation
 import Combine
 
 /// Coordinates question scheduling, managing the active scheduler and mode switching.
+///
+/// Each melody source has its own queue. The Learning source always runs its own scheduler;
+/// every other source runs the scheduler of the chosen mode over that source's queue.
 nonisolated final class SchedulingCoordinator: ObservableObject {
     @Published private(set) var mode: SchedulerMode
     @Published private(set) var pendingCount: Int = 0
@@ -11,11 +14,12 @@ nonisolated final class SchedulingCoordinator: ObservableObject {
     @Published private(set) var activeFragmentId: Int64?
     @Published private(set) var adaptiveSnapshot: AdaptiveDebugSnapshot?
 
-    private var activeScheduler: QuestionScheduler
     private let spacedScheduler: SpacedMistakeScheduler
     private let weaknessScheduler: WeaknessFocusedScheduler
     private let randomScheduler: RandomScheduler
     private let adaptiveScheduler: AdaptiveScheduler
+    private let learningScheduler: LearningScheduler
+    private let melodySource: () -> MelodySourceType?
     private let onModeChange: (SchedulerMode) -> Void
 
     init(
@@ -24,6 +28,8 @@ nonisolated final class SchedulingCoordinator: ObservableObject {
         eventRepository: MistakeClearanceEventRepository? = nil,
         fragmentRepository: FragmentQueueRepository,
         statsRepository: StatsRepository,
+        learningScheduler: LearningScheduler,
+        melodySource: @escaping () -> MelodySourceType? = { nil },
         sequenceGenerator: SequenceGenerator = SequenceGenerator(),
         weaknessMatchExactSettings: @escaping () -> Bool = { false },
         spacedMistakeClearance: @escaping () -> Int = { 3 },
@@ -34,10 +40,13 @@ nonisolated final class SchedulingCoordinator: ObservableObject {
     ) {
         self.mode = initialMode
         self.onModeChange = onModeChange
+        self.learningScheduler = learningScheduler
+        self.melodySource = melodySource
         self.spacedScheduler = SpacedMistakeScheduler(
             repository: repository,
             eventRepository: eventRepository,
-            clearanceProvider: spacedMistakeClearance
+            clearanceProvider: spacedMistakeClearance,
+            melodySource: melodySource
         )
         self.weaknessScheduler = WeaknessFocusedScheduler(
             spacedScheduler: spacedScheduler,
@@ -51,21 +60,23 @@ nonisolated final class SchedulingCoordinator: ObservableObject {
             fragmentQueue: AdaptiveFragmentQueue(
                 repository: fragmentRepository,
                 octaveMatters: octaveMatters,
-                resetSiblingsOnMiss: adaptiveResetSiblingsOnMiss
+                resetSiblingsOnMiss: adaptiveResetSiblingsOnMiss,
+                melodySource: melodySource
             ),
             statsRepository: statsRepository,
             seedPicker: DifficultyTargetedSeedPicker(generator: sequenceGenerator),
             targetAccuracy: adaptiveTargetAccuracy,
-            clearance: spacedMistakeClearance
+            clearance: spacedMistakeClearance,
+            melodySource: melodySource
         )
-
-        self.activeScheduler = randomScheduler
-        self.activeScheduler = scheduler(for: initialMode)
 
         updatePublishedState()
     }
 
-    private func scheduler(for mode: SchedulerMode) -> QuestionScheduler {
+    private var isLearning: Bool { melodySource() == .learning }
+
+    private var activeScheduler: QuestionScheduler {
+        if isLearning { return learningScheduler }
         switch mode {
         case .spacedMistakes: return spacedScheduler
         case .weaknessFocused: return weaknessScheduler
@@ -78,7 +89,6 @@ nonisolated final class SchedulingCoordinator: ObservableObject {
     func setMode(_ newMode: SchedulerMode) {
         guard newMode != mode else { return }
         mode = newMode
-        activeScheduler = scheduler(for: newMode)
         activeScheduler.reload()
         activeMistakeId = nil
         activeFragmentId = nil
@@ -144,26 +154,41 @@ nonisolated final class SchedulingCoordinator: ObservableObject {
         updatePublishedState()
     }
 
-    /// Clears all pending mistakes and fragments (the schedulers share tables).
+    /// Clears the current melody source's queue: its pending mistakes and fragments (the
+    /// schedulers share tables), or the Learning source's progress.
     func clearQueue() {
-        spacedScheduler.clearQueue()
-        adaptiveScheduler.clearQueue()
+        if isLearning {
+            learningScheduler.clearQueue()
+        } else {
+            spacedScheduler.clearQueue()
+            adaptiveScheduler.clearQueue()
+        }
         activeMistakeId = nil
         activeFragmentId = nil
         updatePublishedState()
     }
 
-    /// Re-reads the queues after a sync wrote another device's changes.
+    /// Re-reads the queues after a sync wrote another device's changes or the learning deck
+    /// was replaced.
     func reloadFromStore() {
         spacedScheduler.reload()
         adaptiveScheduler.reload()
+        learningScheduler.reload()
         updatePublishedState()
+    }
+
+    /// Switches to the queue of the melody source now in use. The source left behind keeps its
+    /// queue.
+    func melodySourceChanged() {
+        activeMistakeId = nil
+        activeFragmentId = nil
+        reloadFromStore()
     }
 
     private func updatePublishedState() {
         pendingCount = activeScheduler.pendingCount
         questionsUntilNextReask = activeScheduler.questionsUntilNextReask
         queueSnapshot = activeScheduler.queueSnapshot
-        adaptiveSnapshot = mode == .adaptive ? adaptiveScheduler.debugSnapshot : nil
+        adaptiveSnapshot = activeScheduler === adaptiveScheduler ? adaptiveScheduler.debugSnapshot : nil
     }
 }

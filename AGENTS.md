@@ -19,7 +19,7 @@ This repo is a SwiftUI iPad app: a MIDI-based piano trainer. The app plays a 1-b
 
 ## Game flow rules
 
-- **Melody structure:** 1 bar in 4/4; durations sum to exactly 4 beats.
+- **Melody structure:** 1 bar in 4/4; durations sum to exactly 4 beats. Learning phrases keep their own length and rhythm.
 - **Grading:** Pitch/interval correctness only (no rhythmic grading). Octave sensitivity is configurable via `octaveMatters` setting.
 - **Input matching:** Do not advance to the next note until the current expected note is played correctly; record every wrong attempt.
 - **Input during playback:** User can start playing the sequence as soon as playback begins (no need to wait for playback to finish).
@@ -52,15 +52,25 @@ This repo is a SwiftUI iPad app: a MIDI-based piano trainer. The app plays a 1-b
 
 ## Sync rules
 
-- **Opt-in, through Memory Flash:** nothing syncs until Sam turns it on in Settings. History, stats, the queues and the melody settings (`PracticeSettingsSnapshot`) sync; every other setting stays per device. Keep `PRIVACY.md` in step with what is uploaded.
+- **Opt-in, through Memory Flash:** nothing syncs until Sam turns it on in Settings. History, stats, the queues, the learning deck with its progress, and the melody settings (`PracticeSettingsSnapshot`) sync; every other setting stays per device. Keep `PRIVACY.md` in step with what is uploaded.
 - **The server is a dumb list:** Memory Flash `/practice-sync` only orders each account's change batches. It never reads them, so all merging happens in `SyncRepository`.
 - **Changed rows are found by triggers:** repositories don't know about syncing. A new synced table goes in `SyncTable.all` (parents first) and gets its `gid` column and triggers from `SyncSchema` in a new migration.
 - **Global ids:** `gid` is device number × 2^40 + the row's original id. Never write it by hand, and never send a local row id: columns in `SyncTable.parents` travel as the parent's `gid`.
-- **Queue ageing is a shared clock:** each device counts the questions it answers (`sync_meta.ticks`) and syncs that count; the clock is the sum over devices (`SyncSchema.questionClock`). A queued mistake stores the clock reading its wait began at (`waitingSince`), so answering a question never rewrites the queue and every device computes the same `questionsWaited`. The old `mistake_queue.questionsWaited` column is dead; it stays only so an older build can still open the database.
+- **Queue ageing is a shared clock:** each device counts the questions it answers (`sync_meta.ticks`) and syncs that count; the clock is the sum over devices (`SyncSchema.questionClock`). A queued mistake or learning phrase stores the clock reading its wait began at (`waitingSince`), so answering a question never rewrites the queue and every device computes the same `questionsWaited`. A table that stores such a reading goes in `SyncSchema.clockedTables`. Every melody source's queue ages on this one clock. The old `mistake_queue.questionsWaited` column is dead; it stays only so an older build can still open the database.
 - **One device number per database per install:** a database that was replaced, restored, or copied to a new device gives its number up (`forgetDeviceIdentity`) and replays the account's changes from the start. Reusing a number would hand out global ids that already exist.
-- **Melody settings follow the queue:** a queued seed only regenerates the same melody under the same `PracticeSettingsSnapshot`, so that snapshot syncs through `synced_settings` (newest change wins). Settings that arrive by sync go through `SettingsStore.adopt`, which must not clear the queue: the device that made the change already did.
+- **Melody settings follow the queue:** a queued seed only regenerates the same melody under the same `PracticeSettingsSnapshot`, so that snapshot syncs through `synced_settings` (newest change wins).
 - **Conflicts:** a row changed here and not yet uploaded beats an incoming copy; otherwise the later upload wins.
 - **Replacing history is always a choice:** a device with answers of its own never drops them without the alert, and a copy is saved first (`Database.backupBeforeSyncURL`).
+
+## Learning source rules
+
+- **What it is:** the Learning melody source asks phrases from the songs Sam is learning. `docs/plans/learning-melody-bank.md` has the progression, the scheduling rule and the import format.
+- **The deck comes from outside the app:** `scripts/push-learning-deck.sh` checks a deck file and copies it into the app's Documents folder; the app takes it in at launch and when it comes to the front, and sync carries it to the other device. Never bundle a deck in the app, and never commit a deck of songs under copyright: this repo is public.
+- **A new import replaces the deck:** the newest deck, by its file's modification time, wins on every device. Phrases that left lose their progress; phrases whose ids stay keep it. Phrase ids are the only link between a deck and its progress, so they must stay stable.
+- **True pitch and rhythm:** a phrase is placed by semitones from the tonic of the current key, on one tonic octave per song, with its own note lengths and any notes outside the scale. Never snap it to the scale, fold it into the allowed octaves, or give it a library rhythm.
+- **Seeds name excerpts:** a learning seed is a hash of the phrase id plus the excerpt's first note and length (`LearningSeed`), so it means the same notes after the deck changes. It means nothing to any other melody source.
+- **One queue per melody source:** a queued mistake belongs to the source in its `settingsJson`, and a fragment to its parent mistake's source. Switching source must never delete or show another source's queue. Learning keeps its state in `learning_progress` and runs `LearningScheduler` whatever the question mode.
+- **New material is never starved:** Learning alternates a new step with a waiting one. Keep that guarantee when changing its scheduling.
 
 ## Bug report rules
 
@@ -95,7 +105,7 @@ Unit tests are slow, so for now just use build to verify correctness.
 - **Copies:** `scripts/pull-practice-db.sh [ipad|iphone]` only reads from the device, and a failed pull keeps the previous copy. They live in `~/Library/Application Support/piano-coach/`.
 - **Any analysis script:** `scripts/venv-python.sh <script.py> …` runs it with `scripts/requirements.txt` installed. The first run builds `~/.miditrainer/venv` and needs the network.
 - **Tests:** `scripts/test-scripts.sh`.
-- **Not in the DB:** the Practice question mode and the octave setting (both UserDefaults), anything from the Cards tab, and Sing attempts made in Focus or ended by silence. A sequence with no seed is an Adaptive interval drill; no other mode makes one.
+- **Not in the DB:** the Practice question mode and the octave setting (both UserDefaults), anything from the Cards tab, and Sing attempts made in Focus or ended by silence. A sequence with no seed is an Adaptive interval drill; no other mode makes one. A sequence whose `sourceId` starts with `learning:` is a Learning phrase excerpt (`learning:<phrase id>:<first note index>:<note count>`); the scripts count it with the real-song melodies.
 - **Progress numbers:** compare first guesses only and correct for the material (`scripts/difficulty_adjustment.py`). Raw accuracy moves with what the mistake queue re-serves.
 
 ## Definition of “done” for a milestone

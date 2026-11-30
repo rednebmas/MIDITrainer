@@ -26,6 +26,7 @@ final class SchedulingCoordinatorTests: XCTestCase {
             repository: mistakeRepo,
             fragmentRepository: fragmentRepo,
             statsRepository: statsRepo,
+            learningScheduler: LearningScheduler(repository: LearningProgressRepository(db: db), library: { .empty }),
             spacedMistakeClearance: { clearance },
             onModeChange: { _ in }
         )

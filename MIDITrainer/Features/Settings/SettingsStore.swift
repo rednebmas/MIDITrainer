@@ -8,14 +8,8 @@ struct DeviceSettings: Codable, Equatable {
 
 final class SettingsStore: ObservableObject {
     @Published var settings: PracticeSettingsSnapshot {
-        didSet {
-            save(settings)
-            if settings != adoptedSettings { adoptedSettings = nil }
-        }
+        didSet { save(settings) }
     }
-    /// Set while the current settings are exactly what a sync brought from another device,
-    /// which has already cleared the queue if the change called for it.
-    private(set) var adoptedSettings: PracticeSettingsSnapshot?
     @Published var replayHotkeyNotes: Set<UInt8> {
         didSet {
             if replayHotkeyNotes.isEmpty {
@@ -325,11 +319,6 @@ final class SettingsStore: ObservableObject {
 
     func update(_ newSettings: PracticeSettingsSnapshot) {
         settings = newSettings
-    }
-
-    func adopt(_ syncedSettings: PracticeSettingsSnapshot) {
-        adoptedSettings = syncedSettings
-        settings = syncedSettings
     }
 
     private func save(_ settings: PracticeSettingsSnapshot) {

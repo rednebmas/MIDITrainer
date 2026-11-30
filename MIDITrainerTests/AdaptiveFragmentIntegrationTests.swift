@@ -27,6 +27,7 @@ final class AdaptiveFragmentIntegrationTests: XCTestCase {
             repository: MistakeQueueRepository(db: db),
             fragmentRepository: fragmentRepo,
             statsRepository: statsRepo,
+            learningScheduler: LearningScheduler(repository: LearningProgressRepository(db: db), library: { .empty }),
             onModeChange: { _ in }
         )
         let midiService = MockMIDIService()

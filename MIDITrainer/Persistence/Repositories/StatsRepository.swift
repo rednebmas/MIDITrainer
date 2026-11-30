@@ -273,6 +273,9 @@ nonisolated final class StatsRepository {
         }
     }
 
+    /// A learning seed names a deck excerpt and means nothing to the other melody sources.
+    private static let notLearning = "(ms.sourceId IS NULL OR ms.sourceId NOT LIKE 'learning:%')"
+
     /// Returns sequences (by seed) with the most first-attempt failures for the given settings.
     /// A first-attempt failure is when any note in a sequence had isCorrect=0 on its first try.
     /// - Parameter matchExactSettings: If true, matches all settings. If false, only key and scale type.
@@ -295,6 +298,7 @@ nonisolated final class StatsRepository {
                     LEFT JOIN note_attempt na ON na.sequenceId = ms.id
                     WHERE ss.keyRoot = \(settings.key.root.rawValue)
                       AND ss.scaleType = '\(settings.scaleType.storageKey)'
+                      AND \(Self.notLearning)
                       AND ss.excludedDegrees = '\(excluded)'
                       AND ss.allowedOctaves = '\(allowed)'
                       AND ss.melodyLength = \(settings.melodyLength)
@@ -323,6 +327,7 @@ nonisolated final class StatsRepository {
                     LEFT JOIN note_attempt na ON na.sequenceId = ms.id
                     WHERE ss.keyRoot = ?
                       AND ss.scaleType = ?
+                      AND \(Self.notLearning)
                     GROUP BY ms.id, ms.seed
                 )
                 SELECT
