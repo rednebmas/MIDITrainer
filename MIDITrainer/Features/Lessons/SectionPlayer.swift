@@ -52,9 +52,9 @@ final class SectionPlayer: ObservableObject {
         self.clock = clock
     }
 
-    func start(_ section: LessonSection, tempo: Int, clickOn: Bool, selection: BarSelection?) {
+    func start(_ section: LessonSection, tempo: Int, clickOn: Bool, selection: BarSelection?, covered: Int? = nil) {
         stop()
-        let run = Run(section: section, tempo: tempo, clickOn: clickOn, selection: selection)
+        let run = Run(section: section, tempo: tempo, clickOn: clickOn, selection: selection, beatsCovered: covered)
         let take = LessonTake(
             tempo: Double(tempo), clickOn: clickOn, window: section.timingWindow, beatsPerBar: section.beatsPerBar,
             params: section.verifier.params, notes: run.notes, bars: run.bars, played: []

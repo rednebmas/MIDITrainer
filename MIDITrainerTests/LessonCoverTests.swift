@@ -19,8 +19,9 @@ final class LessonCoverTests: XCTestCase {
         let older = LessonFixtures.bundle("2026-11-29").section("score-1")!
         XCTAssertNil(older.hide)
         XCTAssertNil(older.columns)
-        let run = SectionPlayer.Run(section: older, tempo: 60, clickOn: true, selection: nil)
-        XCTAssertEqual(run.covered(atBeat: 0), [])
+        XCTAssertFalse(older.readsAhead)
+        let run = SectionPlayer.Run(section: older, tempo: 60, clickOn: true, selection: nil, beatsCovered: 2)
+        XCTAssertEqual(run.covered(atBeat: 0), [], "there is nowhere to put a card")
     }
 
     func testEveryNoteSitsUnderItsBeatsColumn() throws {
@@ -45,7 +46,7 @@ final class LessonCoverTests: XCTestCase {
 
     func testNothingIsCoveredUntilHeComesIn() {
         let chorus = lesson.section("score-3")!
-        let run = SectionPlayer.Run(section: chorus, tempo: 60, clickOn: true, selection: nil)
+        let run = SectionPlayer.Run(section: chorus, tempo: 60, clickOn: true, selection: nil, beatsCovered: 2)
         XCTAssertEqual(run.covered(atBeat: nil), [])
         XCTAssertEqual(run.covered(atBeat: 5.5).map(\.beat), [5, 6])
     }
@@ -53,9 +54,37 @@ final class LessonCoverTests: XCTestCase {
     func testBarsOnRepeatCoverOnlyTheirOwnBeats() {
         let chorus = lesson.section("score-3")!
         let bars = BarSelection(sectionId: chorus.id, from: 2, to: 3)
-        let run = SectionPlayer.Run(section: chorus, tempo: 60, clickOn: true, selection: bars)
+        let run = SectionPlayer.Run(section: chorus, tempo: 60, clickOn: true, selection: bars, beatsCovered: 2)
         XCTAssertEqual(run.columns.map(\.beat), [4, 5, 6, 7, 8, 9, 10, 11])
         XCTAssertEqual(run.covered(atBeat: 11.2).map(\.beat), [11, 4])
+    }
+
+    func testTheRunCoversAsManyBeatsAsHeHasSetAndNoneWhenHeSetsNone() {
+        let chorus = lesson.section("score-3")!
+        let bar = SectionPlayer.Run(section: chorus, tempo: 60, clickOn: true, selection: nil, beatsCovered: 4)
+        XCTAssertEqual(bar.covered(atBeat: 2.5).map(\.beat), [2, 3, 4, 5])
+        let twoBars = SectionPlayer.Run(section: chorus, tempo: 60, clickOn: true, selection: nil, beatsCovered: 8)
+        XCTAssertEqual(twoBars.covered(atBeat: 60).map(\.beat), [60, 61, 62, 63, 0, 1, 2, 3], "round to the top")
+        let none = SectionPlayer.Run(section: chorus, tempo: 60, clickOn: true, selection: nil, beatsCovered: 0)
+        XCTAssertEqual(none.covered(atBeat: 2.5), [])
+        let unset = SectionPlayer.Run(section: chorus, tempo: 60, clickOn: true, selection: nil)
+        XCTAssertEqual(unset.covered(atBeat: 2.5), [], "the bundle's number is only where his starts")
+    }
+
+    func testBeatsCanBeCoveredFromNoneUpToTwoFullBars() {
+        let chorus = lesson.section("score-3")!
+        XCTAssertTrue(chorus.readsAhead)
+        XCTAssertEqual(chorus.mostCovered, 8)
+        XCTAssertEqual([-1, 0, 5, 8, 9].map(chorus.coverable), [0, 0, 5, 8, 8])
+        let waltz = LessonFixtures.bundle("2026-11-29").section("score-4")!
+        XCTAssertEqual(waltz.mostCovered, 6, "two bars of three")
+    }
+
+    func testTheNumberCoveredReadsAsWords() {
+        XCTAssertEqual(CoveredBeats.label(1), "1 beat covered")
+        XCTAssertEqual(CoveredBeats.label(4), "4 beats covered")
+        XCTAssertNil(CoveredBeats.label(0))
+        XCTAssertNil(CoveredBeats.label(nil))
     }
 
     func testCoveredBeatsThatTouchMakeOneCardAndOthersTheirOwn() {

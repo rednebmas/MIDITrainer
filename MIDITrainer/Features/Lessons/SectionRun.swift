@@ -7,6 +7,8 @@ extension SectionPlayer {
         let tempo: Int
         let clickOn: Bool
         let selection: BarSelection?
+        /// How many beats are covered, as he has it set; nil in a section that does not have him read ahead.
+        var beatsCovered: Int? = nil
         var pass = 1
 
         /// What is being played: the bars on repeat, or the whole section.
@@ -14,10 +16,10 @@ extension SectionPlayer {
         var notes: [LessonNote] { selection?.notes(of: section) ?? section.notes }
         var columns: [LessonColumn] { selection?.columns(of: section) ?? section.columns ?? [] }
 
-        /// The beats to cover when the music is on `beat`: none unless the section hides beats and he has come in.
+        /// The beats to cover when the music is on `beat`: none until he has come in, and none where he covers none.
         func covered(atBeat beat: Double?) -> [LessonColumn] {
-            guard let beat, let count = section.hide else { return [] }
-            return columns.covered(atBeat: beat, count: count)
+            guard let beat, let beatsCovered else { return [] }
+            return columns.covered(atBeat: beat, count: beatsCovered)
         }
     }
 }

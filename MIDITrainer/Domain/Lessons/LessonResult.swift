@@ -95,6 +95,8 @@ nonisolated struct LessonPass: Codable, Equatable, Sendable {
     let leadMs: Double?
     let missedBars: [Int]
     let metronome: Click?
+    /// How many beats were covered while he played, in a section that has him read ahead.
+    var covered: Int? = nil
 }
 
 nonisolated struct LessonStretch: Codable, Equatable, Sendable {

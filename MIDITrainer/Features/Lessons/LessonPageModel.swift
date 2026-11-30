@@ -10,6 +10,7 @@ final class LessonPageModel: ObservableObject {
         let tempo: Int
         let typicalMs: Double?
         let seconds: Double
+        var covered: Int? = nil
     }
 
     static let tempoStep = 2
@@ -87,7 +88,10 @@ final class LessonPageModel: ObservableObject {
         runPasses = []
         keepsTempo = false
         let bars = selection?.sectionId == section.id ? selection : nil
-        player.start(section, tempo: book.tempo(of: section), clickOn: book.clickOn(of: section), selection: bars)
+        player.start(
+            section, tempo: book.tempo(of: section), clickOn: book.clickOn(of: section), selection: bars,
+            covered: book.covered(of: section)
+        )
         book.start(section.id, kind: .section)
         page = (bars?.bars(of: section).first ?? section.bars.first)?.page ?? section.anchor.page
     }
@@ -105,8 +109,12 @@ final class LessonPageModel: ObservableObject {
         book.stopEverything()
     }
 
+    /// A section whose setting changed while it plays starts again, and the panel he changed it in stays open.
     func restartIfPlaying(_ section: LessonSection) {
-        if runningSection?.id == section.id { play(section) }
+        guard runningSection?.id == section.id else { return }
+        let panel = popover
+        play(section)
+        popover = panel
     }
 
     // MARK: Passing
@@ -137,7 +145,8 @@ final class LessonPageModel: ObservableObject {
                 sound: metronome.soundsOverMIDI ? .midi : .speaker,
                 mutedBeats: click.mutedBeats(forBeats: Int(run.section.beatsPerBar.rounded())),
                 clicksPerBeat: click.clicksPerBeat, test: click.test
-            ) : nil
+            ) : nil,
+            covered: run.beatsCovered
         )
     }
 
@@ -146,10 +155,12 @@ final class LessonPageModel: ObservableObject {
         book.stop(section.id)
         player.light(green)
         offer = nil
-        let clean = book.passes(of: section).filter { $0.clean && $0.tempo == tempo }
+        let covered = book.covered(of: section)
+        let clean = book.passes(of: section).filter { $0.isClean(at: tempo, covered: covered) }
         card = PassedCard(
             section: section, next: lesson.section(after: section.id), passes: section.requirement.cleanPasses,
-            tempo: tempo, typicalMs: ClickDistance.median(clean.compactMap(\.offMs)), seconds: book.seconds(on: section.id)
+            tempo: tempo, typicalMs: ClickDistance.median(clean.compactMap(\.offMs)), seconds: book.seconds(on: section.id),
+            covered: covered
         )
         celebrating = section.id
         celebration = Task { [weak self] in

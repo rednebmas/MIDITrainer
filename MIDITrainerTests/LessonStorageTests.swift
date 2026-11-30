@@ -46,7 +46,22 @@ final class LessonStorageTests: XCTestCase {
         XCTAssertEqual(try lessons.results(forLesson: "2026-11-29").count, 1)
         XCTAssertEqual(try lessons.cursor(), "")
         XCTAssertEqual(try upgraded.readWrite { try SQLStatement("SELECT COUNT(*) FROM sing_result;", $0).rows() }[0][0].integer, 1)
-        XCTAssertEqual(try upgraded.readWrite { try Database.userVersion(db: $0) }, 20)
+        XCTAssertEqual(try upgraded.readWrite { try Database.userVersion(db: $0) }, 21)
+    }
+
+    func testADatabaseFromBeforeBeatsCouldBeSetKeepsEachSectionsTempoAndClick() throws {
+        let path = NSTemporaryDirectory() + "lessons_covered_\(UUID().uuidString).sqlite"
+        do {
+            let older = try Database(path: path, migrations: Database.defaultMigrations.filter { $0.version < 21 })
+            try older.readWrite { handle in
+                let insert = "INSERT INTO lesson_section_state (lessonId, sectionId, tempo, clickOn) VALUES ('2026-11-29', 'score-1', 72, 0);"
+                try Database.execute(statement: insert, db: handle)
+            }
+        }
+        let lessons = LessonHistoryRepository(db: try Database(path: path))
+        XCTAssertEqual(try lessons.state(lessonId: "2026-11-29", sectionId: "score-1"), .init(tempo: 72, clickOn: false, covered: nil))
+        try lessons.setState(.init(tempo: 72, clickOn: false, covered: 4), lessonId: "2026-11-29", sectionId: "score-1")
+        XCTAssertEqual(try lessons.state(lessonId: "2026-11-29", sectionId: "score-1")?.covered, 4)
     }
 
     func testAPassIsKeptWithItsNumbers() throws {
@@ -91,6 +106,14 @@ final class LessonStorageTests: XCTestCase {
         try history.setState(.init(tempo: 72, clickOn: false), lessonId: "2026-11-29", sectionId: "score-1")
         try history.setState(.init(tempo: 76, clickOn: true), lessonId: "2026-11-29", sectionId: "score-1")
         XCTAssertEqual(try history.state(lessonId: "2026-11-29", sectionId: "score-1"), .init(tempo: 76, clickOn: true))
+    }
+
+    func testEachSectionRemembersHowManyBeatsHeCovers() throws {
+        try history.setState(.init(tempo: 66, clickOn: true, covered: 5), lessonId: "2026-12-01", sectionId: "score-1")
+        XCTAssertEqual(try history.state(lessonId: "2026-12-01", sectionId: "score-1")?.covered, 5)
+        try history.setState(.init(tempo: 66, clickOn: true, covered: 0), lessonId: "2026-12-01", sectionId: "score-1")
+        XCTAssertEqual(try history.state(lessonId: "2026-12-01", sectionId: "score-1")?.covered, 0)
+        XCTAssertNil(try history.state(lessonId: "2026-12-01", sectionId: "score-2"))
     }
 
     func testAResultTravelsToMemoryFlashWithItsTimeAsText() throws {

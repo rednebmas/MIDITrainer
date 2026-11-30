@@ -2,8 +2,11 @@ import XCTest
 @testable import MIDITrainer
 
 final class LessonDomainTests: XCTestCase {
-    private func pass(clean: Bool, tempo: Int = 80, clickOn: Bool = true, missed: [Int] = []) -> LessonPass {
-        LessonPass(tempo: tempo, clickOn: clickOn, share: clean ? 1 : 0.5, clean: clean, offMs: nil, leadMs: nil, missedBars: missed, metronome: nil)
+    private func pass(clean: Bool, tempo: Int = 80, clickOn: Bool = true, missed: [Int] = [], covered: Int? = nil) -> LessonPass {
+        LessonPass(
+            tempo: tempo, clickOn: clickOn, share: clean ? 1 : 0.5, clean: clean, offMs: nil, leadMs: nil, missedBars: missed,
+            metronome: nil, covered: covered
+        )
     }
 
     private func summary(_ date: String) -> LessonSummary {
@@ -51,6 +54,27 @@ final class LessonDomainTests: XCTestCase {
         XCTAssertEqual(raised.filled, 1)
         XCTAssertFalse(raised.isPassed)
         XCTAssertEqual(SectionProgress(passes: passes, tempo: 90, requirement: requirement).filled, 0)
+    }
+
+    func testWhereHeReadsAheadDotsCountCleanPassesWithAsManyBeatsCoveredAsHeHasSet() {
+        let passes = [pass(clean: true, covered: 2), pass(clean: true, covered: 2), pass(clean: true, covered: 3), pass(clean: false, covered: 3)]
+        let requirement = LessonSection.Requirement(cleanPasses: 2, share: 0.9)
+        XCTAssertTrue(SectionProgress(passes: passes, tempo: 80, covered: 2, requirement: requirement).isPassed)
+        let raised = SectionProgress(passes: passes, tempo: 80, covered: 3, requirement: requirement)
+        XCTAssertEqual(raised.filled, 1, "covering another beat empties the dots, and the passes stay")
+        XCTAssertEqual(SectionProgress(passes: passes, tempo: 80, covered: 0, requirement: requirement).filled, 0)
+        XCTAssertEqual(SectionProgress(passes: passes, tempo: 80, requirement: requirement).filled, 0)
+    }
+
+    func testAPassSaysHowManyBeatsWereCoveredOnlyWhereHeReadsAhead() throws {
+        let covered = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(pass(clean: true, covered: 3))) as? [String: Any])
+        XCTAssertEqual(covered["covered"] as? Int, 3)
+        let none = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(pass(clean: true, covered: 0))) as? [String: Any])
+        XCTAssertEqual(none["covered"] as? Int, 0, "he read ahead with nothing covered")
+        let plain = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(pass(clean: true))) as? [String: Any])
+        XCTAssertNil(plain["covered"])
+        let older = try JSONDecoder().decode(LessonPass.self, from: Data(#"{"tempo":60,"clickOn":true,"share":1,"clean":true,"missedBars":[]}"#.utf8))
+        XCTAssertNil(older.covered)
     }
 
     func testThreeShortPassesInARowOfferAnEighthSlower() {

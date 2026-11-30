@@ -85,7 +85,8 @@ final class SectionPlayerTests: XCTestCase {
 
     func testASectionThatHidesBeatsCoversTheOnesTheClickIsOnOnceHeIsIn() async {
         let chorus = LessonFixtures.bundle("2026-12-01").section("score-3")!
-        player.start(chorus, tempo: 60, clickOn: true, selection: nil)
+        player.start(chorus, tempo: 60, clickOn: true, selection: nil, covered: 2)
+        XCTAssertEqual(player.run?.beatsCovered, 2)
         now = 105
         player.tick()
         XCTAssertEqual(player.covered, [], "the click is running and he has not come in")

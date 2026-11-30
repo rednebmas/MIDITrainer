@@ -23,6 +23,15 @@ extension LessonPageModel {
         metronome.retune()
     }
 
+    /// Covers more beats of a section that has him read ahead, or fewer: as far as two full bars, or none at all.
+    func shiftCovered(of section: LessonSection, by amount: Int) {
+        guard let covered = book.covered(of: section) else { return }
+        let changed = section.coverable(covered + amount)
+        guard changed != covered else { return }
+        book.set(covered: changed, for: section)
+        restartIfPlaying(section)
+    }
+
     func toggleClick(of section: LessonSection) {
         book.set(clickOn: !book.clickOn(of: section), for: section)
         restartIfPlaying(section)

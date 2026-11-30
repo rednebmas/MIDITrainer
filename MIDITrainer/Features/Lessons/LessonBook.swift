@@ -47,13 +47,23 @@ final class LessonBook: ObservableObject {
         states[section.id]?.clickOn ?? true
     }
 
-    func progress(of section: LessonSection) -> SectionProgress {
-        SectionProgress(passes: passes(of: section), tempo: tempo(of: section), requirement: section.requirement)
+    /// How many beats are covered while he plays a section that has him read ahead: where he left the number,
+    /// or where the lesson starts it. Nil for any other section.
+    func covered(of section: LessonSection) -> Int? {
+        guard section.readsAhead, let start = section.hide else { return nil }
+        return section.coverable(states[section.id]?.covered ?? start)
     }
 
-    func set(tempo: Int? = nil, clickOn: Bool? = nil, for section: LessonSection) {
+    func progress(of section: LessonSection) -> SectionProgress {
+        SectionProgress(
+            passes: passes(of: section), tempo: tempo(of: section), covered: covered(of: section), requirement: section.requirement
+        )
+    }
+
+    func set(tempo: Int? = nil, clickOn: Bool? = nil, covered: Int? = nil, for section: LessonSection) {
         let state = LessonHistoryRepository.SectionState(
-            tempo: tempo ?? self.tempo(of: section), clickOn: clickOn ?? self.clickOn(of: section)
+            tempo: tempo ?? self.tempo(of: section), clickOn: clickOn ?? self.clickOn(of: section),
+            covered: covered ?? states[section.id]?.covered
         )
         states[section.id] = state
         try? history.setState(state, lessonId: lesson.id, sectionId: section.id)

@@ -5,8 +5,11 @@ import Foundation
 ///
 /// `lesson_result` holds one row per pass and per stretch of time, named by an id made up on the device that
 /// recorded it. A stretch still running is `isOpen` and is not uploaded until it ends.
-/// `lesson_section_state` holds the tempo and click choice he last left each section on, on this device.
+/// `lesson_section_state` holds the tempo and click choice he last left each section on, on this device, and
+/// how many beats he has covered there; `covered` is NULL until he changes the number the lesson starts on.
 nonisolated enum LessonSchema {
+    static let coveredBeats = ["ALTER TABLE lesson_section_state ADD COLUMN covered INTEGER;"]
+
     static let tables = [
         """
         CREATE TABLE lesson_result (

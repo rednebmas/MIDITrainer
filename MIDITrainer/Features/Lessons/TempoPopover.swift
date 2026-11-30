@@ -1,8 +1,17 @@
 import SwiftUI
 
-/// The small panel under a section's tempo: what it takes to pass, the tempo, and whether the click runs.
+/// The small panel under a section's tempo: what it takes to pass, the tempo, how many beats are covered where
+/// he reads ahead, and whether the click runs.
 struct TempoPopover: View {
-    static let size = CGSize(width: 292, height: 232)
+    private static let width = 292.0
+    private static let height = 232.0
+    private static let coveredRowHeight = 54.0
+    private static let spacing = 12.0
+
+    /// How big the panel is for `section`, for placing it on the page.
+    static func size(for section: LessonSection) -> CGSize {
+        CGSize(width: width, height: height + (section.readsAhead ? coveredRowHeight + spacing : 0))
+    }
 
     @ObservedObject var model: LessonPageModel
     let section: LessonSection
@@ -11,7 +20,7 @@ struct TempoPopover: View {
     private var clickOn: Bool { model.book.clickOn(of: section) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: Self.spacing) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(section.name).font(.system(size: 16, weight: .bold)).lineLimit(1)
                 Text(requirement).font(.system(size: 14)).foregroundStyle(LessonInk.soft)
@@ -22,6 +31,9 @@ struct TempoPopover: View {
                 Text("♩ \(tempo)").font(LessonInk.rounded(30)).monospacedDigit()
                 Spacer()
                 step("plus", by: LessonPageModel.tempoStep, label: "Faster")
+            }
+            if let covered = model.book.covered(of: section) {
+                coveredRow(covered)
             }
             HStack {
                 Text("Click while I play").font(.system(size: 15, weight: .semibold))
@@ -44,7 +56,7 @@ struct TempoPopover: View {
         .buttonStyle(.plain)
         .foregroundStyle(LessonInk.ink)
         .padding(14)
-        .frame(width: Self.size.width)
+        .frame(width: Self.width)
         .lessonGlass(in: RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 
@@ -53,11 +65,35 @@ struct TempoPopover: View {
         return "To pass: \(passes) clean \(passes == 1 ? "pass" : "passes") at \(tempo)"
     }
 
+    /// How many beats are covered while he plays, counting from the one he is on: none, up to two full bars.
+    private func coveredRow(_ covered: Int) -> some View {
+        HStack {
+            stepper("minus", label: "Cover one beat fewer", isEnabled: covered > 0) { model.shiftCovered(of: section, by: -1) }
+            Spacer()
+            VStack(spacing: 0) {
+                Text(covered == 0 ? "None" : "\(covered)").font(LessonInk.rounded(30)).monospacedDigit()
+                Text(CoveredBeats.caption(covered)).font(.system(size: 13)).foregroundStyle(LessonInk.soft)
+            }
+            .accessibilityElement(children: .combine)
+            Spacer()
+            stepper("plus", label: "Cover one more beat", isEnabled: covered < section.mostCovered) {
+                model.shiftCovered(of: section, by: 1)
+            }
+        }
+        .frame(height: Self.coveredRowHeight)
+    }
+
     private func step(_ symbol: String, by amount: Int, label: String) -> some View {
-        Button { model.shiftTempo(by: amount) } label: {
+        stepper(symbol, label: label) { model.shiftTempo(by: amount) }
+    }
+
+    private func stepper(_ symbol: String, label: String, isEnabled: Bool = true, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
             Image(systemName: symbol).font(.system(size: 18, weight: .semibold)).frame(width: 56, height: 44)
         }
         .buttonStyle(WellButtonStyle())
+        .disabled(!isEnabled)
+        .opacity(isEnabled ? 1 : 0.35)
         .accessibilityLabel(label)
     }
 }

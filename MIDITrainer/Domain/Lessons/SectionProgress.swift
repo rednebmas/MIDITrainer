@@ -1,16 +1,24 @@
 import Foundation
 
-/// The dots under a play button: clean passes at the tempo he is on now. Passes at other tempos stay in the
-/// history but fill no dots, so raising the tempo empties them.
+/// The dots under a play button: clean passes at the tempo he is on now and, where he reads ahead, with as
+/// many beats covered as he has set. Other passes stay in the history but fill no dots, so raising the tempo
+/// or covering another beat empties them.
 nonisolated struct SectionProgress: Equatable, Sendable {
     let needed: Int
     let done: Int
 
-    init(passes: [LessonPass], tempo: Int, requirement: LessonSection.Requirement) {
+    init(passes: [LessonPass], tempo: Int, covered: Int? = nil, requirement: LessonSection.Requirement) {
         needed = requirement.cleanPasses
-        done = passes.count { $0.clean && $0.tempo == tempo }
+        done = passes.count { $0.isClean(at: tempo, covered: covered) }
     }
 
     var isPassed: Bool { done >= needed }
     var filled: Int { min(done, needed) }
+}
+
+nonisolated extension LessonPass {
+    /// Whether this pass counts toward passing at `tempo` with `covered` beats covered.
+    func isClean(at tempo: Int, covered: Int?) -> Bool {
+        clean && self.tempo == tempo && self.covered == covered
+    }
 }

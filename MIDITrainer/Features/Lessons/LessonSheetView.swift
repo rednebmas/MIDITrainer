@@ -27,7 +27,7 @@ struct LessonSheetView: View {
 
     /// Beside the section's button, pulled up or in when it would leave the page.
     private func popoverCenter(for section: LessonSection) -> CGPoint {
-        let size = TempoPopover.size
+        let size = TempoPopover.size(for: section)
         let anchor = layout.point(section.anchor)
         let left = min(64 * layout.controlScale, layout.pageSize.width - size.width - 8)
         let top = min(max(anchor.y - 34 * layout.controlScale, 8), layout.pageSize.height - size.height - 12)

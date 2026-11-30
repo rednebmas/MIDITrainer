@@ -11,7 +11,7 @@ struct RunPillView: View {
             TimelineView(.periodic(from: .now, by: 1)) { moment in
                 Text(LessonTime.clock(model.book.seconds(on: run.section.id, at: moment.date))).monospacedDigit()
             }
-            Text("♩ \(run.tempo)" + (run.clickOn ? "" : " · no click"))
+            Text(setting)
             if let progress = progressText {
                 Text(progress).foregroundStyle(LessonInk.greenText)
             }
@@ -27,6 +27,12 @@ struct RunPillView: View {
         .padding(.trailing, 6)
         .frame(height: 44)
         .lessonGlass(in: Capsule())
+    }
+
+    /// How he is playing it: the tempo, the click when it is off, and the beats covered when he reads ahead.
+    private var setting: String {
+        (["♩ \(run.tempo)", run.clickOn ? nil : "no click", CoveredBeats.label(run.beatsCovered)] as [String?])
+            .compactMap { $0 }.joined(separator: " · ")
     }
 
     /// With no keyboard connected there is nothing to count, so only the click and the clock run.

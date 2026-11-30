@@ -34,7 +34,7 @@ nonisolated struct LessonSection: Codable, Equatable, Identifiable, Sendable {
     /// Where each beat sits on the page. A bundle written before beats could be covered has none.
     let columns: [LessonColumn]?
     /// How many beats are covered while he plays, counting from the one the music is on, when the lesson
-    /// has him read ahead.
+    /// has him read ahead. It is where the number starts: he changes it himself (`LessonBook.covered`).
     let hide: Int?
 
     var beats: Double {

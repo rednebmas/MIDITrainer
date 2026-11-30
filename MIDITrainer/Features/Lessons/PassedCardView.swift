@@ -11,8 +11,8 @@ struct PassedCardView: View {
                 GelDisc(symbol: "checkmark", tint: .green, size: 36, symbolSize: 16, isRaised: false)
                 VStack(alignment: .leading, spacing: 1) {
                     Text("\(card.section.name) passed").font(.system(size: 19, weight: .bold)).lineLimit(1)
-                    if let next = card.next {
-                        Text("Next: \(next.name)").font(.system(size: 14)).foregroundStyle(LessonInk.soft).lineLimit(1)
+                    if !detail.isEmpty {
+                        Text(detail).font(.system(size: 14)).foregroundStyle(LessonInk.soft).lineLimit(1)
                     }
                 }
                 Spacer(minLength: 12)
@@ -35,6 +35,12 @@ struct PassedCardView: View {
         .padding(.vertical, 18)
         .frame(maxWidth: 520)
         .lessonGlass(in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+    }
+
+    /// Under the title: how many beats were covered, where he reads ahead, and what comes next.
+    private var detail: String {
+        [CoveredBeats.label(card.covered).map { "With \($0)" }, card.next.map { "Next: \($0.name)" }]
+            .compactMap { $0 }.joined(separator: " · ")
     }
 
     private func tile(_ value: String, _ caption: String) -> some View {
