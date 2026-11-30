@@ -69,4 +69,16 @@ final class LessonPageDomainTests: XCTestCase {
         XCTAssertFalse(layout.scrolls)
         XCTAssertTrue(LessonPageLayout(container: CGSize(width: 1366, height: 1024), aspect: 792.0 / 612).scrolls)
     }
+
+    func testAStepShowsTheNextPartOfATallPageBeforeTheNextPage() {
+        var window = LessonWindow(top: 0, height: 1024, pageHeight: 2400)
+        XCTAssertNil(window.step(-1), "nothing above the top")
+        XCTAssertEqual(window.step(1), 904, "a little of what was showing stays")
+        window.top = 904
+        XCTAssertEqual(window.step(1), 1376, "the last step stops at the end of the page")
+        XCTAssertEqual(window.step(-1), 0)
+        window.top = 1376
+        XCTAssertNil(window.step(1), "at the end, so the next page")
+        XCTAssertNil(LessonWindow().step(1), "a page that fits has no parts")
+    }
 }

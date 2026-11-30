@@ -38,6 +38,7 @@ struct LessonsView: View {
         .fullScreenCover(item: $library.showing) { lesson in
             if let bundle = library.store.bundle(lesson.id) {
                 LessonPageView(lesson: bundle, store: library.store, keyboard: keyboard, settingsStore: settingsStore)
+                    .id(lesson.id)
             } else {
                 LessonUnreadableView()
             }

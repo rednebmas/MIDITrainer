@@ -6,6 +6,7 @@ struct LessonPageView: View {
     @EnvironmentObject private var library: LessonLibrary
     @Environment(\.scenePhase) private var scenePhase
     @State private var scroll = ScrollPosition(edge: .top)
+    @State private var seen = LessonWindow.Seen()
 
     /// How much of the page above the line being played stays on screen when it scrolls.
     private static let readAhead: CGFloat = 120
@@ -41,18 +42,40 @@ struct LessonPageView: View {
         if layout.scrolls {
             ScrollView(.vertical) { LessonSheetView(model: model, layout: layout) }
                 .scrollPosition($scroll)
+                .onScrollGeometryChange(for: LessonWindow.self) { LessonWindow($0) } action: { seen.window = $1 }
+                .onReceive(model.steps) { step($0, layout) }
                 .onChange(of: model.player.musicBar?.rect.y) { follow(model.player.musicBar, layout) }
-                .onChange(of: model.page) { scroll.scrollTo(edge: .top) }
+                .onChange(of: model.page) { old, _ in arrive(from: old, layout) }
         } else {
             LessonSheetView(model: model, layout: layout).frame(maxWidth: .infinity, maxHeight: .infinity)
+                .onAppear { seen.window = nil }
+                .onReceive(model.steps, perform: model.turn)
         }
+    }
+
+    /// A step shows the next part of a page too tall for the screen, and turns the page at its end. Until the
+    /// scroll view has said where it is, it is at the top.
+    private func step(_ direction: Int, _ layout: LessonPageLayout) {
+        let window = seen.window ?? LessonWindow(height: layout.container.height, pageHeight: layout.pageSize.height)
+        if let top = window.step(direction) { glide(to: top) } else { model.turn(by: direction) }
+    }
+
+    private func glide(to top: CGFloat) {
+        withAnimation(.easeInOut(duration: 0.3)) { scroll.scrollTo(y: top) }
     }
 
     /// On a page too tall for the screen, the line being played is kept in view.
     private func follow(_ bar: LessonBar?, _ layout: LessonPageLayout) {
         guard let bar, bar.page == model.page else { return }
-        withAnimation(.easeInOut(duration: 0.3)) {
-            scroll.scrollTo(y: max(layout.rect(bar.rect).minY - Self.readAhead, 0))
+        glide(to: max(layout.rect(bar.rect).minY - Self.readAhead, 0))
+    }
+
+    /// A new page shows the line being played, or its top, or its end when he came back to it.
+    private func arrive(from old: Int, _ layout: LessonPageLayout) {
+        if let bar = model.player.musicBar, bar.page == model.page {
+            follow(bar, layout)
+        } else {
+            scroll.scrollTo(edge: model.page < old ? .bottom : .top)
         }
     }
 

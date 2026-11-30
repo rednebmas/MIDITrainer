@@ -35,6 +35,7 @@ final class LessonPageModel: ObservableObject {
     @Published private(set) var offer: SlowerTempoOffer?
     @Published private(set) var hasKeyboard = false
     var focus: LessonSection?
+    let steps = PassthroughSubject<Int, Never>()
 
     private var runPasses: [LessonPass] = []
     private var keepsTempo = false

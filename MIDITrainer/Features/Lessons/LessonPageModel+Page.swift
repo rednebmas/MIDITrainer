@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 
 /// What he does on the page itself: the tempo and click of a section, turning pages, picking out bars, asking Claude.
@@ -40,11 +41,16 @@ extension LessonPageModel {
         popover = nil
     }
 
+    /// On through the lesson (1) or back (-1). The page view carries it out, because it knows what is on screen.
+    func step(_ direction: Int) {
+        steps.send(direction)
+    }
+
     func tapped(atX x: Double) {
         if x < Self.edge {
-            turn(by: -1)
+            step(-1)
         } else if x > 1 - Self.edge {
-            turn(by: 1)
+            step(1)
         } else {
             showsControls.toggle()
             popover = nil

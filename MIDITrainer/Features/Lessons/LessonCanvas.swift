@@ -32,6 +32,7 @@ final class LessonCanvasView: UIView, UIGestureRecognizerDelegate {
 
     private var shown: (number: Int, page: CGPDFPage?)?
     private let greenLayer = CAShapeLayer()
+    private lazy var drag = UIPanGestureRecognizer(target: self, action: #selector(dragged))
     private var isSelecting = false
 
     override init(frame: CGRect) {
@@ -42,7 +43,6 @@ final class LessonCanvasView: UIView, UIGestureRecognizerDelegate {
         restyle()
         registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (view: LessonCanvasView, _) in view.restyle() }
         addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped)))
-        let drag = UIPanGestureRecognizer(target: self, action: #selector(dragged))
         drag.delegate = self
         addGestureRecognizer(drag)
     }
@@ -100,9 +100,10 @@ final class LessonCanvasView: UIView, UIGestureRecognizerDelegate {
         model?.tapped(atX: fraction(tap.location(in: self)).x)
     }
 
-    /// Only a sideways drag is ours, so a tall page can still be scrolled up and down.
+    /// Only a sideways drag is ours, so a tall page can still be scrolled up and down. UIKit asks this of the
+    /// scroll view's own drag too, which must always be let through.
     override func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
-        guard let drag = recognizer as? UIPanGestureRecognizer else { return true }
+        guard recognizer === drag else { return true }
         let velocity = drag.velocity(in: self)
         return abs(velocity.x) > abs(velocity.y)
     }
@@ -124,10 +125,10 @@ final class LessonCanvasView: UIView, UIGestureRecognizerDelegate {
         }
     }
 
-    /// A drag that began off the music turns the page, like a swipe.
+    /// A drag that began off the music steps on or back, like a swipe.
     private func swiped(_ drag: UIPanGestureRecognizer) {
         let travel = drag.translation(in: self).x
-        if abs(travel) > 60 { model?.turn(by: travel < 0 ? 1 : -1) }
+        if abs(travel) > 60 { model?.step(travel < 0 ? 1 : -1) }
     }
 }
 
