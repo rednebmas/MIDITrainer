@@ -1,0 +1,40 @@
+import SwiftUI
+
+/// What is playing, at the top of the page: the section, its clock, the tempo, the pass he is on, and stop.
+struct RunPillView: View {
+    @ObservedObject var model: LessonPageModel
+    let run: SectionPlayer.Run
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Text(run.section.name).lineLimit(1)
+            TimelineView(.periodic(from: .now, by: 1)) { moment in
+                Text(LessonTime.clock(model.book.seconds(on: run.section.id, at: moment.date))).monospacedDigit()
+            }
+            Text("♩ \(run.tempo)" + (run.clickOn ? "" : " · no click"))
+            if let progress = progressText {
+                Text(progress).foregroundStyle(LessonInk.greenText)
+            }
+            Button(action: model.stop) {
+                GelDisc(symbol: "stop.fill", size: 30, symbolSize: 10, isRaised: false).frame(width: 44, height: 44)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Stop listening")
+        }
+        .font(LessonInk.rounded(15, .semibold))
+        .foregroundStyle(LessonInk.ink)
+        .padding(.leading, 16)
+        .padding(.trailing, 6)
+        .frame(height: 44)
+        .lessonGlass(in: Capsule())
+    }
+
+    /// With no keyboard connected there is nothing to count, so only the click and the clock run.
+    private var progressText: String? {
+        if let selection = run.selection { return "\(selection.label) on repeat" }
+        guard model.hasKeyboard else { return nil }
+        let needed = run.section.requirement.cleanPasses
+        let done = model.book.progress(of: run.section).done
+        return done >= needed ? "pass \(run.pass)" : "pass \(min(done + 1, needed)) of \(needed)"
+    }
+}

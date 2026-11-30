@@ -16,6 +16,7 @@ struct MIDITrainerApp: App {
     @StateObject private var cards: CardsModel
     @StateObject private var practiceSync: PracticeSyncModel
     @StateObject private var learningDeck = LearningDeckStore()
+    @StateObject private var lessons = LessonLibrary()
     @Environment(\.scenePhase) private var scenePhase
     private let capture: MIDICapture?
     private let playThrough: KeyboardPlayThrough
@@ -56,6 +57,7 @@ struct MIDITrainerApp: App {
                 .environmentObject(cards)
                 .environmentObject(practiceSync)
                 .environmentObject(learningDeck)
+                .environmentObject(lessons)
                 .onAppear {
                     bugReports.start()
                     midiService.attach(bluetoothMIDI)
@@ -76,6 +78,7 @@ struct MIDITrainerApp: App {
                 settingsStore.checkForDayRollover()
                 learningDeck.importPending()
                 practiceSync.appBecameActive()
+                Task { await lessons.refresh() }
             } else if newPhase == .background {
                 practiceSync.appEnteredBackground()
             }

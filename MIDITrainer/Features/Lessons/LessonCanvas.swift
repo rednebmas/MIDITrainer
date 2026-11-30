@@ -1,0 +1,121 @@
+import SwiftUI
+import UIKit
+
+/// One page of the lesson, drawn from the PDF as vector at the screen's own resolution, with the notes he
+/// has played painted green over it. Taps and drags are reported as fractions of the page.
+struct LessonCanvas: UIViewRepresentable {
+    @ObservedObject var model: LessonPageModel
+
+    func makeUIView(context: Context) -> LessonCanvasView {
+        let view = LessonCanvasView()
+        view.model = model
+        return view
+    }
+
+    func updateUIView(_ view: LessonCanvasView, context: Context) {
+        view.show(page: model.page, of: model.pages)
+        view.green = model.lesson.sections.flatMap(\.notes)
+            .filter { $0.page == model.page && model.player.green.contains($0.id) }
+            .map(\.rect)
+    }
+}
+
+final class LessonCanvasView: UIView, UIGestureRecognizerDelegate {
+    /// A note head's box is grown a little so the whole head changes color.
+    private static let notePadding = 0.15
+
+    weak var model: LessonPageModel?
+    var green: [LessonRect] = [] {
+        didSet { if green != oldValue { layoutGreen() } }
+    }
+
+    private var shown: (number: Int, page: CGPDFPage?)?
+    private let greenLayer = CAShapeLayer()
+    private var isSelecting = false
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        backgroundColor = .white
+        contentMode = .redraw
+        greenLayer.fillColor = LessonInk.playedNote.cgColor
+        greenLayer.compositingFilter = "screenBlendMode"
+        layer.addSublayer(greenLayer)
+        addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped)))
+        let drag = UIPanGestureRecognizer(target: self, action: #selector(dragged))
+        drag.delegate = self
+        addGestureRecognizer(drag)
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    func show(page number: Int, of pages: LessonPages) {
+        guard shown?.number != number else { return }
+        shown = (number, pages.page(number))
+        setNeedsDisplay()
+    }
+
+    override func draw(_ rect: CGRect) {
+        guard let context = UIGraphicsGetCurrentContext(), let page = shown?.page else { return }
+        LessonPages.draw(page, in: context, size: bounds.size)
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        greenLayer.frame = bounds
+        layoutGreen()
+    }
+
+    private func layoutGreen() {
+        let path = CGMutablePath()
+        for note in green {
+            let box = note.cgRect(in: bounds.size)
+            path.addRect(box.insetBy(dx: -box.width * Self.notePadding, dy: -box.height * Self.notePadding))
+        }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        greenLayer.path = path
+        CATransaction.commit()
+    }
+
+    private func fraction(_ point: CGPoint) -> (x: Double, y: Double) {
+        (point.x / max(bounds.width, 1), point.y / max(bounds.height, 1))
+    }
+
+    @objc private func tapped(_ tap: UITapGestureRecognizer) {
+        model?.tapped(atX: fraction(tap.location(in: self)).x)
+    }
+
+    /// Only a sideways drag is ours, so a tall page can still be scrolled up and down.
+    override func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
+        guard let drag = recognizer as? UIPanGestureRecognizer else { return true }
+        let velocity = drag.velocity(in: self)
+        return abs(velocity.x) > abs(velocity.y)
+    }
+
+    @objc private func dragged(_ drag: UIPanGestureRecognizer) {
+        let here = fraction(drag.location(in: self))
+        switch drag.state {
+        case .began:
+            let start = drag.location(in: self) - drag.translation(in: self)
+            isSelecting = model?.beginSelection(atX: fraction(start).x, y: fraction(start).y) ?? false
+            if isSelecting { model?.extendSelection(toX: here.x, y: here.y) }
+        case .changed:
+            if isSelecting { model?.extendSelection(toX: here.x, y: here.y) }
+        case .ended, .cancelled:
+            isSelecting ? model?.endSelection() : swiped(drag)
+            isSelecting = false
+        default:
+            break
+        }
+    }
+
+    /// A drag that began off the music turns the page, like a swipe.
+    private func swiped(_ drag: UIPanGestureRecognizer) {
+        let travel = drag.translation(in: self).x
+        if abs(travel) > 60 { model?.turn(by: travel < 0 ? 1 : -1) }
+    }
+}
+
+private func - (lhs: CGPoint, rhs: CGPoint) -> CGPoint {
+    CGPoint(x: lhs.x - rhs.x, y: lhs.y - rhs.y)
+}

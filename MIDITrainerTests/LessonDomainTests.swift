@@ -1,0 +1,99 @@
+import XCTest
+@testable import MIDITrainer
+
+final class LessonDomainTests: XCTestCase {
+    private func pass(clean: Bool, tempo: Int = 80, clickOn: Bool = true, missed: [Int] = []) -> LessonPass {
+        LessonPass(tempo: tempo, clickOn: clickOn, share: clean ? 1 : 0.5, clean: clean, offMs: nil, leadMs: nil, missedBars: missed, metronome: nil)
+    }
+
+    private func summary(_ date: String) -> LessonSummary {
+        LessonSummary(id: date, date: date, title: date, minutes: 20, pages: 1, hash: "")
+    }
+
+    func testARealBundleDecodes() {
+        let bundle = LessonFixtures.bundle("2026-11-29")
+        XCTAssertEqual(bundle.sections.map(\.id), ["score-1", "score-2", "score-3", "score-4", "score-5"])
+        XCTAssertEqual(bundle.pages.count, 3)
+        let comping = bundle.section("score-4")
+        XCTAssertEqual(comping?.beats, 72)
+        XCTAssertEqual(comping?.pages, [1, 2])
+        XCTAssertEqual(comping?.notes.filter { !$0.played }.isEmpty, false)
+        XCTAssertEqual(comping?.timingWindow, 0.1)
+        XCTAssertEqual(bundle.timers.map(\.id), ["free-play"])
+        XCTAssertEqual(bundle.section(after: "score-1")?.name, "Key of G")
+    }
+
+    func testAStepCheckedByAScriptNamesIt() {
+        let step = LessonFixtures.bundle("2026-12-07").section("step-2")
+        XCTAssertEqual(step?.verifier.script, "verifiers/land-on-beat-one.js")
+        XCTAssertEqual(step?.bars.count, 8)
+    }
+
+    func testDotsCountCleanPassesAtTheTempoHeIsOn() {
+        let passes = [pass(clean: true, tempo: 72), pass(clean: true, tempo: 72), pass(clean: false), pass(clean: true)]
+        let requirement = LessonSection.Requirement(cleanPasses: 2, share: 0.9)
+        XCTAssertTrue(SectionProgress(passes: passes, tempo: 72, requirement: requirement).isPassed)
+        let raised = SectionProgress(passes: passes, tempo: 80, requirement: requirement)
+        XCTAssertEqual(raised.filled, 1)
+        XCTAssertFalse(raised.isPassed)
+        XCTAssertEqual(SectionProgress(passes: passes, tempo: 90, requirement: requirement).filled, 0)
+    }
+
+    func testThreeShortPassesInARowOfferAnEighthSlower() {
+        let short = [pass(clean: false, tempo: 62, missed: [8]), pass(clean: false, tempo: 62, missed: [8, 12]), pass(clean: false, tempo: 62, missed: [3, 8])]
+        let offer = SlowerTempoOffer(recent: short, tempo: 62)
+        XCTAssertEqual(offer?.slower, 54)
+        XCTAssertEqual(offer?.message, "Bar 8 keeps slipping at ♩ 62")
+        XCTAssertNil(SlowerTempoOffer(recent: Array(short.dropFirst()), tempo: 62))
+        XCTAssertNil(SlowerTempoOffer(recent: short.dropLast() + [pass(clean: true, tempo: 62)], tempo: 62))
+        XCTAssertNil(SlowerTempoOffer(recent: short.map { _ in pass(clean: false, tempo: 62, clickOn: false) }, tempo: 62))
+    }
+
+    func testOverlappingStretchesAreCountedOnce() {
+        let start = Date(timeIntervalSince1970: 1000)
+        let total = LessonTime.total([(start, 60), (start.addingTimeInterval(30), 60), (start.addingTimeInterval(200), 10)])
+        XCTAssertEqual(total, 100)
+        XCTAssertEqual(LessonTime.clock(612), "10:12")
+        XCTAssertEqual(LessonTime.clock(0), "0:00")
+    }
+
+    func testALinkNamesItsNight() {
+        XCTAssertEqual(LessonLink.lessonId(in: URL(string: "miditrainer://lesson/2026-11-29")!), "2026-11-29")
+        XCTAssertEqual(LessonLink.lessonId(in: URL(string: "https://mflash-api.riker.tech/lessons/open/2026-12-07")!), "2026-12-07")
+        XCTAssertNil(LessonLink.lessonId(in: URL(string: "miditrainer://lesson/tonight")!))
+        XCTAssertNil(LessonLink.lessonId(in: URL(string: "https://mflash-api.riker.tech/lessons/2026-12-07")!))
+    }
+
+    func testTheShelfPutsTonightOnTop() {
+        let lessons = ["2026-11-28", "2026-11-29", "2026-11-30", "2026-12-02"].map(summary)
+        let shelf = LessonShelf(lessons: lessons, today: "2026-11-29")
+        XCTAssertEqual(shelf.featured?.id, "2026-11-29")
+        XCTAssertTrue(shelf.isTonight)
+        XCTAssertEqual(shelf.comingUp.map(\.id), ["2026-11-30", "2026-12-02"])
+        XCTAssertEqual(shelf.earlier.map(\.id), ["2026-11-28"])
+    }
+
+    func testWithNoLessonTonightTheNextOneLeads() {
+        let shelf = LessonShelf(lessons: ["2026-11-28", "2026-12-02", "2026-12-04"].map(summary), today: "2026-12-01")
+        XCTAssertEqual(shelf.featured?.id, "2026-12-02")
+        XCTAssertFalse(shelf.isTonight)
+        XCTAssertEqual(shelf.comingUp.map(\.id), ["2026-12-04"])
+        XCTAssertEqual(LessonShelf(lessons: [summary("2026-11-28")], today: "2026-12-01").featured?.id, "2026-11-28")
+    }
+
+    func testBarsOnRepeatSnapToWholeBarsLineByLine() {
+        let section = LessonFixtures.bundle("2026-11-29").section("score-4")!
+        let selection = BarSelection(sectionId: section.id, from: 6, to: 3)
+        XCTAssertEqual(selection.label, "bars 3 to 6")
+        XCTAssertEqual(selection.bars(of: section).map(\.number), [3, 4, 5, 6])
+        XCTAssertEqual(selection.rects(of: section, onPage: 1).count, 1)
+        XCTAssertEqual(selection.rects(of: section, onPage: 2).count, 1)
+        XCTAssertEqual(BarSelection(sectionId: section.id, from: 2, to: 2).label, "bar 2")
+    }
+
+    func testAResultCarriesItsPassAsText() {
+        let result = LessonResult(kind: .pass, lessonId: "2026-11-29", targetId: "score-1", at: Date(), device: "iPad", pass(clean: true))
+        XCTAssertEqual(result.pass?.tempo, 80)
+        XCTAssertNil(result.stretch)
+    }
+}

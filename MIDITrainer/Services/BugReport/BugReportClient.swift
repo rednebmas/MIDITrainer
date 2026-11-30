@@ -10,13 +10,18 @@ nonisolated struct BugReportClient {
     private let key: String
     private let session: URLSession
 
-    init?(bundle: Bundle = .main, session: URLSession = .shared) {
-        guard let key = bundle.object(forInfoDictionaryKey: "SwitchboardReportKey") as? String, !key.isEmpty else { return nil }
+    /// Each key files what is sent under one Switchboard project: bug reports under MIDITrainer, and lesson
+    /// questions (`lessonKey`) under the brain, where the piano coach is.
+    static let reportKey = "SwitchboardReportKey"
+    static let lessonKey = "SwitchboardLessonKey"
+
+    init?(keyNamed name: String = BugReportClient.reportKey, bundle: Bundle = .main, session: URLSession = .shared) {
+        guard let key = bundle.object(forInfoDictionaryKey: name) as? String, !key.isEmpty else { return nil }
         self.key = key
         self.session = session
     }
 
-    func send(_ payload: BugReportPayload) async throws {
+    func send(_ payload: some Encodable) async throws {
         var request = URLRequest(url: Self.endpoint)
         request.httpMethod = "POST"
         request.setValue(key, forHTTPHeaderField: "X-Report-Key")

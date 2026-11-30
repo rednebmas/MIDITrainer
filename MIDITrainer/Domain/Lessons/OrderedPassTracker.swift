@@ -5,10 +5,12 @@ import Foundation
 /// start over is dropped without being counted.
 nonisolated struct OrderedPassTracker {
     private static let restartPatience = 6
+    private static let openingNotes = 3
 
     private let firstKeys: Set<Int>
     private let lastNotes: Set<String>
-    private let restartProof: Int
+    /// The opening notes that, played again with none skipped, show he has gone back to the top.
+    private let opening: Set<String>
     private(set) var played: [Int] = []
     private var restart: [Int]?
 
@@ -17,7 +19,7 @@ nonisolated struct OrderedPassTracker {
         let lastBeat = targets.filter { !$0.grace }.map(\.beat).max()
         firstKeys = Set(targets.filter { $0.beat == firstBeat }.map(\.midi))
         lastNotes = Set(targets.filter { $0.beat == lastBeat && !$0.grace }.map(\.id))
-        restartProof = min(3, targets.count)
+        opening = Set(targets.prefix(Self.openingNotes).map(\.id))
     }
 
     /// Takes one key. Returns the keys of a pass when this key shows it to be over.
@@ -57,7 +59,7 @@ nonisolated struct OrderedPassTracker {
             return
         }
         fresh.append(midi)
-        if green(fresh).count >= restartProof {
+        if opening.isSubset(of: green(fresh)) {
             begin(with: fresh)
         } else {
             restart = fresh.count < Self.restartPatience ? fresh : nil

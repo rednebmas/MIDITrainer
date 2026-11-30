@@ -39,18 +39,22 @@ nonisolated struct ClickTrack: Equatable, Sendable {
     }
 
     /// The metronome by itself: no count-in and no music.
-    init(freeRunningFrom start: TimeInterval, settings: MetronomeSettings) {
+    init(freeRunningFrom start: TimeInterval, tempo: Int, beatsPerBar: Int, settings: MetronomeSettings) {
         self.start = start
-        tempo = Double(settings.freeTempo)
+        self.tempo = Double(tempo)
         countInBeats = 0
-        beatsPerBar = settings.freeBeats
-        pattern = settings.pattern(forBeats: settings.freeBeats)
+        self.beatsPerBar = beatsPerBar
+        pattern = settings.pattern(forBeats: beatsPerBar)
         clicksPerBeat = settings.clicksPerBeat
         test = settings.test == .countIn ? .none : settings.test
     }
 
     func time(ofClick index: Int) -> TimeInterval {
         start + Double(index) * 60 / tempo / Double(clicksPerBeat)
+    }
+
+    func firstClick(after time: TimeInterval) -> Int {
+        max(Int(((time - start) * tempo * Double(clicksPerBeat) / 60).rounded(.up)), 0)
     }
 
     /// The click at `index`, counted from the start of the count-in, or nil where it is silent.

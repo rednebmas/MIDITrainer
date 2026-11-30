@@ -1,0 +1,53 @@
+import XCTest
+@testable import MIDITrainer
+
+final class OrderedPassTrackerTests: XCTestCase {
+    private typealias Fixtures = LessonFixtures
+
+    private let notes = [
+        LessonFixtures.note("a", 60, 0, 1), LessonFixtures.note("b", 62, 1, 1), LessonFixtures.note("c", 64, 2, 1),
+        LessonFixtures.note("d", 65, 3, 1), LessonFixtures.note("e", 67, 4, 2), LessonFixtures.note("f", 72, 4, 2)
+    ]
+
+    private func green(_ keys: [Int]) -> Set<String> {
+        Set(WrittenNotesVerifier().verify(Fixtures.take(notes, keys.map { ($0, nil) }, clickOn: false)).green)
+    }
+
+    private func play(_ keys: [Int], on tracker: inout OrderedPassTracker) -> [[Int]] {
+        keys.compactMap { tracker.strike($0, green: green) }
+    }
+
+    func testAPassEndsWhenTheLastWrittenNotesArePlayed() {
+        var tracker = OrderedPassTracker(targets: notes)
+        XCTAssertEqual(play([60, 62, 64, 65, 67], on: &tracker), [])
+        XCTAssertEqual(play([72], on: &tracker), [[60, 62, 64, 65, 67, 72]])
+        XCTAssertEqual(tracker.played, [])
+    }
+
+    func testALastChordHeMissesPartOfStillEndsThePassOnTheNextKey() {
+        var tracker = OrderedPassTracker(targets: notes)
+        XCTAssertEqual(play([60, 62, 64, 65, 67], on: &tracker), [])
+        XCTAssertEqual(tracker.finishing(green: green), [60, 62, 64, 65, 67])
+        XCTAssertEqual(play([60], on: &tracker), [[60, 62, 64, 65, 67]])
+        XCTAssertEqual(tracker.played, [60])
+    }
+
+    func testStartingOverDropsTheRunHeAbandoned() {
+        var tracker = OrderedPassTracker(targets: notes)
+        XCTAssertEqual(play([60, 62, 64, 61, 60, 62, 64], on: &tracker), [])
+        XCTAssertEqual(tracker.played, [60, 62, 64])
+        XCTAssertEqual(play([65, 67, 72], on: &tracker), [[60, 62, 64, 65, 67, 72]])
+    }
+
+    func testAWrongKeyThatHappensToOpenTheSectionIsNotAStartOver() {
+        var tracker = OrderedPassTracker(targets: notes)
+        XCTAssertEqual(play([60, 62, 60, 64, 65, 67], on: &tracker), [])
+        XCTAssertEqual(play([72], on: &tracker), [[60, 62, 60, 64, 65, 67, 72]])
+    }
+
+    func testNothingIsFinishingBeforeTheLastNotes() {
+        var tracker = OrderedPassTracker(targets: notes)
+        _ = play([60, 62], on: &tracker)
+        XCTAssertNil(tracker.finishing(green: green))
+    }
+}

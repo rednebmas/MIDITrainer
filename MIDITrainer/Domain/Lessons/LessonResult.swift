@@ -37,6 +37,38 @@ nonisolated struct LessonResult: Codable, Equatable, Identifiable, Sendable {
         self.body = body
     }
 
+    /// Memory Flash takes and gives `at` as an ISO-8601 instant.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let stamp = try container.decode(String.self, forKey: .at)
+        guard let at = (try? Self.stampStyle.parse(stamp)) ?? (try? Date.ISO8601FormatStyle().parse(stamp)) else {
+            throw DecodingError.dataCorruptedError(forKey: .at, in: container, debugDescription: stamp)
+        }
+        self.init(
+            id: try container.decode(String.self, forKey: .id), kind: try container.decode(Kind.self, forKey: .kind),
+            lessonId: try container.decode(String.self, forKey: .lessonId),
+            targetId: try container.decode(String.self, forKey: .targetId), at: at,
+            device: try container.decode(String.self, forKey: .device), body: try container.decode(String.self, forKey: .body)
+        )
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
+        try container.encode(kind, forKey: .kind)
+        try container.encode(lessonId, forKey: .lessonId)
+        try container.encode(targetId, forKey: .targetId)
+        try container.encode(at.formatted(Self.stampStyle), forKey: .at)
+        try container.encode(device, forKey: .device)
+        try container.encode(body, forKey: .body)
+    }
+
+    private static let stampStyle = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
+
+    private enum CodingKeys: String, CodingKey {
+        case id, kind, lessonId, targetId, at, device, body
+    }
+
     var pass: LessonPass? { kind == .pass ? decoded() : nil }
     var stretch: LessonStretch? { kind == .time ? decoded() : nil }
 
