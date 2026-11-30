@@ -486,6 +486,11 @@ nonisolated final class PracticeEngine: ObservableObject {
         playbackScheduler.play(sequence: sequence)
     }
 
+    /// The stored session row is gone once a sync replaces this device's history.
+    func forgetSession() {
+        activeSession = nil
+    }
+
     private func ensureSession(for settings: PracticeSettingsSnapshot) throws -> (id: Int64, settingsSnapshotId: Int64, settings: PracticeSettingsSnapshot) {
         if let activeSession, activeSession.settings == settings {
             return activeSession

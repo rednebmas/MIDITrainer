@@ -32,6 +32,7 @@ final class PracticeModel: ObservableObject {
     @Published private(set) var currentStreak: Int = 0
     @Published private(set) var dayStreak: Int = 0
     @Published private(set) var questionsAnsweredToday: Int = 0
+    @Published private var questionsElsewhereToday: Int = 0
     @Published private(set) var dailyGoal: Int = 30
     @Published private(set) var latestFeedback: SequenceFeedback?
     @Published private(set) var selectedOutputName: String?
@@ -171,7 +172,7 @@ final class PracticeModel: ObservableObject {
 
                 // If melody source changed, clear the mistake queue and start fresh
                 if oldSettings.melodySourceType != newSettings.melodySourceType {
-                    self.schedulingCoordinator.clearQueue()
+                    if settingsStore.adoptedSettings != newSettings { self.schedulingCoordinator.clearQueue() }
 
                     if case .active = self.engine.state {
                         self.playQuestion()
@@ -234,11 +235,25 @@ final class PracticeModel: ObservableObject {
                 self?.refreshFirstTryAccuracy()
             }
             .store(in: &cancellables)
+
+        NotificationCenter.default.publisher(for: .practiceHistoryDidChange)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] notification in
+                self?.historyChangedBySync(replaced: notification.object as? Bool == true)
+            }
+            .store(in: &cancellables)
+    }
+
+    private func historyChangedBySync(replaced: Bool) {
+        if replaced { engine.forgetSession() }
+        schedulingCoordinator.reloadFromStore()
+        refreshFirstTryAccuracy()
+        refreshWeaknessEntries()
     }
 
     private func bindStats() {
         bindProperty(settingsStore.$currentStreak, to: \.currentStreak)
-        bindProperty(settingsStore.$questionsAnsweredToday, to: \.questionsAnsweredToday)
+        bindProperty(settingsStore.$questionsAnsweredToday.combineLatest($questionsElsewhereToday).map(+), to: \.questionsAnsweredToday)
         bindProperty(settingsStore.$dailyGoal, to: \.dailyGoal)
         bindProperty(settingsStore.$showChordSymbols, to: \.showChordSymbols)
         bindProperty(settingsStore.$showNoteOrbs, to: \.showNoteOrbs)
@@ -612,10 +627,12 @@ final class PracticeModel: ObservableObject {
             let accuracy = try? self.statsRepository.firstTryAccuracy(for: snapshot, limit: 1000, since: startOfToday)
             let history = try? self.statsRepository.sequenceHistory(for: snapshot, limit: 20)
             let dayStreak = (try? self.statsRepository.practiceDays()).map { PracticeDay.streak(playedDays: $0) } ?? 0
+            let elsewhere = (try? self.statsRepository.questionsFromOtherDevices(since: startOfToday)) ?? 0
             DispatchQueue.main.async {
                 self.firstTryAccuracy = accuracy
                 self.sequenceHistory = history ?? []
                 self.dayStreak = dayStreak
+                self.questionsElsewhereToday = elsewhere
             }
         }
     }

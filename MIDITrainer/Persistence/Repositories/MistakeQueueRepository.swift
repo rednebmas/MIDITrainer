@@ -13,8 +13,8 @@ nonisolated final class MistakeQueueRepository {
     func insert(seed: UInt64, settings: PracticeSettingsSnapshot, sourceName: String? = nil, clearance: Int = 3, now: Date = Date()) throws -> QueuedMistake {
         try db.readWrite { handle in
             let sql = """
-            INSERT INTO mistake_queue (seed, settingsJson, sourceName, currentClearance, clearanceUnit, totalFailures, questionsWaited, queuedAt)
-            VALUES (?, ?, ?, ?, ?, 1, 0, ?);
+            INSERT INTO mistake_queue (seed, settingsJson, sourceName, currentClearance, clearanceUnit, totalFailures, waitingSince, queuedAt)
+            VALUES (?, ?, ?, ?, ?, 1, \(SyncSchema.questionClock), ?);
             """
             var statement: OpaquePointer?
             guard sqlite3_prepare_v2(handle, sql, -1, &statement, nil) == SQLITE_OK else {
@@ -58,7 +58,8 @@ nonisolated final class MistakeQueueRepository {
     func loadAll() throws -> [QueuedMistake] {
         try db.readWrite { handle in
             let sql = """
-            SELECT id, seed, settingsJson, sourceName, currentClearance, totalFailures, questionsWaited, queuedAt, clearanceUnit
+            SELECT id, seed, settingsJson, sourceName, currentClearance, totalFailures,
+                   \(SyncSchema.questionClock) - waitingSince, queuedAt, clearanceUnit
             FROM mistake_queue
             WHERE clearedAt IS NULL
             ORDER BY queuedAt ASC;
@@ -106,7 +107,7 @@ nonisolated final class MistakeQueueRepository {
         try db.readWrite { handle in
             let sql = """
             UPDATE mistake_queue
-            SET currentClearance = ?, clearanceUnit = ?, totalFailures = ?, questionsWaited = ?
+            SET currentClearance = ?, clearanceUnit = ?, totalFailures = ?, waitingSince = \(SyncSchema.questionClock) - ?
             WHERE id = ?;
             """
             var statement: OpaquePointer?
@@ -131,26 +132,13 @@ nonisolated final class MistakeQueueRepository {
         }
     }
 
-    /// Increments questionsWaited for entries, optionally excluding a specific ID.
+    /// Counts one answered question, which ages every queued mistake except `excludedId`.
     func incrementAllCounters(excluding excludedId: Int64? = nil) throws {
         try db.readWrite { handle in
-            if let excludedId {
-                let sql = "UPDATE mistake_queue SET questionsWaited = questionsWaited + 1 WHERE id != ?;"
-                var statement: OpaquePointer?
-                guard sqlite3_prepare_v2(handle, sql, -1, &statement, nil) == SQLITE_OK else {
-                    throw DatabaseError.statementFailed(message: "Failed to prepare mistake_queue increment with exclusion")
-                }
-                defer { sqlite3_finalize(statement) }
-
-                sqlite3_bind_int64(statement, 1, excludedId)
-
-                guard sqlite3_step(statement) == SQLITE_DONE else {
-                    throw DatabaseError.statementFailed(message: "Failed to increment mistake_queue with exclusion")
-                }
-            } else {
-                let sql = "UPDATE mistake_queue SET questionsWaited = questionsWaited + 1;"
-                try Database.execute(statement: sql, db: handle)
-            }
+            try Database.execute(statement: "UPDATE sync_meta SET ticks = ticks + 1;", db: handle)
+            guard let excludedId else { return }
+            let hold = try SQLStatement("UPDATE mistake_queue SET waitingSince = waitingSince + 1 WHERE id = ?1;", handle)
+            try hold.run([.integer(excludedId)])
         }
     }
 

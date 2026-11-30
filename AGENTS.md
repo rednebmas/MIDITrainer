@@ -50,6 +50,18 @@ This repo is a SwiftUI iPad app: a MIDI-based piano trainer. The app plays a 1-b
 - **MIDI out:** one channel. Pitch bend goes right before each note-on, and `silence()` must release the note and center the bend on stop, tab change, or losing the output, so the keyboard isn't left detuned.
 - **Audio:** the sine and the spoken clips live on the shared `PianoSamplePlayer` engine. Regenerate clips with `scripts/tunerval_voice/generate.sh <voice_id>`.
 
+## Sync rules
+
+- **Opt-in, through Memory Flash:** nothing syncs until Sam turns it on in Settings. History, stats, the queues and the melody settings (`PracticeSettingsSnapshot`) sync; every other setting stays per device. Keep `PRIVACY.md` in step with what is uploaded.
+- **The server is a dumb list:** Memory Flash `/practice-sync` only orders each account's change batches. It never reads them, so all merging happens in `SyncRepository`.
+- **Changed rows are found by triggers:** repositories don't know about syncing. A new synced table goes in `SyncTable.all` (parents first) and gets its `gid` column and triggers from `SyncSchema` in a new migration.
+- **Global ids:** `gid` is device number × 2^40 + the row's original id. Never write it by hand, and never send a local row id: columns in `SyncTable.parents` travel as the parent's `gid`.
+- **Queue ageing is a shared clock:** each device counts the questions it answers (`sync_meta.ticks`) and syncs that count; the clock is the sum over devices (`SyncSchema.questionClock`). A queued mistake stores the clock reading its wait began at (`waitingSince`), so answering a question never rewrites the queue and every device computes the same `questionsWaited`. The old `mistake_queue.questionsWaited` column is dead; it stays only so an older build can still open the database.
+- **One device number per database per install:** a database that was replaced, restored, or copied to a new device gives its number up (`forgetDeviceIdentity`) and replays the account's changes from the start. Reusing a number would hand out global ids that already exist.
+- **Melody settings follow the queue:** a queued seed only regenerates the same melody under the same `PracticeSettingsSnapshot`, so that snapshot syncs through `synced_settings` (newest change wins). Settings that arrive by sync go through `SettingsStore.adopt`, which must not clear the queue: the device that made the change already did.
+- **Conflicts:** a row changed here and not yet uploaded beats an incoming copy; otherwise the later upload wins.
+- **Replacing history is always a choice:** a device with answers of its own never drops them without the alert, and a copy is saved first (`Database.backupBeforeSyncURL`).
+
 ## Bug report rules
 
 - **Where reports go:** a shake, or Report a Bug in Settings, posts text and a screenshot to the Switchboard report server (`switchboard/src/server`, Cloud Run `switchboard-reports` in the brain GCP project), which adds a card to this project's Switchboard backlog.

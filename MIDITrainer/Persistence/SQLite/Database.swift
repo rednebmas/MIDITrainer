@@ -19,6 +19,7 @@ nonisolated final class Database {
             throw DatabaseError.openFailed(message: String(cString: sqlite3_errmsg(handle)))
         }
         db = handle
+        sqlite3_busy_timeout(handle, 5000)
         self.migrations = migrations
         try migrateIfNeeded()
     }
@@ -55,6 +56,11 @@ extension Database {
         let urls = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)
         let baseURL = urls.first ?? URL(fileURLWithPath: NSTemporaryDirectory())
         return baseURL.appendingPathComponent("miditrainer.sqlite").path
+    }
+
+    /// Where this device's history is copied before a sync replaces it with the account's.
+    static var backupBeforeSyncURL: URL {
+        URL(fileURLWithPath: defaultPath()).deletingLastPathComponent().appendingPathComponent("miditrainer-before-sync.sqlite")
     }
 
     static let defaultMigrations: [Migration] = {
@@ -283,7 +289,8 @@ extension Database {
                 );
                 """,
                 "CREATE INDEX IF NOT EXISTS idx_tunerval_answer_at ON tunerval_answer(at);"
-            ])
+            ]),
+            SyncSchema.migration(version: 18, tables: SyncTable.all)
         ]
     }()
 }
@@ -294,7 +301,7 @@ enum DatabaseError: Error {
     case statementFailed(message: String)
 }
 
-extension Database {
+nonisolated extension Database {
     static func execute(statement: String, db: OpaquePointer) throws {
         var errMsg: UnsafeMutablePointer<Int8>?
         let result = sqlite3_exec(db, statement, nil, nil, &errMsg)
@@ -324,5 +331,19 @@ extension Database {
 nonisolated extension Database {
     func lastInsertedRowID(db: OpaquePointer) -> Int64 {
         sqlite3_last_insert_rowid(db)
+    }
+
+    func transaction<T>(_ block: (OpaquePointer) throws -> T) throws -> T {
+        try readWrite { handle in
+            try Database.execute(statement: "BEGIN IMMEDIATE;", db: handle)
+            do {
+                let result = try block(handle)
+                try Database.execute(statement: "COMMIT;", db: handle)
+                return result
+            } catch {
+                try? Database.execute(statement: "ROLLBACK;", db: handle)
+                throw error
+            }
+        }
     }
 }

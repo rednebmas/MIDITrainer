@@ -2,6 +2,17 @@ import Foundation
 import SQLite3
 
 extension StatsRepository {
+    /// Questions asked on this account's other devices since `date`, brought here by a sync.
+    func questionsFromOtherDevices(since date: Date) throws -> Int {
+        try db.readWrite { handle in
+            let sql = """
+            SELECT COUNT(*) FROM melody_sequence
+            WHERE createdAt >= ?1 AND gid / \(SyncSchema.deviceMultiplier) != (SELECT device FROM sync_meta);
+            """
+            return Int(try SQLStatement(sql, handle).rows([.real(date.timeIntervalSince1970)])[0][0].integer ?? 0)
+        }
+    }
+
     /// Distinct practice-day identifiers ("yyyy-MM-dd", 4am rollover) on which
     /// at least one question was asked.
     func practiceDays() throws -> Set<String> {
