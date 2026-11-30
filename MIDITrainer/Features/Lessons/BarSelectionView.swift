@@ -1,58 +1,30 @@
 import SwiftUI
 
-/// The bars picked out to repeat: a highlight on each line of them, and the chip that names and plays them.
+/// The bars picked out to repeat, marked the way music marks a repeat: a sign where they begin and a sign
+/// where they end. Nothing is drawn along the staves, because a box's edges read as more staff lines.
 struct BarSelectionView: View {
     @ObservedObject var model: LessonPageModel
     let layout: LessonPageLayout
 
-    private var scale: CGFloat { layout.scale }
-
     var body: some View {
         if let selection = model.selection, let section = model.selectedSection {
-            let rects = selection.rects(of: section, onPage: model.page).map(layout.rect)
-            ForEach(rects.indices, id: \.self) { index in
-                highlight(rects[index])
+            let bars = selection.bars(of: section)
+            let lines = selection.rects(of: section, onPage: model.page).map(layout.rect)
+            if let line = lines.first, let bar = bars.first, bar.page == model.page {
+                draw(sign(on: line, isStart: true, opensLine: section.opensItsLine(bar), of: section))
             }
-            if let last = rects.last {
-                chip(selection, section)
-                    .fixedSize()
-                    .padding(.leading, last.minX)
-                    .frame(width: layout.pageSize.width, alignment: .leading)
-                    .position(x: layout.pageSize.width / 2, y: last.maxY + 33 * scale)
+            if let line = lines.last, bars.last?.page == model.page {
+                draw(sign(on: line, isStart: false, of: section))
             }
         }
     }
 
-    private func highlight(_ rect: CGRect) -> some View {
-        let frame = rect.insetBy(dx: 0, dy: -9 * scale)
-        return RoundedRectangle(cornerRadius: 10 * scale, style: .continuous)
-            .fill(LessonInk.blue.opacity(0.13))
-            .overlay(RoundedRectangle(cornerRadius: 10 * scale, style: .continuous).strokeBorder(LessonInk.deepBlue.opacity(0.55), lineWidth: 2))
-            .frame(width: frame.width, height: frame.height)
-            .position(x: frame.midX, y: frame.midY)
-            .allowsHitTesting(false)
+    private func sign(on line: CGRect, isStart: Bool, opensLine: Bool = false, of section: LessonSection) -> RepeatSign {
+        let staff = section.staffHeight * layout.pageSize.height
+        return RepeatSign(line: line, isStart: isStart, opensLine: opensLine, staffHeight: staff, scale: layout.scale)
     }
 
-    private func chip(_ selection: BarSelection, _ section: LessonSection) -> some View {
-        HStack(spacing: 6) {
-            Button { model.play(section) } label: {
-                Label("Repeat \(selection.label)", systemImage: "repeat")
-                    .font(.system(size: 13, weight: .bold))
-                    .labelStyle(.titleAndIcon)
-            }
-            Button(action: model.clearSelection) {
-                Image(systemName: "xmark")
-                    .font(.system(size: 11, weight: .bold))
-                    .frame(width: 26, height: 26)
-                    .background(Color.white.opacity(0.25), in: Circle())
-            }
-            .accessibilityLabel("Stop repeating these bars")
-        }
-        .buttonStyle(.plain)
-        .foregroundStyle(.white)
-        .padding(.leading, 12)
-        .padding(.trailing, 4)
-        .frame(height: 32)
-        .background(GelFill(shape: Capsule()))
+    private func draw(_ sign: RepeatSign) -> some View {
+        sign.path.fill(LessonInk.repeatSign).allowsHitTesting(false)
     }
 }

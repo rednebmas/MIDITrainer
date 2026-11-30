@@ -15,6 +15,7 @@ enum LessonInk {
     static let deepGreen = Color(hex: "178a4c")
     /// Blue and green as text on the page, lighter in the dark so they stay readable on black.
     static let blueText = Color(dynamic("1a66d6", "6ab0ff"))
+    static let repeatSign = Color(dynamic("2b7fee", "4d9bff"))
     static let greenText = Color(dynamic("0e7a43", "4fd78a"))
     /// The mockup's softer text on the Lessons tab.
     static let softLabel = Color(UIColor { $0.userInterfaceStyle == .dark ? .secondaryLabel : UIColor(Color(hex: "4a4a50")) })

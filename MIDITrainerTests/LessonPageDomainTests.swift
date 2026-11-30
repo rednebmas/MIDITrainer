@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 @testable import MIDITrainer
 
@@ -80,5 +81,35 @@ final class LessonPageDomainTests: XCTestCase {
         window.top = 1376
         XCTAssertNil(window.step(1), "at the end, so the next page")
         XCTAssertNil(LessonWindow().step(1), "a page that fits has no parts")
+    }
+
+    func testAStaffIsMeasuredFromItsNoteHeads() {
+        let single = lesson.section("score-1")!
+        XCTAssertEqual(single.staffHeight, single.bars[0].rect.height, accuracy: 0.0003)
+        let grand = lesson.section("score-5")!
+        XCTAssertEqual(grand.staffHeight, single.staffHeight, accuracy: 0.0003)
+        XCTAssertGreaterThan(grand.bars[0].rect.height, 2 * grand.staffHeight)
+    }
+
+    func testARepeatSignPutsItsDotsOnTheTopAndBottomStaves() {
+        let line = CGRect(x: 100, y: 200, width: 300, height: 120)
+        let start = RepeatSign(line: line, isStart: true, staffHeight: 40, scale: 1)
+        XCTAssertEqual(start.dots.map(\.y), [215, 225, 295, 305])
+        XCTAssertTrue(start.dots.allSatisfy { $0.x > line.minX }, "inside the bars it opens")
+        let end = RepeatSign(line: line, isStart: false, staffHeight: 40, scale: 1)
+        XCTAssertTrue(end.dots.allSatisfy { $0.x < line.maxX }, "inside the bars it closes")
+        let oneStaff = RepeatSign(line: CGRect(x: 0, y: 0, width: 300, height: 40), isStart: true, staffHeight: 40, scale: 1)
+        XCTAssertEqual(Set(oneStaff.dots.map(\.y)), [15, 25])
+    }
+
+    func testASignThatOpensALineStandsBeforeTheStaffClearOfTheClef() {
+        let comping = lesson.section("score-4")!
+        XCTAssertTrue(comping.opensItsLine(comping.bar(numbered: 1)!))
+        XCTAssertFalse(comping.opensItsLine(comping.bar(numbered: 3)!))
+        XCTAssertTrue(comping.opensItsLine(comping.bar(numbered: 5)!), "the first bar of the next page")
+        let line = CGRect(x: 100, y: 200, width: 300, height: 40)
+        let sign = RepeatSign(line: line, isStart: true, opensLine: true, staffHeight: 40, scale: 1)
+        XCTAssertTrue(sign.dots.allSatisfy { $0.x < line.minX })
+        XCTAssertLessThan(sign.path.boundingRect.maxX, line.minX)
     }
 }

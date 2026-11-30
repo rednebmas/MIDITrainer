@@ -16,6 +16,8 @@ nonisolated struct BarSelection: Equatable, Sendable {
         from == to ? "bar \(from)" : "bars \(from) to \(to)"
     }
 
+    var repeatLabel: String { "\(label) on repeat" }
+
     func bars(of section: LessonSection) -> [LessonBar] {
         section.bars.filter { (from...to).contains($0.number) }
     }

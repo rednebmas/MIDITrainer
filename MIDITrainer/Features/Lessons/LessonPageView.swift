@@ -97,6 +97,11 @@ struct LessonChromeView: View {
                     .padding(.top, 30)
                     .padding(.trailing, 12)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+            } else if let selection = model.selection, let section = model.selectedSection, model.player.run == nil {
+                RepeatPillView(model: model, selection: selection, section: section)
+                    .padding(.top, model.showsControls ? 76 : 30)
+                    .padding(.trailing, 12)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
             }
             if let card = model.card, !model.showsMetronome {
                 PassedCardView(model: model, card: card)

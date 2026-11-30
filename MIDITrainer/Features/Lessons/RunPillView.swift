@@ -31,7 +31,7 @@ struct RunPillView: View {
 
     /// With no keyboard connected there is nothing to count, so only the click and the clock run.
     private var progressText: String? {
-        if let selection = run.selection { return "\(selection.label) on repeat" }
+        if let selection = run.selection { return selection.repeatLabel }
         guard model.hasKeyboard else { return nil }
         let needed = run.section.requirement.cleanPasses
         let done = model.book.progress(of: run.section).done

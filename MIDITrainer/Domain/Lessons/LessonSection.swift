@@ -14,6 +14,8 @@ nonisolated struct LessonSection: Codable, Equatable, Identifiable, Sendable {
     }
 
     static let defaultWindow = 0.1
+    /// A staff is four spaces tall, and a note head a little taller than one of them.
+    private static let noteHeadsInAStaff = 3.76
     /// The tempos a section can be played at.
     static let tempos = 30...240
 
@@ -36,12 +38,24 @@ nonisolated struct LessonSection: Codable, Equatable, Identifiable, Sendable {
 
     var timingWindow: Double { window ?? Self.defaultWindow }
 
+    /// How tall one staff of this music is, as a share of the page. A bar's rect covers every staff of its
+    /// line, so one staff is measured from the note heads.
+    var staffHeight: Double {
+        let head = notes.filter { !$0.grace }.map(\.rect.height).max()
+        return head.map { $0 * Self.noteHeadsInAStaff } ?? bars.first?.rect.height ?? 0
+    }
+
     var pages: [Int] {
         Array(Set(bars.map(\.page))).sorted()
     }
 
     func bar(numbered number: Int) -> LessonBar? {
         bars.first { $0.number == number }
+    }
+
+    /// Whether `bar` is the first on its line of music, where the clef stands.
+    func opensItsLine(_ bar: LessonBar) -> Bool {
+        !bars.contains { $0.page == bar.page && $0.rect.y == bar.rect.y && $0.rect.x < bar.rect.x }
     }
 
     /// The bar the music is in at `beat`, counted from the start of the section.
