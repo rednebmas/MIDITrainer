@@ -70,6 +70,19 @@ Memory Flash's server and its converter read this format (`docs/midi-recordings.
 
 It tries when a session finishes and after every "yes" from the server (so at launch, on returning to the foreground and when the network comes back), and never while recording is not allowed. Offline, files wait; past 200 MB of waiting files the oldest are dropped.
 
+## Getting sessions straight off the device
+
+```bash
+scripts/pull-capture-live.sh [ipad|iphone]
+```
+
+Copies every session still on the device, the one being written included, into `~/Library/Application Support/piano-coach/midi/live/`, writes a `.mid` beside each, and prints one line per session: start, last event, note count, markers, and whether it is still open. Nothing waits for a session to end or upload. It only reads from the device, and needs the Bash sandbox off.
+
+- The device must be reachable by `devicectl` and running a development-signed build (`scripts/deploy-to-ipad.sh`); a TestFlight or App Store build's files can't be read. Either failure is reported in one line.
+- The session being written is copied as it is at that moment. Its last line can be cut off, which the converter skips.
+- Conversion and the listing are Memory Flash's `scripts/midi-sessions.sh`, the same converter its download script uses, found through `MEMORYFLASH_DIR` (default `~/code/memoryflash`).
+- A session that has already been uploaded is no longer on the device; get it with Memory Flash's `scripts/midi-recordings.sh sam@riker.tech`.
+
 ## Staying awake in the background
 
 `UIBackgroundModes` declares `audio` and `bluetooth-central`.
