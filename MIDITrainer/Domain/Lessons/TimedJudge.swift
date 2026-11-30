@@ -1,15 +1,18 @@
 import Foundation
 
 /// Judges a run played to the click: a note counts when it lands in time, and a pass ends with the loop.
+/// His first notes are the start: until he comes in, after the count-in or after a time through in which he
+/// played nothing, the loop waits a bar at a time. Once he is in it never waits.
 nonisolated struct TimedJudge: RunJudge {
     /// The page turns this many beats before the music reaches it, so he can read ahead.
     private static let pageTurnLeadBeats = 1.0
 
-    let loop: LessonLoop
+    private(set) var loop: LessonLoop
     private let base: LessonTake
     private let verifier: LessonVerifier
     private var hits = LessonHits()
     private var judged = 0
+    private var isWaiting = true
     private var shownPass = 1
     private(set) var green: Set<String> = []
 
@@ -22,12 +25,15 @@ nonisolated struct TimedJudge: RunJudge {
     private var reach: Double { loop.beats(base.window) }
 
     mutating func strike(_ midi: Int, at time: TimeInterval) -> [JudgedPass] {
-        hits.strike(midi: midi, loopBeat: loop.loopBeat(at: time))
+        wait(until: time)
+        isWaiting = false
+        hits.strike(midi: midi, at: time)
         refresh(at: time)
         return []
     }
 
     mutating func advance(to time: TimeInterval) -> [JudgedPass] {
+        wait(until: time)
         var ended: [JudgedPass] = []
         while loop.loopBeat(at: time) >= Double(judged + 1) * loop.length + reach {
             ended += judgeNext()
@@ -49,6 +55,7 @@ nonisolated struct TimedJudge: RunJudge {
     }
 
     func bar(at time: TimeInterval) -> LessonBar? {
+        guard !isWaiting else { return base.bars.first }
         let ahead = max(loop.loopBeat(at: time) + Self.pageTurnLeadBeats, 0)
         let beat = loop.sectionBeat(ofLoopBeat: ahead)
         return base.bars.last { $0.beat <= beat } ?? base.bars.first
@@ -56,6 +63,15 @@ nonisolated struct TimedJudge: RunJudge {
 
     private func take(_ pass: Int) -> LessonTake {
         base.with(played: hits.played(inPass: pass, of: loop, window: base.window))
+    }
+
+    /// Moves the loop on by every whole bar that has gone by since his first note was due.
+    private mutating func wait(until time: TimeInterval) {
+        guard isWaiting else { return }
+        let firstNote = (base.targets.map(\.beat).min() ?? loop.firstBeat) - loop.firstBeat
+        let due = Double(judged) * loop.length + firstNote - LessonHits.graceLeadBeats - reach
+        let bars = ((loop.loopBeat(at: time) - due) / loop.beatsPerBar).rounded(.down)
+        if bars >= 1 { loop = loop.delayed(byBeats: bars * loop.beatsPerBar) }
     }
 
     private mutating func refresh(at time: TimeInterval) {
@@ -69,7 +85,10 @@ nonisolated struct TimedJudge: RunJudge {
         judged += 1
         hits.forget(before: judged, of: loop)
         let ownEnd = loop.firstBeat + loop.length - LessonHits.graceLeadBeats - reach
-        guard take.played.contains(where: { ($0.beat ?? 0) < ownEnd }) else { return [] }
+        guard take.played.contains(where: { ($0.beat ?? 0) < ownEnd }) else {
+            isWaiting = !hits.hasBegun(pass: judged, of: loop, window: base.window)
+            return []
+        }
         return [JudgedPass(take: take, verdict: verifier.verify(take))]
     }
 }

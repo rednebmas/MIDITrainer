@@ -28,13 +28,12 @@ final class LessonTimingTests: XCTestCase {
 
     func testAKeyJustBeforeTheOneBelongsToBothPasses() {
         var hits = LessonHits()
-        hits.strike(midi: 60, loopBeat: 0.02)
-        hits.strike(midi: 62, loopBeat: 11.8)
-        hits.strike(midi: 64, loopBeat: 12.1)
-        hits.strike(midi: 65, loopBeat: 13)
-        XCTAssertEqual(hits.played(inPass: 0, of: loop, window: 0.1), [
-            .init(midi: 60, beat: 0.02), .init(midi: 62, beat: 11.8), .init(midi: 64, beat: 12.1)
-        ])
+        for (midi, beat) in [(60, 0.02), (62, 11.8), (64, 12.1), (65, 13)] {
+            hits.strike(midi: midi, at: loop.time(ofLoopBeat: beat))
+        }
+        let first = hits.played(inPass: 0, of: loop, window: 0.1)
+        XCTAssertEqual(first.map(\.midi), [60, 62, 64])
+        XCTAssertEqual(first[2].beat ?? 0, 12.1, accuracy: 1e-9)
         let second = hits.played(inPass: 1, of: loop, window: 0.1)
         XCTAssertEqual(second.map(\.midi), [62, 64, 65])
         XCTAssertEqual(second[0].beat ?? 0, -0.2, accuracy: 1e-9)
@@ -42,8 +41,18 @@ final class LessonTimingTests: XCTestCase {
 
     func testKeysFromTheCountInAreNotInAnyPass() {
         var hits = LessonHits()
-        hits.strike(midi: 60, loopBeat: -2)
+        hits.strike(midi: 60, at: loop.time(ofLoopBeat: -2))
         XCTAssertEqual(hits.played(inPass: 0, of: loop, window: 0.1), [])
+        XCTAssertFalse(hits.hasBegun(pass: 0, of: loop, window: 0.1))
+    }
+
+    func testAKeyIsPlacedOnWhereverTheLoopNowStarts() {
+        var hits = LessonHits()
+        hits.strike(midi: 60, at: loop.time(ofLoopBeat: 3))
+        let later = loop.delayed(byBeats: 3)
+        XCTAssertEqual(later.firstOne, 103)
+        XCTAssertEqual(hits.played(inPass: 0, of: later, window: 0.1).first?.beat ?? -1, 0, accuracy: 1e-9)
+        XCTAssertTrue(hits.hasBegun(pass: 0, of: later, window: 0.1))
     }
 
     func testTheCountInClicksEveryBeatWhateverIsSilencedAfterIt() {

@@ -68,8 +68,59 @@ final class LessonJudgeTests: XCTestCase {
         XCTAssertEqual(judge.finish(at: 109.5), [], "counted once")
     }
 
+    func testComingInABarLateStartsThePassOnThatBar() {
+        var judge = timed()
+        XCTAssertEqual(judge.advance(to: 107), [])
+        _ = judge.strike(60, at: 108.03)
+        XCTAssertEqual(judge.green, ["a"], "his first note is the start, a bar after the count-in ended")
+        _ = judge.strike(62, at: 112)
+        XCTAssertEqual(judge.green, ["a", "b"])
+        XCTAssertEqual(judge.advance(to: 116.2).map(\.verdict.share), [1])
+        XCTAssertEqual(judge.passNumber(at: 116.2), 2)
+    }
+
+    func testComingInDuringTheFirstBarLeavesTheLoopWhereItIs() {
+        var judge = timed()
+        _ = judge.strike(61, at: 106)
+        _ = judge.strike(62, at: 108)
+        XCTAssertEqual(judge.green, ["b"])
+    }
+
+    func testThePageWaitsOnTheFirstBarUntilHeComesIn() {
+        var judge = timed()
+        _ = judge.advance(to: 107.5)
+        XCTAssertEqual(judge.page(at: 107.5), 1)
+        _ = judge.advance(to: 115.5)
+        XCTAssertEqual(judge.page(at: 115.5), 1)
+        XCTAssertEqual(judge.passNumber(at: 115.5), 1)
+    }
+
+    func testAfterATimeThroughWithNothingPlayedHisNextNotesAreTheStart() {
+        var judge = timed()
+        _ = judge.strike(60, at: 104)
+        _ = judge.strike(62, at: 108)
+        XCTAssertEqual(judge.advance(to: 112.2).count, 1)
+        XCTAssertEqual(judge.advance(to: 120.2), [], "he sat the second time through out")
+        _ = judge.advance(to: 123)
+        _ = judge.strike(60, at: 124.02)
+        XCTAssertEqual(judge.green, ["a"])
+        _ = judge.strike(62, at: 128)
+        XCTAssertEqual(judge.advance(to: 132.2).map(\.verdict.share), [1])
+    }
+
+    func testOnceHeIsInTheLoopNeverWaits() {
+        var judge = timed()
+        _ = judge.strike(60, at: 104)
+        _ = judge.strike(62, at: 108)
+        XCTAssertEqual(judge.advance(to: 112.2).count, 1)
+        _ = judge.advance(to: 115.9)
+        _ = judge.strike(62, at: 116)
+        XCTAssertEqual(judge.green, ["b"], "he missed the first bar and kept going, so bar 2 is still bar 2")
+    }
+
     func testThePageTurnsABeatBeforeTheMusicReachesIt() {
-        let judge = timed()
+        var judge = timed()
+        _ = judge.strike(60, at: 104)
         XCTAssertEqual(judge.page(at: 101), 1)
         XCTAssertEqual(judge.page(at: 106.9), 1)
         XCTAssertEqual(judge.page(at: 107.1), 2)

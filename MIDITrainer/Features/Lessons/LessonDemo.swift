@@ -3,9 +3,10 @@ import Combine
 import Foundation
 
 /// Plays a lesson's sections by itself, for checking the Lessons tab where nobody can play: the Simulator, or
-/// the iPad with no one at the piano. Launch with `LESSON_DEMO=clean` (every note in time) or `sloppy` (it
-/// misses a bar, so passes fall short). `LESSON_DEMO_PLAY=<section id>` presses play once the lesson opens,
-/// and `LESSON_DEMO_MUTE=1` keeps the click silent while everything else runs.
+/// the iPad with no one at the piano. Launch with `LESSON_DEMO=clean` (every note in time), `sloppy` (it
+/// misses a bar, so passes fall short) or `late` (it comes in two bars after the count-in ends).
+/// `LESSON_DEMO_PLAY=<section id>` presses play once the lesson opens, and `LESSON_DEMO_MUTE=1` keeps the
+/// click silent while everything else runs.
 ///
 /// What the demo plays is not Sam's playing, so none of it may reach his records: its passes go to a scratch
 /// database that is never uploaded, and on a real device its keys are handed straight to the app instead of
@@ -15,6 +16,7 @@ final class LessonDemo {
     private enum Style: String {
         case clean
         case sloppy
+        case late
     }
 
     static var mutesClick: Bool { ProcessInfo.processInfo.environment["LESSON_DEMO_MUTE"] != nil }
@@ -36,6 +38,7 @@ final class LessonDemo {
     #endif
     private static let graceLeadBeats = 0.15
     private static let missedBar = 2
+    private static let lateBars = 2.0
 
     private let style: Style
     private let keyboard: CoreMIDIAdapter
@@ -79,14 +82,14 @@ final class LessonDemo {
         demoKeyboard.connect(to: keyboard)
         #endif
         let notes = (run.selection?.notes(of: run.section) ?? run.section.notes).filter(\.isTarget).filter(isPlayed)
-        let loop = player.loop
+        let loop = player.loop.map { style == .late ? $0.delayed(byBeats: Self.lateBars * $0.beatsPerBar) : $0 }
         playing = Task { [weak self] in
             if let loop { await self?.play(notes, on: loop) } else { await self?.playInOrder(notes) }
         }
     }
 
     private func isPlayed(_ note: LessonNote) -> Bool {
-        style == .clean || note.bar != Self.missedBar
+        style != .sloppy || note.bar != Self.missedBar
     }
 
     private func play(_ notes: [LessonNote], on loop: LessonLoop) async {

@@ -24,6 +24,11 @@ nonisolated struct LessonLoop: Equatable, Sendable {
         firstOne = start + beatsPerBar * 60 / tempo
     }
 
+    /// The same grid, begun this many beats later.
+    func delayed(byBeats beats: Double) -> LessonLoop {
+        LessonLoop(tempo: tempo, beatsPerBar: beatsPerBar, firstBeat: firstBeat, length: length, startingAt: start + beats * secondsPerBeat)
+    }
+
     func loopBeat(at time: TimeInterval) -> Double {
         (time - firstOne) / secondsPerBeat
     }
