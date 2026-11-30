@@ -11,18 +11,6 @@ protocol SectionClick: AnyObject {
 
 /// Plays one section: count-in, click, and listening, pass after pass until it is stopped. Play always listens.
 final class SectionPlayer: ObservableObject {
-    struct Run: Equatable {
-        let section: LessonSection
-        let tempo: Int
-        let clickOn: Bool
-        let selection: BarSelection?
-        var pass = 1
-
-        /// What is being played: the bars on repeat, or the whole section.
-        var bars: [LessonBar] { selection?.bars(of: section) ?? section.bars }
-        var notes: [LessonNote] { selection?.notes(of: section) ?? section.notes }
-    }
-
     struct Finished {
         let run: Run
         let pass: JudgedPass
@@ -38,6 +26,8 @@ final class SectionPlayer: ObservableObject {
     @Published private(set) var musicBar: LessonBar?
     /// The page to show while he plays, which is turned to a little before the music reaches it.
     @Published private(set) var musicPage: Int?
+    /// The beats covered now, in a section that has him read ahead: he must have read them already.
+    @Published private(set) var covered: [LessonColumn] = []
     let finished = PassthroughSubject<Finished, Never>()
     /// The grid of the run now playing to the click.
     var loop: LessonLoop? { (judge as? TimedJudge)?.loop }
@@ -85,6 +75,7 @@ final class SectionPlayer: ObservableObject {
         self.run = nil
         musicBar = nil
         musicPage = nil
+        covered = []
         green = []
         for pass in ended {
             finished.send(Finished(run: run, pass: pass))
@@ -136,6 +127,8 @@ final class SectionPlayer: ObservableObject {
         if musicBar != bar { musicBar = bar }
         let page = judge.page(at: now)
         if musicPage != page { musicPage = page }
+        let covered = run?.covered(atBeat: judge.beat(at: now)) ?? []
+        if self.covered != covered { self.covered = covered }
     }
 
     private func report(_ ended: [JudgedPass]) {

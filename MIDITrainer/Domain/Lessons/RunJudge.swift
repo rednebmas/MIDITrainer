@@ -18,6 +18,9 @@ nonisolated protocol RunJudge {
     func bar(at time: TimeInterval) -> LessonBar?
     /// The page to show, which can be turned to before the music reaches it.
     func page(at time: TimeInterval) -> Int?
+    /// The beat the music is on, counted from the start of the section, for covering what he must already
+    /// have read. Nil until he has come in.
+    func beat(at time: TimeInterval) -> Double?
 }
 
 nonisolated extension RunJudge {

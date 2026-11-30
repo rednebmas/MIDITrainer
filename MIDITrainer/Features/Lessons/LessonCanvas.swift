@@ -2,8 +2,9 @@ import SwiftUI
 import UIKit
 
 /// One page of the lesson, drawn from the PDF as vector at the screen's own resolution, with the notes he
-/// has played painted green over it. In the dark the sheet is inverted, white on black, and the green stays
-/// green. Taps and drags are reported as fractions of the page.
+/// has played painted green over it, and a card over each beat he has to have read already. In the dark the
+/// sheet is inverted, white on black, and the green stays green. Taps and drags are reported as fractions of
+/// the page.
 struct LessonCanvas: UIViewRepresentable {
     @ObservedObject var model: LessonPageModel
 
@@ -18,6 +19,7 @@ struct LessonCanvas: UIViewRepresentable {
         view.green = model.lesson.sections.flatMap(\.notes)
             .filter { $0.page == model.page && model.player.green.contains($0.id) }
             .map(\.rect)
+        view.covered = LessonRect.runs(of: model.player.covered.filter { $0.page == model.page }.map(\.rect))
     }
 }
 
@@ -29,9 +31,13 @@ final class LessonCanvasView: UIView, UIGestureRecognizerDelegate {
     var green: [LessonRect] = [] {
         didSet { if green != oldValue { layoutGreen() } }
     }
+    var covered: [LessonRect] = [] {
+        didSet { if covered != oldValue { layoutCovers() } }
+    }
 
     private var shown: (number: Int, page: CGPDFPage?)?
     private let greenLayer = CAShapeLayer()
+    private let coverLayer = CAShapeLayer()
     private lazy var drag = UIPanGestureRecognizer(target: self, action: #selector(dragged))
     private var isSelecting = false
 
@@ -40,6 +46,7 @@ final class LessonCanvasView: UIView, UIGestureRecognizerDelegate {
         backgroundColor = LessonInk.paperColor
         contentMode = .redraw
         layer.addSublayer(greenLayer)
+        layer.addSublayer(coverLayer)
         restyle()
         registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (view: LessonCanvasView, _) in view.restyle() }
         addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped)))
@@ -60,6 +67,7 @@ final class LessonCanvasView: UIView, UIGestureRecognizerDelegate {
     private func restyle() {
         greenLayer.fillColor = LessonInk.playedNote.resolvedColor(with: traitCollection).cgColor
         greenLayer.compositingFilter = isDark ? "multiplyBlendMode" : "screenBlendMode"
+        coverLayer.fillColor = LessonInk.cover.resolvedColor(with: traitCollection).cgColor
         setNeedsDisplay()
     }
 
@@ -77,7 +85,9 @@ final class LessonCanvasView: UIView, UIGestureRecognizerDelegate {
     override func layoutSubviews() {
         super.layoutSubviews()
         greenLayer.frame = bounds
+        coverLayer.frame = bounds
         layoutGreen()
+        layoutCovers()
     }
 
     private func layoutGreen() {
@@ -86,10 +96,11 @@ final class LessonCanvasView: UIView, UIGestureRecognizerDelegate {
             let box = note.cgRect(in: bounds.size)
             path.addRect(box.insetBy(dx: -box.width * Self.notePadding, dy: -box.height * Self.notePadding))
         }
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        greenLayer.path = path
-        CATransaction.commit()
+        greenLayer.show(path)
+    }
+
+    private func layoutCovers() {
+        coverLayer.show(LessonCover.path(over: covered, in: bounds.size))
     }
 
     private func fraction(_ point: CGPoint) -> (x: Double, y: Double) {

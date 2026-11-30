@@ -65,12 +65,21 @@ nonisolated struct TimedJudge: RunJudge {
         bar(at: time, ahead: pageLeadBeats)?.page
     }
 
+    func beat(at time: TimeInterval) -> Double? {
+        beat(at: time, ahead: 0)
+    }
+
     /// The bar the music will be in `lead` beats from now. Until it starts, that is the first bar.
     private func bar(at time: TimeInterval, ahead lead: Double) -> LessonBar? {
-        let reached = loop.loopBeat(at: time)
-        guard !isWaiting, reached >= 0 else { return base.bars.first }
-        let beat = loop.sectionBeat(ofLoopBeat: reached + lead)
+        guard let beat = beat(at: time, ahead: lead) else { return base.bars.first }
         return base.bars.last { $0.beat <= beat } ?? base.bars.first
+    }
+
+    /// The beat the music will be on `lead` beats from now, once he has come in and the count-in is over.
+    private func beat(at time: TimeInterval, ahead lead: Double) -> Double? {
+        let reached = loop.loopBeat(at: time)
+        guard !isWaiting, reached >= 0 else { return nil }
+        return loop.sectionBeat(ofLoopBeat: reached + lead)
     }
 
     private func take(_ pass: Int) -> LessonTake {

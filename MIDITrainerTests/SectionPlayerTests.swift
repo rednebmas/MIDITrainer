@@ -83,6 +83,23 @@ final class SectionPlayerTests: XCTestCase {
         XCTAssertEqual(finished.first?.pass.verdict.share, 1)
     }
 
+    func testASectionThatHidesBeatsCoversTheOnesTheClickIsOnOnceHeIsIn() async {
+        let chorus = LessonFixtures.bundle("2026-12-01").section("score-3")!
+        player.start(chorus, tempo: 60, clickOn: true, selection: nil)
+        now = 105
+        player.tick()
+        XCTAssertEqual(player.covered, [], "the click is running and he has not come in")
+        now = 108.6
+        keys.send(TimedNote(note: UInt8(chorus.notes[0].midi), velocity: 80, time: 108.5))
+        await waitFor { !self.player.covered.isEmpty }
+        XCTAssertEqual(player.covered.map(\.beat), [0, 1], "he came in a bar late, on a One")
+        now = 111.7
+        player.tick()
+        XCTAssertEqual(player.covered.map(\.beat), [3, 4])
+        player.stop()
+        XCTAssertEqual(player.covered, [])
+    }
+
     func testBarsOnRepeatLoopOnlyThoseBars() throws {
         let bars = BarSelection(sectionId: section.id, from: 2, to: 3)
         player.start(section, tempo: 60, clickOn: true, selection: bars)

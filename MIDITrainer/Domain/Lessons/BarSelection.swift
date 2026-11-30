@@ -26,12 +26,14 @@ nonisolated struct BarSelection: Equatable, Sendable {
         section.notes.filter { (from...to).contains($0.bar) }
     }
 
+    func columns(of section: LessonSection) -> [LessonColumn] {
+        let bars = bars(of: section)
+        guard let first = bars.first, let last = bars.last else { return [] }
+        return (section.columns ?? []).filter { (first.beat..<last.endBeat).contains($0.beat) }
+    }
+
     /// One rectangle for each line of music the bars sit on, on `page`.
     func rects(of section: LessonSection, onPage page: Int) -> [LessonRect] {
-        let lines = Dictionary(grouping: bars(of: section).filter { $0.page == page }, by: { $0.rect.y })
-        return lines.keys.sorted().compactMap { line in
-            guard let bars = lines[line], let left = bars.map(\.rect.x).min(), let right = bars.map(\.rect.maxX).max() else { return nil }
-            return LessonRect(x: left, y: line, width: right - left, height: bars[0].rect.height)
-        }
+        LessonRect.runs(of: bars(of: section).filter { $0.page == page }.map(\.rect))
     }
 }

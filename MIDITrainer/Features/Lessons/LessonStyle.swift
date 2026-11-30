@@ -26,6 +26,8 @@ enum LessonInk {
     /// What a played note head turns. On white paper it is painted with a screen blend, which leaves the white
     /// alone; on the dark sheet with a multiply blend, which leaves the black alone.
     static let playedNote = dynamic("128749", "3ddc84")
+    /// The card over a beat he has to have read already.
+    static let cover = dynamic("dfe8f6", "232c3a")
 
     static func rounded(_ size: CGFloat, _ weight: Font.Weight = .bold) -> Font {
         .system(size: size, weight: weight, design: .rounded)

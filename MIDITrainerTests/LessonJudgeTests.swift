@@ -141,6 +141,29 @@ final class LessonJudgeTests: XCTestCase {
         XCTAssertEqual(timed(pageLeadBeats: 8).page(at: 101), 1, "never before the music starts")
     }
 
+    func testTheMusicIsNowhereUntilHeComesInThenItFollowsTheClick() throws {
+        var judge = timed()
+        XCTAssertNil(judge.beat(at: 104.5), "the click has started and he has not")
+        _ = judge.strike(60, at: 104.03)
+        XCTAssertEqual(try XCTUnwrap(judge.beat(at: 104.5)), 0.5, accuracy: 0.001)
+        XCTAssertEqual(try XCTUnwrap(judge.beat(at: 111.5)), 7.5, accuracy: 0.001)
+        XCTAssertEqual(try XCTUnwrap(judge.beat(at: 112.25)), 0.25, accuracy: 0.001, "round to the top for the repeat")
+    }
+
+    func testAKeyInTheCountInDoesNotStartTheMusicEarly() throws {
+        var judge = timed()
+        _ = judge.strike(60, at: 102)
+        XCTAssertNil(judge.beat(at: 103.9))
+        XCTAssertEqual(try XCTUnwrap(judge.beat(at: 104.5)), 0.5, accuracy: 0.001)
+    }
+
+    func testWithTheClickOffTheMusicIsOnTheNextNoteHeHasToPlay() {
+        var judge = ordered()
+        XCTAssertNil(judge.beat(at: 0))
+        _ = judge.strike(60, at: 0)
+        XCTAssertEqual(judge.beat(at: 0), 4)
+    }
+
     func testWithTheClickOffNotesCountInOrderAndThePassEndsOnTheLastNote() {
         var judge = ordered()
         XCTAssertEqual(judge.strike(60, at: 0), [])
