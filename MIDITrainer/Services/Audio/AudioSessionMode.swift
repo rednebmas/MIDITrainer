@@ -17,6 +17,10 @@ nonisolated enum AudioSessionMode {
         try session.setActive(true)
     }
 
+    static func deactivate() throws {
+        try AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+    }
+
     static var outputIsHeadphones: Bool {
         let headphonePorts: Set<AVAudioSession.Port> = [.headphones, .bluetoothA2DP, .bluetoothLE, .bluetoothHFP]
         return AVAudioSession.sharedInstance().currentRoute.outputs.contains { headphonePorts.contains($0.portType) }

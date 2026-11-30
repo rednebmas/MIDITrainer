@@ -1,22 +1,31 @@
 import AVFoundation
 import Foundation
 
+/// One piano voice: a sample player, and the unit that retunes its sample to notes that have no recording.
+struct PianoVoiceNodes {
+    let player = AVAudioPlayerNode()
+    let pitch = AVAudioUnitVarispeed()
+}
+
 /// The shared piano's engine. It owns switching the audio session, because the engine must stop
 /// across that switch, and it restarts itself after route changes and interruptions.
 final class PianoAudioEngine {
     private let audioEngine = AVAudioEngine()
     private let mixer = AVAudioMixerNode()
     private var sessionMode = AudioSessionMode.playback
+    private var isSuspended = false
     private var observers: [NSObjectProtocol] = []
 
-    init(players: [AVAudioPlayerNode]) {
+    init(voices: [PianoVoiceNodes]) {
         // Every sample is 44.1 kHz stereo; explicit formats avoid degenerate nil-format connections.
         let sampleFormat = AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 2)
         audioEngine.attach(mixer)
         audioEngine.connect(mixer, to: audioEngine.mainMixerNode, format: sampleFormat)
-        for player in players {
-            audioEngine.attach(player)
-            audioEngine.connect(player, to: mixer, format: sampleFormat)
+        for voice in voices {
+            audioEngine.attach(voice.player)
+            audioEngine.attach(voice.pitch)
+            audioEngine.connect(voice.player, to: voice.pitch, format: sampleFormat)
+            audioEngine.connect(voice.pitch, to: mixer, format: sampleFormat)
         }
 
         do {
@@ -47,8 +56,30 @@ final class PianoAudioEngine {
         try mode.activate()
     }
 
+    func suspend() throws {
+        isSuspended = true
+        audioEngine.stop()
+        try AudioSessionMode.deactivate()
+    }
+
+    func resume() {
+        isSuspended = false
+        ensureRunning()
+    }
+
+    #if DEBUG
+    /// Reports the loudest sample of each buffer the piano sends to the output, for `CaptureDemo` and tests.
+    func observeOutputPeak(_ report: @escaping @Sendable (Float) -> Void) {
+        mixer.removeTap(onBus: 0)
+        mixer.installTap(onBus: 0, bufferSize: 2048, format: mixer.outputFormat(forBus: 0)) { buffer, _ in
+            guard let samples = buffer.floatChannelData?[0] else { return }
+            report(UnsafeBufferPointer(start: samples, count: Int(buffer.frameLength)).reduce(0) { max($0, abs($1)) })
+        }
+    }
+    #endif
+
     func ensureRunning() {
-        guard !audioEngine.isRunning else { return }
+        guard !isSuspended, !audioEngine.isRunning else { return }
         try? sessionMode.activate()
         start()
     }

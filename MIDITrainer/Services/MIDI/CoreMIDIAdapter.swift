@@ -1,6 +1,7 @@
 import Combine
 import CoreMIDI
 import Foundation
+import UIKit
 
 private func midiNotifyCallback(notification: UnsafePointer<MIDINotification>, refCon: UnsafeMutableRawPointer?) {
     print("[MIDI] midiNotifyCallback")
@@ -23,8 +24,11 @@ final class CoreMIDIAdapter: ObservableObject, MIDIService {
     var isScanningPublisher: AnyPublisher<Bool, Never> { $isScanning.eraseToAnyPublisher() }
     var noteEvents: AnyPublisher<MIDINoteEvent, Never> { noteSubject.eraseToAnyPublisher() }
     var sustainEvents: AnyPublisher<Bool, Never> { sustainSubject.eraseToAnyPublisher() }
+    /// Every note from the keyboard, in the foreground and the background alike.
+    var playedNotes: AnyPublisher<MIDINoteEvent, Never> { playedSubject.eraseToAnyPublisher() }
 
     private let noteSubject = PassthroughSubject<MIDINoteEvent, Never>()
+    private let playedSubject = PassthroughSubject<MIDINoteEvent, Never>()
     private let sustainSubject = PassthroughSubject<Bool, Never>()
 
     private var client = MIDIClientRef()
@@ -40,6 +44,21 @@ final class CoreMIDIAdapter: ObservableObject, MIDIService {
     private var bluetoothLink: BluetoothMIDILink?
     private var bluetoothLinkSubscription: AnyCancellable?
     private var bluetoothMessageSubscription: AnyCancellable?
+    private var lifecycle: Set<AnyCancellable> = []
+
+    init() {
+        forwardsNoteOns = UIApplication.shared.applicationState != .background
+        for (change, isForeground) in [(UIApplication.didEnterBackgroundNotification, false), (UIApplication.willEnterForegroundNotification, true)] {
+            NotificationCenter.default.publisher(for: change)
+                .sink { [weak self] _ in self?.forwardsNoteOns = isForeground }
+                .store(in: &lifecycle)
+        }
+    }
+
+    /// The client's notify callback holds an unretained pointer to this adapter, so the client must not outlive it.
+    deinit {
+        if client != 0 { MIDIClientDispose(client) }
+    }
 
     func attach(_ bluetooth: BluetoothMIDIConnector) {
         bluetoothLinkSubscription = bluetooth.$link
@@ -381,7 +400,7 @@ final class CoreMIDIAdapter: ObservableObject, MIDIService {
                 let data1 = bytes[index + 1]
                 let data2 = bytes[index + 2]
                 if let event = noteEvent(status: status, data1: data1, data2: data2) {
-                    noteSubject.send(event)
+                    forward(event)
                 } else if status & 0xF0 == 0xB0, data1 == Self.sustainController {
                     sustainSubject.send(data2 >= 64)
                 }
@@ -389,6 +408,16 @@ final class CoreMIDIAdapter: ObservableObject, MIDIService {
 
             index += length
         }
+    }
+
+    /// Off while the app is in the background, where it now keeps running: keys played for another app
+    /// must not answer a question here. Releases still flow, so held keys stay accurate.
+    var forwardsNoteOns = true
+
+    private func forward(_ event: MIDINoteEvent) {
+        playedSubject.send(event)
+        if case .noteOn = event, !forwardsNoteOns { return }
+        noteSubject.send(event)
     }
 
     private static let sustainController: UInt8 = 64

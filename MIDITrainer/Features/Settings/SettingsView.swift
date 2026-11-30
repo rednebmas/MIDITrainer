@@ -223,6 +223,8 @@ struct SettingsView: View {
                         .foregroundStyle(.secondary)
                 }
 
+                KeyboardSettingsSection()
+
                 SingingSettingsSection()
 
                 SyncSettingsSection()

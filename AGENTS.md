@@ -62,6 +62,16 @@ This repo is a SwiftUI iPad app: a MIDI-based piano trainer. The app plays a 1-b
 - **Conflicts:** a row changed here and not yet uploaded beats an incoming copy; otherwise the later upload wins.
 - **Replacing history is always a choice:** a device with answers of its own never drops them without the alert, and a copy is saved first (`Database.backupBeforeSyncURL`).
 
+## MIDI capture rules
+
+- **Always on, by Sam's decision:** everything played on any MIDI keyboard is recorded in every build, foreground and background, with no switch and no indicator, and uploaded to Memory Flash. How it works, the log format and what is still unproven on a device are in `docs/midi-capture.md`. Keep `PRIVACY.md` in step with what is recorded and uploaded.
+- **Capture is separate from the features:** it reads raw packets from `CoreMIDITap` and `BluetoothMIDILink.packets`, never `noteEvents`, and no feature reads those taps.
+- **The app keeps running in the background while the keyboard is in use**, so anything that reacts to MIDI must not act there. `CoreMIDIAdapter` holds note-ons back from `noteEvents` in the background; only play-through uses `playedNotes`, which is never held back.
+- **Starts in `MIDITrainerApp.init`, not in a view:** iOS can relaunch the app in the background with no window when the Bluetooth keyboard sends data.
+- **The file is the bookkeeping:** a session in `midi-capture/pending/` has not been confirmed by the server. Delete one only when the server answers with its session id.
+- **The log format is read by Memory Flash** (its server and its MIDI-file converter). A change an old reader would get wrong needs a new `format` number in `CaptureSessionFile`.
+- **The Simulator proves nothing about the background:** it never suspends an app, has no Bluetooth, and can't see the Mac's MIDI devices. Launch with `MIDI_CAPTURE_DEMO=1` to have a keyboard inside the app play a scale.
+
 ## Learning source rules
 
 - **What it is:** the Learning melody source asks phrases from the songs Sam is learning. `docs/plans/learning-melody-bank.md` has the progression, the scheduling rule and the import format.

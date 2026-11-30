@@ -8,11 +8,14 @@ final class BluetoothMIDILink: NSObject {
 
     let endpoint: MIDIEndpoint
     var messages: AnyPublisher<[UInt8], Never> { messageSubject.eraseToAnyPublisher() }
+    var packets: AnyPublisher<[UInt8], Never> { packetSubject.eraseToAnyPublisher() }
 
     private let peripheral: CBPeripheral
     private let onReady: (BluetoothMIDILink) -> Void
     private let messageSubject = PassthroughSubject<[UInt8], Never>()
+    private let packetSubject = PassthroughSubject<[UInt8], Never>()
     private var dataIO: CBCharacteristic?
+    private var isReady = false
 
     init(peripheral: CBPeripheral, onReady: @escaping (BluetoothMIDILink) -> Void) {
         self.peripheral = peripheral
@@ -48,16 +51,26 @@ extension BluetoothMIDILink: @preconcurrency CBPeripheralDelegate {
         }
         dataIO = characteristic
         peripheral.setNotifyValue(true, for: characteristic)
+        if characteristic.isNotifying { becomeReady() }
+    }
+
+    /// A keyboard handed back by iOS after a relaunch is already subscribed, and may not report it again.
+    private func becomeReady() {
+        guard !isReady else { return }
+        isReady = true
+        onReady(self)
     }
 
     func peripheral(_ peripheral: CBPeripheral, didUpdateNotificationStateFor characteristic: CBCharacteristic, error: Error?) {
         print("[BLE-MIDI] Subscribed: \(characteristic.isNotifying) error: \(String(describing: error))")
-        if characteristic.isNotifying { onReady(self) }
+        if characteristic.isNotifying { becomeReady() }
     }
 
     func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {
         guard let value = characteristic.value else { return }
-        let message = BLEMIDIPacket.messages(from: [UInt8](value))
+        let packet = [UInt8](value)
+        packetSubject.send(packet)
+        let message = BLEMIDIPacket.messages(from: packet)
         if !message.isEmpty { messageSubject.send(message) }
     }
 }
