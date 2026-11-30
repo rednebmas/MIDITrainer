@@ -78,8 +78,9 @@ final class PracticeModel: ObservableObject {
     init(
         midiService: MIDIService,
         settingsStore: SettingsStore,
-        sequenceGenerator: SequenceGenerator = SequenceGenerator()
+        learningDeck: LearningDeckStore
     ) {
+        let sequenceGenerator = SequenceGenerator(learningLibrary: { learningDeck.library })
         self.midiService = midiService
         self.settingsStore = settingsStore
         self.settings = settingsStore.settings
@@ -121,6 +122,12 @@ final class PracticeModel: ObservableObject {
             eventRepository: clearanceEventRepository,
             fragmentRepository: fragmentQueueRepo,
             statsRepository: self.statsRepository,
+            learningScheduler: LearningScheduler(
+                repository: LearningProgressRepository(db: database),
+                library: { learningDeck.library },
+                clearance: { settingsStore.spacedMistakeClearance }
+            ),
+            melodySource: { settingsStore.settings.melodySourceType },
             sequenceGenerator: sequenceGenerator,
             weaknessMatchExactSettings: { settingsStore.weaknessMatchExactSettings },
             spacedMistakeClearance: { settingsStore.spacedMistakeClearance },
@@ -170,9 +177,9 @@ final class PracticeModel: ObservableObject {
                 let oldSettings = self.settings
                 self.settings = newSettings
 
-                // If melody source changed, clear the mistake queue and start fresh
+                // Each melody source has its own queue: switch to the new source's and start fresh
                 if oldSettings.melodySourceType != newSettings.melodySourceType {
-                    if settingsStore.adoptedSettings != newSettings { self.schedulingCoordinator.clearQueue() }
+                    self.schedulingCoordinator.melodySourceChanged()
 
                     if case .active = self.engine.state {
                         self.playQuestion()
@@ -184,6 +191,12 @@ final class PracticeModel: ObservableObject {
                 self.refreshFirstTryAccuracy()
                 self.refreshWeaknessEntries()
             }
+            .store(in: &cancellables)
+
+        learningDeck.$library
+            .dropFirst()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.schedulingCoordinator.reloadFromStore() }
             .store(in: &cancellables)
 
         // Initialize on-screen keyboard state

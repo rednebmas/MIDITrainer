@@ -80,9 +80,11 @@ struct RhythmLibrary {
 
 struct SequenceGenerator {
     private let rhythmLibrary: RhythmLibrary
+    private let learningLibrary: () -> LearningLibrary
 
-    init(rhythmLibrary: RhythmLibrary = .default) {
+    init(rhythmLibrary: RhythmLibrary = .default, learningLibrary: @escaping () -> LearningLibrary = { .empty }) {
         self.rhythmLibrary = rhythmLibrary
+        self.learningLibrary = learningLibrary
     }
 
     func generate(settings: PracticeSettingsSnapshot, seed: UInt64? = nil, intervalErrorRates: [StatBucket]? = nil) -> MelodySequence {
@@ -108,6 +110,8 @@ struct SequenceGenerator {
             case .weimarJazz:
                 // Use AccompaniedMelodySource to include chord data
                 return AccompaniedMelodySource(library: MelodyLibrary.weimarJazz)
+            case .learning:
+                return LearningMelodySource(library: learningLibrary(), seed: selectedSeed)
             }
         }()
 
@@ -123,8 +127,9 @@ struct SequenceGenerator {
             rng: &rng
         )
 
-        // Get rhythm pattern for the actual note count
-        let rhythmPattern = rhythmLibrary.pattern(for: result.notes.count, rng: &rng)
+        // The source's own rhythm, or a pattern for the actual note count
+        let rhythmPattern = result.durations.map(RhythmPattern.init)
+            ?? rhythmLibrary.pattern(for: result.notes.count, rng: &rng)
 
         // Build melody notes with timing
         let notes = buildNotesFromMidi(
@@ -135,7 +140,7 @@ struct SequenceGenerator {
         return MelodySequence(
             notes: notes,
             key: settings.key,
-            scaleType: settings.scaleType,
+            scaleType: result.scaleType ?? settings.scaleType,
             excludedDegrees: settings.excludedDegrees,
             allowedOctaves: allowedOctaves,
             bpm: settings.bpm,

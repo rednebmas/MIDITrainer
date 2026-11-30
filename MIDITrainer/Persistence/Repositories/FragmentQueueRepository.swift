@@ -64,12 +64,24 @@ nonisolated final class FragmentQueueRepository {
         }
     }
 
-    func loadAll() throws -> [QueuedFragment] {
+    /// A drill belongs to the queue of the melody it came from, so it is left out when that
+    /// melody sits in another melody source's queue. A drill with no queued melody behind it
+    /// shows under every source.
+    private static let inQueue = """
+    NOT EXISTS (
+        SELECT 1 FROM mistake_queue parent
+        WHERE parent.id = fragment_queue.parentMistakeId AND NOT \(MistakeQueueRepository.inQueue(of: "?1", row: "parent"))
+    )
+    """
+
+    /// Loads the drills of one melody source's queue, or every drill when `source` is nil.
+    func loadAll(source: MelodySourceType? = nil) throws -> [QueuedFragment] {
         try db.readWrite { handle in
             let sql = """
             SELECT id, parentMistakeId, fromDegree, fromOctave, toDegree, toOctave,
                    intervalSemitones, sourceName, consecutiveCorrect, totalFailures, queuedAt
             FROM fragment_queue
+            WHERE \(Self.inQueue)
             ORDER BY queuedAt ASC, id ASC;
             """
             var statement: OpaquePointer?
@@ -77,6 +89,9 @@ nonisolated final class FragmentQueueRepository {
                 throw DatabaseError.statementFailed(message: "Failed to prepare fragment_queue select")
             }
             defer { sqlite3_finalize(statement) }
+            if let source {
+                sqlite3_bind_text(statement, 1, source.rawValue, -1, SQLITE_TRANSIENT)
+            }
 
             var fragments: [QueuedFragment] = []
             while sqlite3_step(statement) == SQLITE_ROW {
@@ -142,9 +157,11 @@ nonisolated final class FragmentQueueRepository {
         }
     }
 
-    func deleteAll() throws {
+    /// Removes the drills of one melody source's queue, or every drill when `source` is nil.
+    func deleteAll(source: MelodySourceType? = nil) throws {
         try db.readWrite { handle in
-            try Database.execute(statement: "DELETE FROM fragment_queue;", db: handle)
+            try SQLStatement("DELETE FROM fragment_queue WHERE \(Self.inQueue);", handle)
+                .run([source.map { .text($0.rawValue) } ?? .null])
         }
     }
 }

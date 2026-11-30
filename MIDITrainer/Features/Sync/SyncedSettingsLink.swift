@@ -37,6 +37,6 @@ final class SyncedSettingsLink {
 
     private func adoptLatest() {
         guard let latest, latest != settingsStore.settings else { return }
-        settingsStore.adopt(latest)
+        settingsStore.update(latest)
     }
 }

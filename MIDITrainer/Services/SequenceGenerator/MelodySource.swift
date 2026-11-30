@@ -6,12 +6,25 @@ struct MelodyGenerationResult {
     let sourceId: String?
     let sourceTitle: String?
     let chords: [PhraseChordEvent]?
+    /// The notes' own lengths in beats, when the source keeps its real rhythm.
+    let durations: [Double]?
+    /// The melody's own scale, when it isn't the one in the settings.
+    let scaleType: ScaleType?
 
-    init(notes: [UInt8], sourceId: String? = nil, sourceTitle: String? = nil, chords: [PhraseChordEvent]? = nil) {
+    init(
+        notes: [UInt8],
+        sourceId: String? = nil,
+        sourceTitle: String? = nil,
+        chords: [PhraseChordEvent]? = nil,
+        durations: [Double]? = nil,
+        scaleType: ScaleType? = nil
+    ) {
         self.notes = notes
         self.sourceId = sourceId
         self.sourceTitle = sourceTitle
         self.chords = chords
+        self.durations = durations
+        self.scaleType = scaleType
     }
 }
 
@@ -41,21 +54,15 @@ enum MelodySourceType: String, CaseIterable, Codable {
     case pop909 = "Pop (POP909)"
     case weimarJazz = "Jazz Solos (Weimar)"
     case random = "Random"
+    case learning = "Learning"
 
     var displayName: String { rawValue }
-
-    var isRealMelody: Bool {
-        switch self {
-        case .random: return false
-        case .pop909, .billboard, .weimarJazz: return true
-        }
-    }
 
     /// Whether this source has chord accompaniment data.
     var hasChords: Bool {
         switch self {
         case .weimarJazz: return true
-        case .billboard, .pop909, .random: return false
+        case .billboard, .pop909, .random, .learning: return false
         }
     }
 }

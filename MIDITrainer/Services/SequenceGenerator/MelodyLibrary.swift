@@ -67,7 +67,7 @@ final class MelodyLibrary {
     /// Returns the library for a given source type.
     static func library(for sourceType: MelodySourceType) -> MelodyPhraseLibrary {
         switch sourceType {
-        case .random:
+        case .random, .learning:
             return MelodyPhraseLibrary() // Empty, won't be used
         case .pop909:
             return pop909
@@ -84,7 +84,7 @@ final class MelodyLibrary {
         switch sourceType {
         case .weimarJazz:
             return weimarJazz
-        case .billboard, .pop909, .random:
+        case .billboard, .pop909, .random, .learning:
             return nil
         }
     }

@@ -12,8 +12,8 @@ struct PracticeView: View {
     @State private var showingCardHistory = false
     @State private var bluetoothPickerBaselineEndpoints: Set<MIDIUniqueID> = []
 
-    init(midiService: MIDIService, settingsStore: SettingsStore) {
-        _model = StateObject(wrappedValue: PracticeModel(midiService: midiService, settingsStore: settingsStore))
+    init(midiService: MIDIService, settingsStore: SettingsStore, learningDeck: LearningDeckStore) {
+        _model = StateObject(wrappedValue: PracticeModel(midiService: midiService, settingsStore: settingsStore, learningDeck: learningDeck))
     }
 
     private var keyboardOctaves: [Int] {

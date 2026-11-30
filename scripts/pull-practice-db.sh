@@ -9,14 +9,6 @@ source "$(dirname "$0")/devices.sh"
 SOURCE=Documents/miditrainer.sqlite
 ATTEMPTS=3
 
-udid_for() {
-    case "$1" in
-        ipad) echo "$IPAD_UDID" ;;
-        iphone) echo "$IPHONE_UDID" ;;
-        *) echo "pull-practice-db: unknown device '$1' (use ipad or iphone)" >&2; return 2 ;;
-    esac
-}
-
 destination_for() {
     [ "$1" = ipad ] && echo "$PRACTICE_DB_DIR/miditrainer.sqlite" || echo "$PRACTICE_DB_DIR/miditrainer-$1.sqlite"
 }

@@ -4,6 +4,7 @@ struct SettingsView: View {
     @EnvironmentObject private var settingsStore: SettingsStore
     @EnvironmentObject private var midiService: CoreMIDIAdapter
     @EnvironmentObject private var bugReports: BugReportPresenter
+    @EnvironmentObject private var learningDeck: LearningDeckStore
     @State private var draft: PracticeSettingsSnapshot = PracticeSettingsSnapshot()
     @State private var isListeningForHotkey: Bool = false
 
@@ -336,12 +337,12 @@ struct SettingsView: View {
             return "\(matchingMelodyCount) matching melodies from Billboard Year-End #1-5 hits, 1950-2022"
         case .weimarJazz:
             return "\(matchingMelodyCount) matching melodies from 456 jazz solo transcriptions (Weimar Jazz Database)"
+        case .learning:
+            return LearningDeckSummary(library: learningDeck.library, maxLength: draft.melodyLengthRange.upperBound).text
         }
     }
 
     private var matchingMelodyCount: Int {
-        guard draft.melodySourceType.isRealMelody else { return 0 }
-
         let scale = Scale(key: draft.key, type: draft.scaleType)
         let allowedDegrees = ScaleDegree.allCases.filter { !draft.excludedDegrees.contains($0) }
         let lengthRange = draft.melodyLengthMin...draft.melodyLengthMax
@@ -364,7 +365,7 @@ struct SettingsView: View {
                 allowedDegrees: allowedDegrees,
                 allowedOctaves: draft.allowedOctaves
             )
-        case .random:
+        case .random, .learning:
             return 0
         }
     }

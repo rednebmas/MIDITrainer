@@ -10,21 +10,24 @@ nonisolated final class AdaptiveFragmentQueue {
     private let repository: FragmentQueueRepository
     private let octaveMatters: () -> Bool
     private let resetSiblingsOnMiss: () -> Bool
+    private let melodySource: () -> MelodySourceType?
     private(set) var fragments: [QueuedFragment] = []
 
     init(
         repository: FragmentQueueRepository,
         octaveMatters: @escaping () -> Bool,
-        resetSiblingsOnMiss: @escaping () -> Bool = { false }
+        resetSiblingsOnMiss: @escaping () -> Bool = { false },
+        melodySource: @escaping () -> MelodySourceType? = { nil }
     ) {
         self.repository = repository
         self.octaveMatters = octaveMatters
         self.resetSiblingsOnMiss = resetSiblingsOnMiss
+        self.melodySource = melodySource
         reload()
     }
 
     func reload() {
-        fragments = (try? repository.loadAll()) ?? []
+        fragments = (try? repository.loadAll(source: melodySource())) ?? []
     }
 
     /// One row per unique identity. Ask results apply to every row sharing an
@@ -125,7 +128,7 @@ nonisolated final class AdaptiveFragmentQueue {
     }
 
     func clear() {
-        try? repository.deleteAll()
+        try? repository.deleteAll(source: melodySource())
         fragments = []
     }
 

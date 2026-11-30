@@ -27,6 +27,7 @@ nonisolated final class AdaptiveScheduler: QuestionScheduler {
     private let extractor = FragmentExtractor()
     private let targetAccuracy: () -> Double
     private let clearanceProvider: () -> Int
+    private let melodySource: () -> MelodySourceType?
     private let dial: DifficultyDial
     private var rng: any RandomNumberGenerator
     private var melodyQueue: [QueuedMistake] = []
@@ -50,6 +51,7 @@ nonisolated final class AdaptiveScheduler: QuestionScheduler {
         seedPicker: DifficultyTargetedSeedPicker = DifficultyTargetedSeedPicker(),
         targetAccuracy: @escaping () -> Double,
         clearance: @escaping () -> Int = { 3 },
+        melodySource: @escaping () -> MelodySourceType? = { nil },
         rng: any RandomNumberGenerator = SystemRandomNumberGenerator()
     ) {
         self.mistakeRepository = mistakeRepository
@@ -59,6 +61,7 @@ nonisolated final class AdaptiveScheduler: QuestionScheduler {
         self.seedPicker = seedPicker
         self.targetAccuracy = targetAccuracy
         self.clearanceProvider = clearance
+        self.melodySource = melodySource
         self.rng = rng
         let warmStart = (try? statsRepository.recentFirstGuessResults(
             filter: .allKeys, limit: AdaptiveTuning.rollingWindowSize
@@ -69,7 +72,7 @@ nonisolated final class AdaptiveScheduler: QuestionScheduler {
     }
 
     private func loadMelodyQueue() -> [QueuedMistake] {
-        (try? mistakeRepository.loadAll()) ?? []
+        (try? mistakeRepository.loadAll(source: melodySource())) ?? []
     }
 
     private var clearance: Int { max(1, clearanceProvider()) }
@@ -158,7 +161,7 @@ nonisolated final class AdaptiveScheduler: QuestionScheduler {
     }
 
     func clearQueue() {
-        try? mistakeRepository.deleteAll()
+        try? mistakeRepository.deleteAll(source: melodySource())
         melodyQueue = []
         fragmentQueue.clear()
         lastAskedCard = nil

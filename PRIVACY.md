@@ -31,7 +31,7 @@ With syncing off and no Memory Flash login, this data never leaves your device a
 ## Syncing Between Devices
 
 Syncing is off unless you turn it on in Settings. It keeps your practice history the same on each of your devices, through your Memory Flash account. If you turn it on:
-- Your practice history is uploaded to Memory Flash and stored under your account: the melodies you were asked, each note you played and whether it was right, your queue of melodies to repeat, your singing results (pitch accuracy numbers only, never audio), and your Tunerval answers.
+- Your practice history is uploaded to Memory Flash and stored under your account: the melodies you were asked, each note you played and whether it was right, your queue of melodies to repeat, the deck of song phrases you are learning and how far you have got with each, your singing results (pitch accuracy numbers only, never audio), and your Tunerval answers.
 - Your melody settings are uploaded too (key, scale, melody source, length, tempo, octaves and excluded degrees), so each device asks the same questions. Your other settings and MIDI device preferences are not uploaded.
 - The device's name (such as "iPad") is stored so the app can tell you which device the history came from.
 - If you choose to replace a device's history with the account's, the app first keeps a copy of the replaced history on that device.
