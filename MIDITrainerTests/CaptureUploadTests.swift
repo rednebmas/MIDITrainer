@@ -15,6 +15,16 @@ final class RecordingUploadTests: XCTestCase {
         XCTAssertEqual(upload.eventCount, 3)
     }
 
+    func testTimesAreSentExactlyAsTheFileHasThem() throws {
+        let store = try CaptureStore.temporary()
+        let file = try Data(contentsOf: CaptureFixture.finishedSession(in: store, notes: 2, startingAt: 47.002))
+
+        let upload = try XCTUnwrap(RecordingUpload(sessionFile: file))
+        XCTAssertEqual(upload.startedAt, "2027-01-15T08:00:47.002Z")
+        XCTAssertEqual(upload.endedAt, "2027-01-15T08:00:48.002Z")
+        XCTAssertTrue(String(decoding: file, as: UTF8.self).contains(#""wall":"2027-01-15T08:00:47.002Z""#))
+    }
+
     func testTheLogIsTheWholeFileAsRawDeflate() throws {
         let store = try CaptureStore.temporary()
         let file = try Data(contentsOf: CaptureFixture.finishedSession(in: store))

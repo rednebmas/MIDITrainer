@@ -18,8 +18,8 @@ nonisolated struct RecordingUpload: Encodable, Equatable, Sendable {
               let packed = try? (sessionFile as NSData).compressed(using: .zlib) else { return nil }
         sessionId = session
         deviceName = header.info?["device"] ?? ""
-        startedAt = header.wall.formatted(CaptureCoding.timestamp)
-        endedAt = last.wall.formatted(CaptureCoding.timestamp)
+        startedAt = CaptureCoding.stamp(header.wall)
+        endedAt = CaptureCoding.stamp(last.wall)
         eventCount = records.count { $0.isMIDI }
         log = (packed as Data).base64EncodedString()
     }

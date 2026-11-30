@@ -14,7 +14,8 @@ final class BackgroundNoteGateTests: XCTestCase {
     private let adapter = CoreMIDIAdapter()
 
     override func setUp() async throws {
-        XCTAssertEqual(MIDIClientCreate("BackgroundNoteGateTests" as CFString, nil, nil, &client), noErr)
+        let status = MIDIClientCreate("BackgroundNoteGateTests" as CFString, nil, nil, &client)
+        try XCTSkipUnless(status == noErr, "The Simulator's MIDI server can't be reached (\(status))")
         XCTAssertEqual(MIDISourceCreate(client, "Gate Test Keyboard" as CFString, &keyboard), noErr)
         adapter.start()
         let endpoint = try XCTUnwrap(adapter.availableInputs.first { $0.name == "Gate Test Keyboard" })

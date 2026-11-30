@@ -29,14 +29,20 @@ nonisolated struct CaptureRecord: Codable, Equatable, Sendable {
 }
 
 nonisolated enum CaptureCoding {
-    static let timestamp = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
+    private static let timestamp = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
+
+    /// The format cuts off below the millisecond; half a millisecond more makes that rounding, so a time read
+    /// back from a file is written out as the same text.
+    static func stamp(_ date: Date) -> String {
+        date.addingTimeInterval(0.0005).formatted(timestamp)
+    }
 
     private static let encoder: JSONEncoder = {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
         encoder.dateEncodingStrategy = .custom { date, encoder in
             var container = encoder.singleValueContainer()
-            try container.encode(date.formatted(timestamp))
+            try container.encode(stamp(date))
         }
         return encoder
     }()

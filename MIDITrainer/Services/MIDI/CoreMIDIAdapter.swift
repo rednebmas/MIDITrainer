@@ -55,6 +55,11 @@ final class CoreMIDIAdapter: ObservableObject, MIDIService {
         }
     }
 
+    /// The client's notify callback holds an unretained pointer to this adapter, so the client must not outlive it.
+    deinit {
+        if client != 0 { MIDIClientDispose(client) }
+    }
+
     func attach(_ bluetooth: BluetoothMIDIConnector) {
         bluetoothLinkSubscription = bluetooth.$link
             .sink { [weak self] link in self?.useBluetoothLink(link) }

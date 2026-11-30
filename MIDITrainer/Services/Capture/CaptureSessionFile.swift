@@ -12,7 +12,7 @@ nonisolated final class CaptureSessionFile {
 
     /// The session's clock starts at the event that opened it.
     init(in folder: URL, openedBy first: CaptureRecord, context: [String: String]) throws {
-        let stamp = first.wall.formatted(CaptureCoding.timestamp).filter { $0.isLetter || $0.isNumber }
+        let stamp = CaptureCoding.stamp(first.wall).filter { $0.isLetter || $0.isNumber }
         url = folder.appending(path: "\(stamp)-\(id.uuidString).jsonl")
         lastMIDIAt = first.wall
         let unlockedOnce: [FileAttributeKey: Any] = [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication]

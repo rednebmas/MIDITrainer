@@ -1,9 +1,14 @@
+import CoreMIDI
 import XCTest
 @testable import MIDITrainer
 
 @MainActor
 final class PlayThroughSoundTests: XCTestCase {
     func testTheKeyboardIsHeardThroughThePianoOnlyWithPlayThroughOn() async throws {
+        var probe = MIDIClientRef()
+        let status = MIDIClientCreate("PlayThroughSoundTests" as CFString, nil, nil, &probe)
+        try XCTSkipUnless(status == noErr, "The Simulator's MIDI server can't be reached (\(status))")
+        MIDIClientDispose(probe)
         let settings = SettingsStore(defaults: try XCTUnwrap(UserDefaults(suiteName: "play-through-\(UUID().uuidString)")))
         let adapter = CoreMIDIAdapter()
         let playThrough = KeyboardPlayThrough(keyboard: adapter, settings: settings)
