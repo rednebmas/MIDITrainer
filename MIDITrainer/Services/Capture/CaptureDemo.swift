@@ -4,7 +4,8 @@ import Foundation
 /// A keyboard that plays itself, for checking capture and play-through in the Simulator, which has no Bluetooth
 /// and can't see the Mac's MIDI devices. Launch with `MIDI_CAPTURE_DEMO=1`: a virtual CoreMIDI source inside the
 /// app plays a scale, once with the keys alone and once under the sustain pedal, and the loudest piano output
-/// heard is written to Documents/capture-demo.json.
+/// heard is written to Documents/capture-demo.json. It starts 3 seconds after launch, or after the number of
+/// seconds the variable gives when that is more, which leaves time to open a screen that waits for a key.
 final class CaptureDemo {
     struct Report: Codable, Equatable {
         var notesPlayed = 0
@@ -19,10 +20,10 @@ final class CaptureDemo {
     private let demoKeyboard = DemoKeyboard()
 
     static func ifRequested(keyboard: CoreMIDIAdapter) -> CaptureDemo? {
-        guard ProcessInfo.processInfo.environment["MIDI_CAPTURE_DEMO"] != nil else { return nil }
+        guard let asked = ProcessInfo.processInfo.environment["MIDI_CAPTURE_DEMO"] else { return nil }
         let demo = CaptureDemo(keyboard: keyboard)
         Task {
-            try? await Task.sleep(for: .seconds(3))
+            try? await Task.sleep(for: .seconds(max(Double(asked) ?? 0, 3)))
             let report = await demo.run()
             try? JSONEncoder().encode(report).write(to: URL.documentsDirectory.appending(path: "capture-demo.json"))
         }

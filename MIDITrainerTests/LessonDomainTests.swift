@@ -110,4 +110,27 @@ final class LessonDomainTests: XCTestCase {
         XCTAssertEqual(result.pass?.tempo, 80)
         XCTAssertNil(result.stretch)
     }
+
+    func testATempoKeyMovesTheTempoAndOneKeyCannotDoBoth() {
+        var settings = LessonSettings()
+        XCTAssertNil(settings.tempoDirection(ofKey: 21), "no key is mapped until he maps one")
+        settings.fasterKey = 23
+        settings.slowerKey = 21
+        XCTAssertEqual(settings.tempoDirection(ofKey: 23), 1)
+        XCTAssertEqual(settings.tempoDirection(ofKey: 21), -1)
+        XCTAssertNil(settings.tempoDirection(ofKey: 60), "any other key is a note")
+        settings.slowerKey = 23
+        XCTAssertNil(settings.fasterKey)
+        XCTAssertEqual(settings.tempoDirection(ofKey: 23), -1)
+    }
+
+    func testSettingsSavedBeforeTheTempoKeysStillLoad() throws {
+        var old = LessonSettings()
+        old.oneKey = 99
+        let saved = try JSONEncoder().encode(old)
+        XCTAssertFalse(String(decoding: saved, as: UTF8.self).contains("fasterKey"), "an unset key is not stored")
+        XCTAssertEqual(try JSONDecoder().decode(LessonSettings.self, from: saved), old)
+        old.fasterKey = 108
+        XCTAssertEqual(try JSONDecoder().decode(LessonSettings.self, from: JSONEncoder().encode(old)).fasterKey, 108)
+    }
 }

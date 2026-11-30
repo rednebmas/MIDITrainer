@@ -1,15 +1,19 @@
+import Combine
 import Foundation
 
 extension LessonPageModel {
     static func live(lesson: LessonBundle, store: LessonStore, keyboard: CoreMIDIAdapter, settingsStore: SettingsStore) -> LessonPageModel {
         let metronome = LessonMetronome(midiService: keyboard, settingsStore: settingsStore)
-        let player = SectionPlayer(notes: keyboard.timedNotes, metronome: metronome) { section in
+        let keys = keyboard.timedNotes.receive(on: DispatchQueue.main).share()
+        let tempoKey = { (key: TimedNote) in settingsStore.lessons.tempoDirection(ofKey: Int(key.note)) }
+        let notes = keys.filter { tempoKey($0) == nil }.eraseToAnyPublisher()
+        let player = SectionPlayer(notes: notes, metronome: metronome) { section in
             LessonVerifiers.verifier(for: section) { store.script($0, ofLesson: lesson.id) }
         }
         let model = LessonPageModel(
             lesson: lesson, pages: LessonPages(url: store.file(lesson.pdf, ofLesson: lesson.id)), book: liveBook(for: lesson),
             player: player, metronome: metronome, chat: LessonChat(), settingsStore: settingsStore,
-            connectedInputs: keyboard.connectedInputsPublisher
+            connectedInputs: keyboard.connectedInputsPublisher, tempoKeys: keys.compactMap(tempoKey).eraseToAnyPublisher()
         )
         #if DEBUG
         model.demo = LessonDemo.ifRequested(for: model, keyboard: keyboard)

@@ -27,6 +27,7 @@ Bundles reach the app through Memory Flash (`~/code/memoryflash/docs/lessons.md`
 - With the click on, `TimedJudge` works on the grid of `LessonLoop`: one bar of count-in, then the section over and over with no gap. A key belongs to the pass whose time it falls in; a key just before the One also counts for the pass it leads into. A pass ends when the loop comes round, and a time through with no keys is not a pass.
 - His first notes are the start. Until he comes in, after the count-in or after a time through in which he played nothing, `TimedJudge` moves the loop on by each whole bar that goes by, so the pass begins on the bar he came in on and the page stays on the first bar. A key struck anywhere in the first bar leaves the loop where it is. Once he is in, the loop never waits. The click is not restarted: it is the same in every bar.
 - With the click off, `OrderedJudge` uses only the order of the keys (`OrderedPassTracker`): a pass ends when he reaches the last written notes, and going back to the top drops the run he abandoned.
+- Two keys of the keyboard can be given to the tempo in Settings ("Lesson tempo keys": tap Set, then press the key). With a lesson open, each press moves the tempo of the section he is on by `LessonPageModel.tempoStep`, the same as the buttons in the tempo panel: the section playing, else the one he last touched. `LessonPageModel.live` splits the keyboard's keys in two: the tempo keys go to the tempo, and everything else goes to the listening.
 - What counts is decided by the section's verifier (`LessonVerifiers`): `WrittenNotesVerifier` in Swift, or a script from the bundle run by `ScriptVerifier` in JavaScriptCore.
 - Key times: a CoreMIDI packet carries its own time. A Bluetooth key is placed by the keyboard's own clock (`BLEMIDIClock`), so a busy main thread or a late packet does not make a note late.
 - `Metronome` plays a `ClickTrack` on its own queue through a `ClickSink`: `MIDIClickSink` (notes to the keyboard, sent 8 ms early for Bluetooth) or `SpeakerClickSink` (this device's speaker, each click placed on its sample).
@@ -54,6 +55,7 @@ Debug builds have a demo player (`LessonDemo`), set by environment variables at 
 - `LESSON_DEMO=clean` plays every note of whatever section is playing, in time. `sloppy` leaves out bar 2, so passes fall short. `late` comes in two bars after the count-in ends.
 - `LESSON_DEMO_PLAY=<section id>` presses play when the lesson opens.
 - `LESSON_DEMO_MUTE=1` keeps the click silent.
+- `LESSON_DEMO_KEYS=21,21,23` presses those keys a second apart once the lesson has opened, for checking the tempo keys.
 - `LESSON_DEMO_KEEP=1` keeps and uploads the demo's passes. Without it they go to a scratch database, so nothing the demo plays reaches Sam's history. Use it only against a local Memory Flash with a test account.
 
 In the Simulator: copy bundle folders into the app's `Library/Application Support/Lessons/`, or run a local Memory Flash (`USE_MEMORY_DB=true`, see its `docs/lessons.md`) and launch with `-CardsAPIURL http://localhost:<port>`. `xcrun simctl openurl <udid> miditrainer://lesson/<date>` opens a lesson.

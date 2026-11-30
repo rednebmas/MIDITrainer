@@ -48,7 +48,8 @@ final class LessonPageModel: ObservableObject {
 
     init(
         lesson: LessonBundle, pages: LessonPages, book: LessonBook, player: SectionPlayer, metronome: LessonMetronome,
-        chat: LessonChat?, settingsStore: SettingsStore, connectedInputs: AnyPublisher<[MIDIEndpoint], Never>
+        chat: LessonChat?, settingsStore: SettingsStore, connectedInputs: AnyPublisher<[MIDIEndpoint], Never>,
+        tempoKeys: AnyPublisher<Int, Never>
     ) {
         self.lesson = lesson
         self.pages = pages
@@ -59,6 +60,7 @@ final class LessonPageModel: ObservableObject {
         self.settingsStore = settingsStore
         focus = lesson.sections.first
         observe(connectedInputs)
+        tempoKeys.sink { [weak self] in self?.shiftTempo(by: $0 * Self.tempoStep) }.store(in: &subscriptions)
     }
 
     var runningSection: LessonSection? { player.run?.section }

@@ -205,13 +205,7 @@ struct SettingsView: View {
                         isListeningForHotkey.toggle()
                     }
                 }
-                .onReceive(midiService.noteEvents) { event in
-                    guard isListeningForHotkey else { return }
-                    if case .noteOn(let noteNumber, _) = event {
-                        settingsStore.replayHotkeyNotes.insert(noteNumber)
-                        isListeningForHotkey = false
-                    }
-                }
+                .learnsKey(from: midiService, while: $isListeningForHotkey) { settingsStore.replayHotkeyNotes.insert($0) }
 
                 Section("Display") {
                     Toggle("Show note orbs", isOn: $settingsStore.showNoteOrbs)

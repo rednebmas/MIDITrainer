@@ -5,8 +5,9 @@ import Foundation
 /// Plays a lesson's sections by itself, for checking the Lessons tab where nobody can play: the Simulator, or
 /// the iPad with no one at the piano. Launch with `LESSON_DEMO=clean` (every note in time), `sloppy` (it
 /// misses a bar, so passes fall short) or `late` (it comes in two bars after the count-in ends).
-/// `LESSON_DEMO_PLAY=<section id>` presses play once the lesson opens, and `LESSON_DEMO_MUTE=1` keeps the
-/// click silent while everything else runs.
+/// `LESSON_DEMO_PLAY=<section id>` presses play once the lesson opens, `LESSON_DEMO_MUTE=1` keeps the
+/// click silent while everything else runs, and `LESSON_DEMO_KEYS=21,21,23` presses those keys a second
+/// apart once the lesson has opened, for checking the tempo keys.
 ///
 /// What the demo plays is not Sam's playing, so none of it may reach his records: its passes go to a scratch
 /// database that is never uploaded, and on a real device its keys are handed straight to the app instead of
@@ -39,6 +40,7 @@ final class LessonDemo {
     private static let graceLeadBeats = 0.15
     private static let missedBar = 2
     private static let lateBars = 2.0
+    private static let keysDelay = 4.0
 
     private let style: Style
     private let keyboard: CoreMIDIAdapter
@@ -54,6 +56,7 @@ final class LessonDemo {
         guard let style = environment["LESSON_DEMO"].flatMap(Style.init(rawValue:)) else { return nil }
         let demo = LessonDemo(style: style, model: model, keyboard: keyboard)
         if let section = environment["LESSON_DEMO_PLAY"].flatMap({ model.lesson.section($0) }) { demo.press(section) }
+        demo.press(keys: (environment["LESSON_DEMO_KEYS"] ?? "").split(separator: ",").compactMap { UInt8($0) })
         return demo
     }
 
@@ -75,12 +78,28 @@ final class LessonDemo {
         }
     }
 
-    private func runChanged() {
-        playing?.cancel()
-        guard let player = model?.player, let run = player.run else { return }
+    private func press(keys: [UInt8]) {
+        guard !keys.isEmpty else { return }
+        connect()
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(Self.keysDelay))
+            for key in keys {
+                self?.strike(key, at: HostClock.now())
+                try? await Task.sleep(for: .seconds(1))
+            }
+        }
+    }
+
+    private func connect() {
         #if targetEnvironment(simulator)
         demoKeyboard.connect(to: keyboard)
         #endif
+    }
+
+    private func runChanged() {
+        playing?.cancel()
+        guard let player = model?.player, let run = player.run else { return }
+        connect()
         let notes = run.notes.filter(\.isTarget).filter(isPlayed)
         let loop = player.loop.map { style == .late ? $0.delayed(byBeats: Self.lateBars * $0.beatsPerBar) : $0 }
         playing = Task { [weak self] in
@@ -99,7 +118,7 @@ final class LessonDemo {
                 let time = loop.time(ofLoopBeat: beat) + Double(index % 5 - 2) * 0.008
                 try? await Task.sleep(for: .seconds(max(time - HostClock.now() - Self.sendAhead, 0)))
                 guard !Task.isCancelled else { return }
-                strike(note, at: time)
+                strike(UInt8(clamping: note.midi), at: time)
             }
         }
     }
@@ -109,14 +128,13 @@ final class LessonDemo {
             for note in notes {
                 try? await Task.sleep(for: .seconds(Self.untimedGap))
                 guard !Task.isCancelled else { return }
-                strike(note, at: HostClock.now())
+                strike(UInt8(clamping: note.midi), at: HostClock.now())
             }
             try? await Task.sleep(for: .seconds(1))
         }
     }
 
-    private func strike(_ note: LessonNote, at time: TimeInterval) {
-        let key = UInt8(clamping: note.midi)
+    private func strike(_ key: UInt8, at time: TimeInterval) {
         #if targetEnvironment(simulator)
         demoKeyboard.send([0x90, key, 80], at: HostClock.ticks(seconds: time))
         Task { [demoKeyboard] in
