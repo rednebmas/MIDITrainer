@@ -45,6 +45,10 @@ nonisolated final class CaptureRecorder {
         end(session, reason: "silence", at: session.lastMIDIAt.addingTimeInterval(limits.silence))
     }
 
+    func finish(reason: String, at now: Date) {
+        if let session { end(session, reason: reason, at: now) }
+    }
+
     private func open(with record: CaptureRecord) {
         session = try? CaptureSessionFile(in: store.recording, openedBy: record, context: context)
     }

@@ -3,73 +3,103 @@ import Combine
 import Network
 import UIKit
 
-/// Records everything played on any MIDI keyboard, in the foreground and the background, and sends finished
-/// sessions to Memory Flash. Always on: it has no switch and shows nothing.
+/// Records everything played on any MIDI keyboard and sends finished sessions to Memory Flash, but only for an
+/// account Memory Flash says may record (`CapturePermission`). For everyone else nothing is recorded, kept or sent.
+/// It also keeps the app awake in the background while the keyboard is in use, for recording and for play-through.
 final class MIDICapture {
     private let store: CaptureStore
-    private let journal: CaptureJournal
+    private let permission: CapturePermission
     private let uploader: CaptureUploader
     private let audio: BackgroundAudioKeeper
     private let network = NWPathMonitor()
-    private var coreMIDI: CoreMIDITap?
+    private var recording: CaptureRecording?
+    private var isPlayingThrough = false
+    private var inBackground: Bool
+    private var linkName = ""
     private var subscriptions: Set<AnyCancellable> = []
     private var linkPackets: AnyCancellable?
     private var quietCheck: Timer?
 
-    init(following bluetooth: BluetoothMIDIConnector, store: CaptureStore = .live) {
-        let inBackground = UIApplication.shared.applicationState == .background
-        let uploader = CaptureUploader(store: store)
+    init(keyboard: CoreMIDIAdapter, bluetooth: BluetoothMIDIConnector, settings: SettingsStore, cards: CardsModel,
+         store: CaptureStore = .live, permission: CapturePermission = CapturePermission(),
+         server: RecordingRemote = MemoryFlashRecordingRemote()) {
+        inBackground = UIApplication.shared.applicationState == .background
         try? store.prepare()
         store.adoptOrphans()
         self.store = store
-        self.uploader = uploader
+        self.permission = permission
+        uploader = CaptureUploader(store: store, remote: server)
         audio = BackgroundAudioKeeper(startsInBackground: inBackground)
-        journal = CaptureJournal(store: store, context: Self.context(inBackground: inBackground)) { _ in
-            Task { @MainActor in await Self.upload(with: uploader) }
-        }
-        listen(to: bluetooth)
+        permission.onVerdict = { [weak self] in self?.obey($0) }
+        if permission.isAllowed { startRecording() }
+        listen(to: keyboard, bluetooth, settings)
         observeLifecycle()
-        retryUploads()
+        askAgain(whenever: cards)
     }
 
-    private static func context(inBackground: Bool) -> [String: String] {
-        var timebase = mach_timebase_info_data_t()
-        mach_timebase_info(&timebase)
-        let bundle = Bundle.main
-        let version = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
-        let build = bundle.object(forInfoDictionaryKey: kCFBundleVersionKey as String) as? String ?? "?"
-        return [
-            "device": UIDevice.current.name,
-            "app": "\(version) (\(build))",
-            "ticksNumer": String(timebase.numer),
-            "ticksDenom": String(timebase.denom),
-            "appState": inBackground ? "background" : "foreground",
-            "link": ""
-        ]
+    isolated deinit {
+        quietCheck?.invalidate()
+        network.cancel()
     }
 
-    private func listen(to bluetooth: BluetoothMIDIConnector) {
-        coreMIDI = CoreMIDITap(
-            onPacket: { [weak self, journal] record in
-                journal.midi(record)
-                DispatchQueue.main.async { self?.audio.keyboardPlayed() }
-            },
-            onSetupChange: { [journal] in journal.marker("midiSetupChanged") }
+    private func obey(_ verdict: CapturePermission.Verdict) {
+        switch verdict {
+        case .allowed:
+            startRecording()
+            upload()
+        case .signedOut:
+            stopRecording()
+        case .refused:
+            stopRecording()
+            store.removeAll()
+        }
+    }
+
+    private func startRecording() {
+        guard recording == nil else { return }
+        recording = CaptureRecording(
+            store: store, inBackground: inBackground, link: linkName,
+            onPlayed: { [weak self] in self?.audio.keyboardPlayed() },
+            onFinished: { [weak self] _ in DispatchQueue.main.async { self?.upload() } }
         )
+        updateReasonToStayAwake()
+    }
+
+    private func stopRecording() {
+        recording?.stop()
+        recording = nil
+        updateReasonToStayAwake()
+    }
+
+    private func updateReasonToStayAwake() {
+        audio.setNeeded(recording != nil || isPlayingThrough)
+    }
+
+    private func listen(to keyboard: CoreMIDIAdapter, _ bluetooth: BluetoothMIDIConnector, _ settings: SettingsStore) {
         bluetooth.$link
             .removeDuplicates { $0 === $1 }
             .dropFirst()
             .sink { [weak self] in self?.follow($0) }
             .store(in: &subscriptions)
+        keyboard.playedNotes.receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.audio.keyboardPlayed() }
+            .store(in: &subscriptions)
+        settings.$keyboardPlayThrough
+            .sink { [weak self] isOn in
+                self?.isPlayingThrough = isOn
+                self?.updateReasonToStayAwake()
+            }
+            .store(in: &subscriptions)
     }
 
     private func follow(_ link: BluetoothMIDILink?) {
-        let name = link?.endpoint.name ?? ""
-        journal.marker(link == nil ? "bluetoothLinkDisconnected" : "bluetoothLinkConnected", info: link.map { ["name": $0.endpoint.name] })
-        journal.note("link", is: name)
+        linkName = link?.endpoint.name ?? ""
+        recording?.marker(link == nil ? "bluetoothLinkDisconnected" : "bluetoothLinkConnected", info: link.map { ["name": $0.endpoint.name] })
+        recording?.note("link", is: linkName)
         linkPackets = link?.packets.sink { [weak self] packet in
-            self?.audio.keyboardPlayed()
-            self?.journal.midi(.midi(source: name, transport: .bluetooth, host: mach_absolute_time(), bytes: packet))
+            guard let self else { return }
+            audio.keyboardPlayed()
+            recording?.bluetoothPacket(packet, from: linkName)
         }
     }
 
@@ -77,10 +107,10 @@ final class MIDICapture {
         mark(UIApplication.didEnterBackgroundNotification, as: "enteredBackground") { $0.moved(toBackground: true) }
         mark(UIApplication.willEnterForegroundNotification, as: "enteredForeground") { $0.moved(toBackground: false) }
         NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)
-            .sink { [journal] in journal.marker(Self.interruptionMarker(for: $0)) }
+            .sink { [weak self] in self?.recording?.marker(Self.interruptionMarker(for: $0)) }
             .store(in: &subscriptions)
-        audio.onChange = { [journal] isRunning in
-            journal.marker(isRunning ? "backgroundAudioStarted" : "backgroundAudioStopped")
+        audio.onChange = { [weak self] isRunning in
+            self?.recording?.marker(isRunning ? "backgroundAudioStarted" : "backgroundAudioStopped")
         }
         quietCheck = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.audio.apply() }
@@ -91,16 +121,17 @@ final class MIDICapture {
         NotificationCenter.default.publisher(for: notification)
             .sink { [weak self] _ in
                 guard let self else { return }
-                journal.marker(marker)
+                recording?.marker(marker)
                 react(self)
             }
             .store(in: &subscriptions)
     }
 
-    private func moved(toBackground inBackground: Bool) {
-        journal.note("appState", is: inBackground ? "background" : "foreground")
-        audio.moved(toBackground: inBackground)
-        if !inBackground { Task { await Self.upload(with: uploader) } }
+    private func moved(toBackground: Bool) {
+        inBackground = toBackground
+        recording?.note("appState", is: toBackground ? "background" : "foreground")
+        audio.moved(toBackground: toBackground)
+        if !toBackground { askPermission() }
     }
 
     private static func interruptionMarker(for notification: Notification) -> String {
@@ -108,18 +139,33 @@ final class MIDICapture {
         return raw.flatMap(AVAudioSession.InterruptionType.init(rawValue:)) == .ended ? "audioInterruptionEnded" : "audioInterruptionBegan"
     }
 
-    /// Sessions wait on the device while Memory Flash can't be reached; a connection coming back is the cue to try again.
-    private func retryUploads() {
-        network.pathUpdateHandler = { [uploader] path in
+    /// The answer can change when the account does, and it can only be fetched while Memory Flash is reachable:
+    /// ask at launch, on signing in or out, on returning to the foreground, and when the network comes back.
+    private func askAgain(whenever cards: CardsModel) {
+        cards.$session
+            .removeDuplicates()
+            .filter { $0 != .checking }
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.askPermission() }
+            .store(in: &subscriptions)
+        network.pathUpdateHandler = { [weak self] path in
             guard path.status == .satisfied else { return }
-            Task { @MainActor in await Self.upload(with: uploader) }
+            DispatchQueue.main.async { self?.askPermission() }
         }
         network.start(queue: .main)
     }
 
-    private static func upload(with uploader: CaptureUploader) async {
-        let assertion = UIApplication.shared.beginBackgroundTask()
-        await uploader.uploadPending()
-        UIApplication.shared.endBackgroundTask(assertion)
+    /// Every "allowed" answer is followed by an upload attempt, so this is also what retries waiting sessions.
+    private func askPermission() {
+        Task { [permission] in await permission.refresh() }
+    }
+
+    private func upload() {
+        guard permission.isAllowed else { return }
+        Task { [uploader] in
+            let assertion = UIApplication.shared.beginBackgroundTask()
+            await uploader.uploadPending()
+            UIApplication.shared.endBackgroundTask(assertion)
+        }
     }
 }

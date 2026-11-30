@@ -67,6 +67,29 @@ final class CaptureRecorderTests: XCTestCase {
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: store.recording.path), [])
     }
 
+    func testStoppingEndsTheOpenSessionAndQueuesIt() throws {
+        recorder.finish(reason: "stopped", at: CaptureFixture.start)
+        XCTAssertEqual(finished, [], "nothing open, nothing to end")
+
+        recorder.midi(CaptureFixture.note(at: 0))
+        recorder.finish(reason: "stopped", at: CaptureFixture.start.addingTimeInterval(4))
+        XCTAssertFalse(recorder.isOpen)
+        XCTAssertEqual(finished, store.pendingFiles())
+        XCTAssertEqual(try store.records(in: finished[0]).last?.info, ["reason": "stopped"])
+    }
+
+    func testAStoppedJournalTakesNothingMore() throws {
+        let journal = CaptureJournal(store: store, context: [:]) { _ in }
+        journal.midi(CaptureFixture.note(at: 0))
+        journal.finish(reason: "stopped")
+        journal.midi(CaptureFixture.note(at: 1))
+        journal.finish(reason: "stopped")
+
+        XCTAssertEqual(store.pendingFiles().count, 1)
+        XCTAssertEqual(try store.records(in: store.pendingFiles()[0]).filter(\.isMIDI).count, 1)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: store.recording.path), [])
+    }
+
     func testMarkersAreKeptInsideASessionAndDroppedBetweenSessions() throws {
         recorder.marker("enteredBackground")
         XCTAssertFalse(recorder.isOpen, "a marker alone never opens a session")

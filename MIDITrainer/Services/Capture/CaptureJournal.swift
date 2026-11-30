@@ -8,6 +8,7 @@ nonisolated final class CaptureJournal: @unchecked Sendable {
     private let queue = DispatchQueue(label: "com.sambender.miditrainer.capture")
     private let recorder: CaptureRecorder
     private let timer: DispatchSourceTimer
+    private var isFinished = false
 
     /// `onFinished` is called on the journal's queue with each session file that is ready to upload.
     init(store: CaptureStore, context: [String: String], onFinished: @escaping @Sendable (URL) -> Void) {
@@ -19,8 +20,23 @@ nonisolated final class CaptureJournal: @unchecked Sendable {
         timer.resume()
     }
 
+    deinit {
+        timer.cancel()
+    }
+
     func midi(_ record: CaptureRecord) {
-        queue.async { self.recorder.midi(record) }
+        queue.async {
+            guard !self.isFinished else { return }
+            self.recorder.midi(record)
+        }
+    }
+
+    /// Ends the open session now and takes nothing more; a packet still on its way in is dropped.
+    func finish(reason: String) {
+        queue.sync {
+            isFinished = true
+            recorder.finish(reason: reason, at: Date())
+        }
     }
 
     func marker(_ name: String, info: [String: String]? = nil) {

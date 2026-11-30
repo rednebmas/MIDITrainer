@@ -64,13 +64,14 @@ This repo is a SwiftUI iPad app: a MIDI-based piano trainer. The app plays a 1-b
 
 ## MIDI capture rules
 
-- **Always on, by Sam's decision:** everything played on any MIDI keyboard is recorded in every build, foreground and background, with no switch and no indicator, and uploaded to Memory Flash. How it works, the log format and what is still unproven on a device are in `docs/midi-capture.md`. Keep `PRIVACY.md` in step with what is recorded and uploaded.
+- **For Sam's account only, by Sam's decision:** everything he plays on any MIDI keyboard is recorded in every build, foreground and background, with no switch and no indicator, and uploaded to Memory Flash. How it works, the log format and what is still unproven on a device are in `docs/midi-capture.md`. Keep `PRIVACY.md` in step with what is recorded and uploaded.
+- **The server decides who is recorded and the app obeys** (`CapturePermission`). Until Memory Flash has said this account may record, nothing is recorded, stored or uploaded, and no tap exists; a "no" deletes every session file on the device. Never add a way to record without that answer, and never ask the server when no login is stored.
 - **Capture is separate from the features:** it reads raw packets from `CoreMIDITap` and `BluetoothMIDILink.packets`, never `noteEvents`, and no feature reads those taps.
-- **The app keeps running in the background while the keyboard is in use**, so anything that reacts to MIDI must not act there. `CoreMIDIAdapter` holds note-ons back from `noteEvents` in the background; only play-through uses `playedNotes`, which is never held back.
+- **The app keeps running in the background while the keyboard is in use** (when recording or play-through is on), so anything that reacts to MIDI must not act there. `CoreMIDIAdapter` holds note-ons back from `noteEvents` in the background; only play-through uses `playedNotes`, which is never held back.
 - **Starts in `MIDITrainerApp.init`, not in a view:** iOS can relaunch the app in the background with no window when the Bluetooth keyboard sends data.
 - **The file is the bookkeeping:** a session in `midi-capture/pending/` has not been confirmed by the server. Delete one only when the server answers with its session id.
 - **The log format is read by Memory Flash** (its server and its MIDI-file converter). A change an old reader would get wrong needs a new `format` number in `CaptureSessionFile`.
-- **The Simulator proves nothing about the background:** it never suspends an app, has no Bluetooth, and can't see the Mac's MIDI devices. Launch with `MIDI_CAPTURE_DEMO=1` to have a keyboard inside the app play a scale.
+- **The Simulator proves nothing about the background:** it never suspends an app, has no Bluetooth, and can't see the Mac's MIDI devices. Launch with `MIDI_CAPTURE_DEMO=1` to have a keyboard inside the app play a scale; it is recorded only when logged in to an allowed account on a local Memory Flash.
 
 ## Learning source rules
 

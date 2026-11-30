@@ -60,6 +60,16 @@ final class CaptureStoreTests: XCTestCase {
         XCTAssertEqual(try store.records(in: store.pendingFiles()[0]).filter(\.isMIDI).count, 1)
     }
 
+    func testRemovingAllLeavesNothingWrittenOrWaiting() throws {
+        let store = try CaptureStore.temporary()
+        CaptureFixture.finishedSession(in: store)
+        CaptureRecorder(store: store).midi(CaptureFixture.note(at: 0))
+
+        store.removeAll()
+        XCTAssertEqual(store.pendingFiles(), [])
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: store.recording.path), [])
+    }
+
     func testPendingSessionsAreListedOldestFirst() throws {
         let store = try CaptureStore.temporary()
         let later = CaptureFixture.finishedSession(in: store, startingAt: 5_000)

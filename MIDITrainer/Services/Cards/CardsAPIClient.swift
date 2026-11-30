@@ -28,6 +28,12 @@ struct CardsAPIClient {
         }
     }
 
+    /// Whether a Memory Flash login is kept on this device. Asked before a request that someone who has never
+    /// logged in should not cause.
+    func hasStoredLogin() async -> Bool {
+        await !cookies.header(for: CardsServer.api).isEmpty
+    }
+
     func signOut() async {
         _ = try? await send("auth/sign-out")
         await cookies.clear()
