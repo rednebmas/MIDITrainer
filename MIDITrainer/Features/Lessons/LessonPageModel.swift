@@ -187,7 +187,7 @@ final class LessonPageModel: ObservableObject {
         }
         chat?.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &subscriptions)
         player.finished.sink { [weak self] in self?.took($0) }.store(in: &subscriptions)
-        player.$musicBar.compactMap { $0?.page }.removeDuplicates()
+        player.$musicPage.compactMap { $0 }.removeDuplicates()
             .sink { [weak self] in self?.page = $0 }
             .store(in: &subscriptions)
         connectedInputs.receive(on: DispatchQueue.main)

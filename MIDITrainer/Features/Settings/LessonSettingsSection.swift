@@ -3,6 +3,14 @@ import SwiftUI
 struct LessonSettingsSection: View {
     @EnvironmentObject private var settingsStore: SettingsStore
 
+    private var pageTurn: String {
+        switch settingsStore.lessons.pageTurnLead {
+        case 0: "Turn the page as the music gets there"
+        case 1: "Turn the page 1 beat early"
+        case let beats: "Turn the page \(beats) beats early"
+        }
+    }
+
     var body: some View {
         Section {
             Stepper(
@@ -17,6 +25,13 @@ struct LessonSettingsSection: View {
             Text("Lessons")
         } footer: {
             Text("When the lesson metronome sounds on a MIDI keyboard, it plays these keys, on the melody channel. Pick keys that make a click on yours.")
+        }
+        Section {
+            Stepper(pageTurn, value: $settingsStore.lessons.pageTurnLead, in: LessonSettings.pageTurnLeads)
+        } header: {
+            Text("Lesson page turns")
+        } footer: {
+            Text("While a section plays to the click, the page turns this long before the music reaches the next page. With the click off, it turns once you have played the last note on the page.")
         }
         Section {
             KeyboardKeyRow(title: "Faster", key: $settingsStore.lessons.fasterKey)

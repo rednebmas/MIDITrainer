@@ -34,27 +34,31 @@ final class SectionPlayer: ObservableObject {
 
     @Published private(set) var run: Run?
     @Published private(set) var green: Set<String> = []
-    /// The bar the music has reached, for turning and scrolling the page while he plays.
+    /// The bar the music has reached, for scrolling the page to its line while he plays.
     @Published private(set) var musicBar: LessonBar?
+    /// The page to show while he plays, which is turned to a little before the music reaches it.
+    @Published private(set) var musicPage: Int?
     let finished = PassthroughSubject<Finished, Never>()
-    var musicPage: Int? { musicBar?.page }
     /// The grid of the run now playing to the click.
     var loop: LessonLoop? { (judge as? TimedJudge)?.loop }
 
     private let notes: AnyPublisher<TimedNote, Never>
     private let metronome: SectionClick
     private let verifier: (LessonSection) -> LessonVerifier
+    private let pageTurnLead: () -> Double
     private let clock: () -> TimeInterval
     private var judge: RunJudge?
     private var listening: Set<AnyCancellable> = []
 
     init(
         notes: AnyPublisher<TimedNote, Never>, metronome: SectionClick,
-        verifier: @escaping (LessonSection) -> LessonVerifier, clock: @escaping () -> TimeInterval = HostClock.now
+        verifier: @escaping (LessonSection) -> LessonVerifier, pageTurnLead: @escaping () -> Double = { 1 },
+        clock: @escaping () -> TimeInterval = HostClock.now
     ) {
         self.notes = notes
         self.metronome = metronome
         self.verifier = verifier
+        self.pageTurnLead = pageTurnLead
         self.clock = clock
     }
 
@@ -80,6 +84,7 @@ final class SectionPlayer: ObservableObject {
         judge = nil
         self.run = nil
         musicBar = nil
+        musicPage = nil
         green = []
         for pass in ended {
             finished.send(Finished(run: run, pass: pass))
@@ -103,7 +108,7 @@ final class SectionPlayer: ObservableObject {
             length: max(take.bars.map(\.beats).reduce(0, +), take.beatsPerBar), startingAt: clock() + metronome.lead
         )
         metronome.play(loop)
-        return TimedJudge(loop: loop, take: take, verifier: verifier(section))
+        return TimedJudge(loop: loop, take: take, verifier: verifier(section), pageLeadBeats: pageTurnLead())
     }
 
     private func listen() {
@@ -129,6 +134,8 @@ final class SectionPlayer: ObservableObject {
         if green != judge.green { green = judge.green }
         let bar = judge.bar(at: now)
         if musicBar != bar { musicBar = bar }
+        let page = judge.page(at: now)
+        if musicPage != page { musicPage = page }
     }
 
     private func report(_ ended: [JudgedPass]) {

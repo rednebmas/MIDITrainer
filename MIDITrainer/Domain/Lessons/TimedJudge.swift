@@ -4,10 +4,12 @@ import Foundation
 /// His first notes are the start: until he comes in, after the count-in or after a time through in which he
 /// played nothing, the loop waits a bar at a time. Once he is in it never waits.
 nonisolated struct TimedJudge: RunJudge {
-    /// The page turns this many beats before the music reaches it, so he can read ahead.
-    private static let pageTurnLeadBeats = 1.0
+    /// The page scrolls to a new line this many beats before the music reaches it, so he can read ahead.
+    private static let lineLeadBeats = 1.0
 
     private(set) var loop: LessonLoop
+    /// The page turns this many beats before the music reaches the next one.
+    private let pageLeadBeats: Double
     private let base: LessonTake
     private let verifier: LessonVerifier
     private var hits = LessonHits()
@@ -16,8 +18,9 @@ nonisolated struct TimedJudge: RunJudge {
     private var shownPass = 1
     private(set) var green: Set<String> = []
 
-    init(loop: LessonLoop, take: LessonTake, verifier: LessonVerifier) {
+    init(loop: LessonLoop, take: LessonTake, verifier: LessonVerifier, pageLeadBeats: Double = 1) {
         self.loop = loop
+        self.pageLeadBeats = pageLeadBeats
         base = take
         self.verifier = verifier
     }
@@ -55,9 +58,18 @@ nonisolated struct TimedJudge: RunJudge {
     }
 
     func bar(at time: TimeInterval) -> LessonBar? {
-        guard !isWaiting else { return base.bars.first }
-        let ahead = max(loop.loopBeat(at: time) + Self.pageTurnLeadBeats, 0)
-        let beat = loop.sectionBeat(ofLoopBeat: ahead)
+        bar(at: time, ahead: Self.lineLeadBeats)
+    }
+
+    func page(at time: TimeInterval) -> Int? {
+        bar(at: time, ahead: pageLeadBeats)?.page
+    }
+
+    /// The bar the music will be in `lead` beats from now. Until it starts, that is the first bar.
+    private func bar(at time: TimeInterval, ahead lead: Double) -> LessonBar? {
+        let reached = loop.loopBeat(at: time)
+        guard !isWaiting, reached >= 0 else { return base.bars.first }
+        let beat = loop.sectionBeat(ofLoopBeat: reached + lead)
         return base.bars.last { $0.beat <= beat } ?? base.bars.first
     }
 

@@ -11,11 +11,11 @@ final class LessonJudgeTests: XCTestCase {
     ]
 
     /// Tempo 60, so a beat is a second: the first One is at 104 and a pass lasts 8 seconds.
-    private func timed() -> TimedJudge {
+    private func timed(pageLeadBeats: Double = 1) -> TimedJudge {
         let loop = LessonLoop(tempo: 60, beatsPerBar: 4, length: 8, startingAt: 100)
         var take = Fixtures.take(notes, [])
         take.bars = bars
-        return TimedJudge(loop: loop, take: take, verifier: WrittenNotesVerifier())
+        return TimedJudge(loop: loop, take: take, verifier: WrittenNotesVerifier(), pageLeadBeats: pageLeadBeats)
     }
 
     private func ordered() -> OrderedJudge {
@@ -125,6 +125,20 @@ final class LessonJudgeTests: XCTestCase {
         XCTAssertEqual(judge.page(at: 106.9), 1)
         XCTAssertEqual(judge.page(at: 107.1), 2)
         XCTAssertEqual(judge.page(at: 111.1), 1, "back to the first page for the repeat")
+    }
+
+    func testThePageTurnsAsEarlyAsHeHasSetAndTheLineStillLeadsByABeat() {
+        var early = timed(pageLeadBeats: 3)
+        _ = early.strike(60, at: 104)
+        XCTAssertEqual(early.page(at: 104.9), 1)
+        XCTAssertEqual(early.page(at: 105.1), 2, "three beats before bar 2")
+        XCTAssertEqual(early.bar(at: 105.1)?.number, 1, "the line follows a beat ahead, whatever the page does")
+        XCTAssertEqual(early.page(at: 109.1), 1, "and three beats before the repeat")
+        var onTime = timed(pageLeadBeats: 0)
+        _ = onTime.strike(60, at: 104)
+        XCTAssertEqual(onTime.page(at: 107.9), 1)
+        XCTAssertEqual(onTime.page(at: 108), 2)
+        XCTAssertEqual(timed(pageLeadBeats: 8).page(at: 101), 1, "never before the music starts")
     }
 
     func testWithTheClickOffNotesCountInOrderAndThePassEndsOnTheLastNote() {

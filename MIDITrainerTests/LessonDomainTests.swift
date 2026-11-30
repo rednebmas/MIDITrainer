@@ -124,6 +124,13 @@ final class LessonDomainTests: XCTestCase {
         XCTAssertEqual(settings.tempoDirection(ofKey: 23), -1)
     }
 
+    func testThePageTurnsABeatEarlyUntilHeChooses() throws {
+        var settings = LessonSettings()
+        XCTAssertEqual(settings.pageTurnLead, 1)
+        settings.pageTurnLead = 4
+        XCTAssertEqual(try JSONDecoder().decode(LessonSettings.self, from: JSONEncoder().encode(settings)).pageTurnLead, 4)
+    }
+
     func testSettingsSavedBeforeTheTempoKeysStillLoad() throws {
         var old = LessonSettings()
         old.oneKey = 99

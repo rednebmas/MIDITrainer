@@ -4,6 +4,9 @@ import Foundation
 nonisolated struct LessonSettings: Codable, Equatable, Sendable {
     /// The keyboard's click keys start above C7, which is silent on Sam's Nord.
     static let clickKeys = 97...108
+    /// How many beats before the music reaches the next page the page can be set to turn.
+    static let pageTurnLeads = 0...8
+    private static let defaultPageTurnLead = 1
 
     var metronome = MetronomeSettings()
     /// The key sent for the click on the One, and for every other click, when the click goes out over MIDI.
@@ -15,6 +18,15 @@ nonisolated struct LessonSettings: Codable, Equatable, Sendable {
     }
     var slowerKey: Int? {
         didSet { if slowerKey != nil, slowerKey == fasterKey { fasterKey = nil } }
+    }
+
+    /// The page-turn lead he has chosen, or nil while he has not chosen one.
+    var pageTurnBeats: Int?
+
+    /// How many beats before the music reaches the next page the page turns, while a section plays to the click.
+    var pageTurnLead: Int {
+        get { pageTurnBeats ?? Self.defaultPageTurnLead }
+        set { pageTurnBeats = newValue }
     }
 
     /// Which way a key moves the tempo: 1 for the faster key, -1 for the slower one, nil for a key that is a note.

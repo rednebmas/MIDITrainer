@@ -7,9 +7,12 @@ extension LessonPageModel {
         let keys = keyboard.timedNotes.receive(on: DispatchQueue.main).share()
         let tempoKey = { (key: TimedNote) in settingsStore.lessons.tempoDirection(ofKey: Int(key.note)) }
         let notes = keys.filter { tempoKey($0) == nil }.eraseToAnyPublisher()
-        let player = SectionPlayer(notes: notes, metronome: metronome) { section in
+        let verifier = { (section: LessonSection) in
             LessonVerifiers.verifier(for: section) { store.script($0, ofLesson: lesson.id) }
         }
+        let player = SectionPlayer(
+            notes: notes, metronome: metronome, verifier: verifier, pageTurnLead: { Double(settingsStore.lessons.pageTurnLead) }
+        )
         let model = LessonPageModel(
             lesson: lesson, pages: LessonPages(url: store.file(lesson.pdf, ofLesson: lesson.id)), book: liveBook(for: lesson),
             player: player, metronome: metronome, chat: LessonChat(), settingsStore: settingsStore,
