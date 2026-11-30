@@ -15,6 +15,7 @@ Bundles reach the app through Memory Flash (`~/code/memoryflash/docs/lessons.md`
 ## The page
 
 - `LessonCanvas` draws the page from the PDF as vector. The notes he has played are a green layer over it with a screen blend, which turns black note heads green and leaves the white of the page alone.
+- In the system's dark appearance the page is drawn black on white and then turned inside out, so the sheet is white on black. The green layer then uses a multiply blend, which turns the white note heads green and leaves the black alone.
 - Everything on the page is placed from the bundle's fractions by `LessonPageLayout`. The mockup was drawn on a page 1024 points wide, so sizes are its numbers times the page's scale. A control whose next neighbor down is closer than a full stack takes a one-line compact form (step timers on adjacent lines).
 - A tap on either edge turns the page, a tap in the middle shows the controls, and a sideways drag that starts on a bar picks out bars to repeat. A sideways drag that starts anywhere else turns the page.
 

@@ -2,7 +2,8 @@ import SwiftUI
 import UIKit
 
 /// One page of the lesson, drawn from the PDF as vector at the screen's own resolution, with the notes he
-/// has played painted green over it. Taps and drags are reported as fractions of the page.
+/// has played painted green over it. In the dark the sheet is inverted, white on black, and the green stays
+/// green. Taps and drags are reported as fractions of the page.
 struct LessonCanvas: UIViewRepresentable {
     @ObservedObject var model: LessonPageModel
 
@@ -35,11 +36,11 @@ final class LessonCanvasView: UIView, UIGestureRecognizerDelegate {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        backgroundColor = .white
+        backgroundColor = LessonInk.paperColor
         contentMode = .redraw
-        greenLayer.fillColor = LessonInk.playedNote.cgColor
-        greenLayer.compositingFilter = "screenBlendMode"
         layer.addSublayer(greenLayer)
+        restyle()
+        registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (view: LessonCanvasView, _) in view.restyle() }
         addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped)))
         let drag = UIPanGestureRecognizer(target: self, action: #selector(dragged))
         drag.delegate = self
@@ -54,9 +55,23 @@ final class LessonCanvasView: UIView, UIGestureRecognizerDelegate {
         setNeedsDisplay()
     }
 
+    private var isDark: Bool { traitCollection.userInterfaceStyle == .dark }
+
+    private func restyle() {
+        greenLayer.fillColor = LessonInk.playedNote.resolvedColor(with: traitCollection).cgColor
+        greenLayer.compositingFilter = isDark ? "multiplyBlendMode" : "screenBlendMode"
+        setNeedsDisplay()
+    }
+
+    /// The page is drawn black on white, then turned inside out for the dark.
     override func draw(_ rect: CGRect) {
         guard let context = UIGraphicsGetCurrentContext(), let page = shown?.page else { return }
+        UIColor.white.setFill()
+        context.fill(bounds)
         LessonPages.draw(page, in: context, size: bounds.size)
+        guard isDark else { return }
+        context.setBlendMode(.difference)
+        context.fill(bounds)
     }
 
     override func layoutSubviews() {

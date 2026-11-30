@@ -108,10 +108,10 @@ struct MetronomeBeatsView: View {
         return Button { model.toggleBeat(index) } label: {
             Text("\(index + 1)")
                 .font(LessonInk.rounded(24))
-                .foregroundStyle(clicks ? Color.white : LessonInk.ink)
+                .foregroundStyle(clicks ? LessonInk.paper : LessonInk.ink)
                 .frame(maxWidth: 64, maxHeight: 64)
                 .aspectRatio(1, contentMode: .fit)
-                .background(clicks ? LessonInk.ink : Color.white, in: Circle())
+                .background(clicks ? LessonInk.ink : LessonInk.paper, in: Circle())
                 .overlay(Circle().strokeBorder(LessonInk.ink, lineWidth: 2))
         }
         .buttonStyle(.plain)
@@ -141,8 +141,8 @@ struct MetronomeChoice<Value: Hashable>: View {
                 .foregroundStyle(LessonInk.ink)
                 .padding(.horizontal, 10)
                 .frame(height: 44)
-                .background(Color.white, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color(hex: "8e8e93"), lineWidth: 1))
+                .background(LessonInk.field, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(LessonInk.fieldEdge, lineWidth: 1))
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

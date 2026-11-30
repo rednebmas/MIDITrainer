@@ -1,24 +1,40 @@
 import SwiftUI
 
-/// The colors of the lessons design, as Sam approved them in the mockup.
+/// The colors of the lessons design, as Sam approved them in the mockup, each with the value it takes in the
+/// dark. In the dark the sheet is inverted: its paper is black and its ink white, and played notes stay green.
 enum LessonInk {
-    static let ink = Color(hex: "1c1c1e")
-    static let soft = Color(hex: "4a4a50")
-    static let faint = Color(hex: "6e6e73")
-    static let hairline = Color(hex: "c7c7cc")
+    static let paperColor = dynamic("ffffff", "000000")
+    static let paper = Color(paperColor)
+    static let ink = Color(dynamic("1c1c1e", "f2f2f7"))
+    static let soft = Color(dynamic("4a4a50", "aeaeb2"))
+    static let faint = Color(dynamic("6e6e73", "8e8e93"))
+    static let hairline = Color(dynamic("c7c7cc", "48484a"))
     static let blue = Color(hex: "2b7fee")
     static let deepBlue = Color(hex: "1a66d6")
     static let green = Color(hex: "25a35e")
     static let deepGreen = Color(hex: "178a4c")
-    static let greenText = Color(hex: "0e7a43")
-    /// The mockup's softer text on the Lessons tab, which follows the system's light and dark.
-    static let softLabel = Color(UIColor { $0.userInterfaceStyle == .dark ? .secondaryLabel : UIColor(red: 0x4a / 255, green: 0x4a / 255, blue: 0x50 / 255, alpha: 1) })
-    static let well = Color(red: 120 / 255, green: 120 / 255, blue: 128 / 255).opacity(0.16)
-    /// What a played note head turns, painted with a screen blend so the white of the page is left alone.
-    static let playedNote = UIColor(red: 0.07, green: 0.53, blue: 0.30, alpha: 1)
+    /// Blue and green as text on the page, lighter in the dark so they stay readable on black.
+    static let blueText = Color(dynamic("1a66d6", "6ab0ff"))
+    static let greenText = Color(dynamic("0e7a43", "4fd78a"))
+    /// The mockup's softer text on the Lessons tab.
+    static let softLabel = Color(UIColor { $0.userInterfaceStyle == .dark ? .secondaryLabel : UIColor(Color(hex: "4a4a50")) })
+    static let well = Color(dynamic("787880", "787880", lightAlpha: 0.16, darkAlpha: 0.32))
+    static let field = Color(dynamic("ffffff", "1c1c1e"))
+    static let fieldEdge = Color(dynamic("8e8e93", "636366"))
+    static let switchedOff = Color(dynamic("e9e9ee", "3a3a3c"))
+    /// What a played note head turns. On white paper it is painted with a screen blend, which leaves the white
+    /// alone; on the dark sheet with a multiply blend, which leaves the black alone.
+    static let playedNote = dynamic("128749", "3ddc84")
 
     static func rounded(_ size: CGFloat, _ weight: Font.Weight = .bold) -> Font {
         .system(size: size, weight: weight, design: .rounded)
+    }
+
+    private static func dynamic(_ light: String, _ dark: String, lightAlpha: Double = 1, darkAlpha: Double = 1) -> UIColor {
+        UIColor { traits in
+            let isDark = traits.userInterfaceStyle == .dark
+            return UIColor(Color(hex: isDark ? dark : light)).withAlphaComponent(isDark ? darkAlpha : lightAlpha)
+        }
     }
 }
 
@@ -88,15 +104,30 @@ extension View {
     }
 }
 
-/// A plain rounded button on a glass panel: the gray well of the mockup, or the dark "Done".
+/// A plain rounded button on a glass panel: the gray well of the mockup, or the "Done" in the ink's own color.
 struct WellButtonStyle: ButtonStyle {
     var isDark = false
     var radius: CGFloat = 12
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .foregroundStyle(isDark ? Color.white : LessonInk.ink)
+            .foregroundStyle(isDark ? LessonInk.paper : LessonInk.ink)
             .background(isDark ? LessonInk.ink : LessonInk.well, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
             .opacity(configuration.isPressed ? 0.6 : 1)
+    }
+}
+
+extension View {
+    /// A picture of a page follows the sheet: white paper by day, inverted in the dark.
+    func sheetColors() -> some View {
+        modifier(SheetColors())
+    }
+}
+
+private struct SheetColors: ViewModifier {
+    @Environment(\.colorScheme) private var scheme
+
+    func body(content: Content) -> some View {
+        if scheme == .dark { content.colorInvert() } else { content }
     }
 }

@@ -30,7 +30,7 @@ struct TempoPopover: View {
                     .font(.system(size: 14, weight: .bold))
                     .foregroundStyle(clickOn ? Color.white : LessonInk.ink)
                     .frame(width: 64, height: 36)
-                    .background(clickOn ? LessonInk.green : Color(hex: "e9e9ee"), in: Capsule())
+                    .background(clickOn ? LessonInk.green : LessonInk.switchedOff, in: Capsule())
                     .accessibilityLabel("Click while I play, \(clickOn ? "on" : "off")")
             }
             HStack(spacing: 8) {

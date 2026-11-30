@@ -57,7 +57,7 @@ struct PassDots: View {
             ForEach(0..<progress.needed, id: \.self) { index in
                 let isFilled = index < progress.filled
                 Circle()
-                    .fill(isFilled ? (progress.isPassed ? LessonInk.green : LessonInk.blue) : Color.white)
+                    .fill(isFilled ? (progress.isPassed ? LessonInk.green : LessonInk.blue) : LessonInk.paper)
                     .overlay(Circle().strokeBorder(ring(isFilled), lineWidth: size * 1.5 / 8))
                     .frame(width: size, height: size)
             }

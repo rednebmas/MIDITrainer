@@ -38,7 +38,7 @@ struct TimerStackView: View {
         VStack(alignment: isCompact ? .leading : .center, spacing: 0) {
             Text(LessonTime.clock(seconds))
                 .font(LessonInk.rounded((isCompact ? 10.5 : 13) * scale))
-                .foregroundStyle(isReached ? LessonInk.greenText : LessonInk.deepBlue)
+                .foregroundStyle(isReached ? LessonInk.greenText : LessonInk.blueText)
             if let suggested = timer.suggestedSeconds {
                 Text("of \(LessonTime.clock(Double(suggested)))")
                     .font(LessonInk.rounded((isCompact ? 8.5 : 11) * scale, .semibold))

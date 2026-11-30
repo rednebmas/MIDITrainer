@@ -15,6 +15,7 @@ struct LessonThumbnail: View {
                     Image(uiImage: image).resizable().scaledToFill()
                 }
             }
+            .sheetColors()
             .task(id: library.lessons.first { $0.id == lessonId }?.hash) {
                 guard let lesson = library.lessons.first(where: { $0.id == lessonId }) else { return }
                 image = await picture(of: lesson, in: library.store)

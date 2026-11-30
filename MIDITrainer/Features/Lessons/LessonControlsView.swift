@@ -111,7 +111,7 @@ struct PageStripView: View {
             Text("\(number)").font(.system(size: 10, weight: .semibold)).foregroundStyle(LessonInk.soft)
         }
         .frame(width: 58, height: 80)
-        .background(Color.white)
+        .background(LessonInk.paper)
         .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 8, style: .continuous)

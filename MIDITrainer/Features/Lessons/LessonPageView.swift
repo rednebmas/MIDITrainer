@@ -16,7 +16,7 @@ struct LessonPageView: View {
 
     var body: some View {
         ZStack {
-            Color.white.ignoresSafeArea()
+            LessonInk.paper.ignoresSafeArea()
             GeometryReader { proxy in
                 page(LessonPageLayout(container: proxy.size, aspect: model.lesson.pages[model.page - 1].aspect))
             }
@@ -26,7 +26,6 @@ struct LessonPageView: View {
         }
         .statusBarHidden()
         .persistentSystemOverlays(.hidden)
-        .preferredColorScheme(.light)
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
         .onDisappear {
             UIApplication.shared.isIdleTimerDisabled = false
