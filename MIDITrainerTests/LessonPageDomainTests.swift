@@ -83,6 +83,15 @@ final class LessonPageDomainTests: XCTestCase {
         XCTAssertNil(LessonWindow().step(1), "a page that fits has no parts")
     }
 
+    func testMusicThatFitsOnTheScreenIsHeldStillAndTallerMusicIsFollowed() {
+        let lines = (0..<8).map { CGRect(x: 100, y: 400 + CGFloat($0) * 130, width: 1000, height: 46) }
+        let twoLines = Array(lines[0...1])
+        XCTAssertEqual(LessonWindow.top(showing: lines[0], of: twoLines, height: 1024), 280)
+        XCTAssertEqual(LessonWindow.top(showing: lines[1], of: twoLines, height: 1024), 280, "the loop's first line stays put")
+        XCTAssertEqual(LessonWindow.top(showing: lines[1], of: lines, height: 1024), 410, "eight lines do not fit, so its line")
+        XCTAssertEqual(LessonWindow.top(showing: CGRect(x: 0, y: 40, width: 10, height: 46), of: [], height: 1024), 0)
+    }
+
     func testAStaffIsMeasuredFromItsNoteHeads() {
         let single = lesson.section("score-1")!
         XCTAssertEqual(single.staffHeight, single.bars[0].rect.height, accuracy: 0.0003)

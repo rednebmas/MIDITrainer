@@ -4,6 +4,8 @@ import SwiftUI
 struct LessonWindow: Equatable {
     /// This much of what was showing stays after a step, so he keeps his place.
     static let overlap: CGFloat = 120
+    /// How much of the page above the music being played stays on screen when the page scrolls to it.
+    static let readAhead: CGFloat = 120
 
     var top: CGFloat = 0
     var height: CGFloat = 0
@@ -14,6 +16,15 @@ struct LessonWindow: Equatable {
         let stride = max(height - Self.overlap, height / 2)
         let target = min(max(top + CGFloat(direction) * stride, 0), max(pageHeight - height, 0))
         return abs(target - top) > 1 ? target : nil
+    }
+
+    /// Where the top goes to show `line`, the line being played, of `music`. Music that fits on a screen of
+    /// `height` is shown whole and held still, so bars on repeat across a line break do not scroll back and
+    /// forth. Taller music is followed line by line.
+    static func top(showing line: CGRect, of music: [CGRect], height: CGFloat) -> CGFloat {
+        let all = music.reduce(line) { $0.union($1) }
+        let fits = all.height + 2 * readAhead <= height
+        return max((fits ? all.minY : line.minY) - readAhead, 0)
     }
 }
 

@@ -8,9 +8,6 @@ struct LessonPageView: View {
     @State private var scroll = ScrollPosition(edge: .top)
     @State private var seen = LessonWindow.Seen()
 
-    /// How much of the page above the line being played stays on screen when it scrolls.
-    private static let readAhead: CGFloat = 120
-
     init(lesson: LessonBundle, store: LessonStore, keyboard: CoreMIDIAdapter, settingsStore: SettingsStore) {
         _model = StateObject(wrappedValue: .live(lesson: lesson, store: store, keyboard: keyboard, settingsStore: settingsStore))
     }
@@ -64,10 +61,11 @@ struct LessonPageView: View {
         withAnimation(.easeInOut(duration: 0.3)) { scroll.scrollTo(y: top) }
     }
 
-    /// On a page too tall for the screen, the line being played is kept in view.
+    /// On a page too tall for the screen, the music being played is kept in view.
     private func follow(_ bar: LessonBar?, _ layout: LessonPageLayout) {
         guard let bar, bar.page == model.page else { return }
-        glide(to: max(layout.rect(bar.rect).minY - Self.readAhead, 0))
+        let music = (model.player.run?.bars ?? []).filter { $0.page == bar.page }.map { layout.rect($0.rect) }
+        glide(to: LessonWindow.top(showing: layout.rect(bar.rect), of: music, height: layout.container.height))
     }
 
     /// A new page shows the line being played, or its top, or its end when he came back to it.

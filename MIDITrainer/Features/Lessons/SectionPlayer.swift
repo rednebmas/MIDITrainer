@@ -17,6 +17,10 @@ final class SectionPlayer: ObservableObject {
         let clickOn: Bool
         let selection: BarSelection?
         var pass = 1
+
+        /// What is being played: the bars on repeat, or the whole section.
+        var bars: [LessonBar] { selection?.bars(of: section) ?? section.bars }
+        var notes: [LessonNote] { selection?.notes(of: section) ?? section.notes }
     }
 
     struct Finished {
@@ -56,13 +60,13 @@ final class SectionPlayer: ObservableObject {
 
     func start(_ section: LessonSection, tempo: Int, clickOn: Bool, selection: BarSelection?) {
         stop()
+        let run = Run(section: section, tempo: tempo, clickOn: clickOn, selection: selection)
         let take = LessonTake(
             tempo: Double(tempo), clickOn: clickOn, window: section.timingWindow, beatsPerBar: section.beatsPerBar,
-            params: section.verifier.params, notes: selection?.notes(of: section) ?? section.notes,
-            bars: selection?.bars(of: section) ?? section.bars, played: []
+            params: section.verifier.params, notes: run.notes, bars: run.bars, played: []
         )
         judge = clickOn ? timedJudge(take, section) : OrderedJudge(take: take, verifier: verifier(section))
-        run = Run(section: section, tempo: tempo, clickOn: clickOn, selection: selection)
+        self.run = run
         listen()
         tick()
     }

@@ -81,7 +81,7 @@ final class LessonDemo {
         #if targetEnvironment(simulator)
         demoKeyboard.connect(to: keyboard)
         #endif
-        let notes = (run.selection?.notes(of: run.section) ?? run.section.notes).filter(\.isTarget).filter(isPlayed)
+        let notes = run.notes.filter(\.isTarget).filter(isPlayed)
         let loop = player.loop.map { style == .late ? $0.delayed(byBeats: Self.lateBars * $0.beatsPerBar) : $0 }
         playing = Task { [weak self] in
             if let loop { await self?.play(notes, on: loop) } else { await self?.playInOrder(notes) }
