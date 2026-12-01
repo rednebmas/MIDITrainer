@@ -8,6 +8,8 @@ nonisolated struct CleanStreak: Equatable, Sendable {
         let count: Int
         /// What he played: the section's name, or the bars on repeat.
         let name: String
+        /// The bars on repeat it was played on, if any.
+        var bars: BarSelection? = nil
 
         var title: String { count == 1 ? "Clean pass" : "\(count) in a row" }
         var detail: String { "Nice work · \(name)" }

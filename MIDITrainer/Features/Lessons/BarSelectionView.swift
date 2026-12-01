@@ -2,12 +2,18 @@ import SwiftUI
 
 /// The bars picked out to repeat: the rest of the page dimmed around them, from the moment a drag picks the first
 /// one for as long as they repeat, and a repeat sign where they begin and where they end, the way music marks a
-/// repeat. Nothing is drawn along the staves, because a box's edges read as more staff lines.
+/// repeat. Nothing is drawn along the staves, because a box's edges read as more staff lines. The signs turn green
+/// while a streak of clean passes is shown.
 struct BarSelectionView: View {
     private static let dimming = 0.72
 
     @ObservedObject var model: LessonPageModel
     let layout: LessonPageLayout
+    @State private var streak: CleanStreak.Mark?
+
+    private var signColor: Color {
+        streak != nil && streak?.bars == model.selection ? LessonInk.repeatSignDone : LessonInk.repeatSign
+    }
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -18,6 +24,8 @@ struct BarSelectionView: View {
         }
         .allowsHitTesting(false)
         .animation(.easeOut(duration: 0.15), value: model.selection == nil)
+        .animation(.easeInOut(duration: 0.3), value: streak)
+        .showing(streakOf: model, in: $streak)
     }
 
     @ViewBuilder
@@ -36,10 +44,10 @@ struct BarSelectionView: View {
         let bars = selection.bars(of: section)
         let lines = selection.rects(of: section, onPage: model.page).map(layout.rect)
         if let line = lines.first, let bar = bars.first, bar.page == model.page {
-            sign(on: line, isStart: true, opensLine: section.opensItsLine(bar), of: section).path.fill(LessonInk.repeatSign)
+            sign(on: line, isStart: true, opensLine: section.opensItsLine(bar), of: section).path.fill(signColor)
         }
         if let line = lines.last, bars.last?.page == model.page {
-            sign(on: line, isStart: false, of: section).path.fill(LessonInk.repeatSign)
+            sign(on: line, isStart: false, of: section).path.fill(signColor)
         }
     }
 
