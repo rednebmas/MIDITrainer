@@ -17,8 +17,8 @@ final class LessonBookTests: XCTestCase {
         LessonBook(lesson: lesson, history: history, sync: LessonResultsSync(history: history) { false }, device: "test")
     }
 
-    private func cleanPass(covered: Int?) -> LessonPass {
-        LessonPass(tempo: 60, clickOn: true, share: 1, clean: true, offMs: 10, leadMs: 0, missedBars: [], metronome: nil, covered: covered)
+    private func cleanPass(covered: Int?, tempo: Int = 60) -> LessonPass {
+        LessonPass(tempo: tempo, clickOn: true, share: 1, clean: true, offMs: 10, leadMs: 0, missedBars: [], metronome: nil, covered: covered)
     }
 
     func testTheNumberCoveredStartsWhereTheLessonPutsItAndHeChangesItForThatSectionOnly() {
@@ -64,6 +64,23 @@ final class LessonBookTests: XCTestCase {
         XCTAssertEqual(book.passes(of: chorus).count, 2, "and every pass stays in the history")
         book.set(covered: 2, for: chorus)
         XCTAssertTrue(book.progress(of: chorus).isPassed)
+    }
+
+    func testAPartialPassIsKeptAndSentOnAndNeverCountsForTheSection() throws {
+        let book = book()
+        let bars = BarSelection(sectionId: chorus.id, from: 1, to: 4)
+        let onBars = try XCTUnwrap(PartialPass(cleanPass(covered: 2, tempo: 97), bars: bars, leftAtBar: nil))
+        let left = try XCTUnwrap(PartialPass(cleanPass(covered: 2, tempo: 97), bars: nil, leftAtBar: 3))
+        book.record(onBars, for: chorus)
+        book.record(onBars, for: chorus)
+        book.record(left, for: chorus)
+        XCTAssertEqual(book.passes(of: chorus), [])
+        XCTAssertEqual(book.progress(of: chorus).filled, 0, "bars on repeat never count, nor does a run he left")
+        XCTAssertEqual(book.tempo(of: chorus), chorus.tempo, "and they do not say what tempo he is on")
+        let waiting = try history.waitingForUpload(limit: 10)
+        XCTAssertEqual(waiting.map(\.kind), [.pass, .pass, .pass])
+        XCTAssertEqual(waiting.compactMap(\.partial), [onBars, onBars, left])
+        XCTAssertEqual(self.book().results.compactMap(\.partial).count, 3, "there when the lesson is opened again")
     }
 
     func testPlayedTimeIsKeptApartFromTimeWithTheSectionPlaying() throws {

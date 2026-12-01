@@ -65,10 +65,12 @@ final class SectionPlayer: ObservableObject {
         tick()
     }
 
-    /// Stops the run. A pass whose last notes were already down is still reported, after the run has ended.
-    func stop() {
+    /// Stops the run. A pass whose last notes were already down is still reported, after the run has ended, and
+    /// so is a time through he was partway into, as one he left. When the app ends the run itself, he is not
+    /// `leaving` anything.
+    func stop(leaving: Bool = true) {
         guard let run else { return }
-        let ended = judge?.finish(at: clock()) ?? []
+        let ended = (judge?.finish(at: clock()) ?? []).filter { leaving || $0.leftAtBar == nil }
         listening = []
         metronome.stop()
         judge = nil

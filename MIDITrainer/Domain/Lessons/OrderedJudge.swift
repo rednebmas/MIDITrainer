@@ -17,15 +17,14 @@ nonisolated struct OrderedJudge: RunJudge {
     mutating func strike(_ midi: Int, at time: TimeInterval) -> [JudgedPass] {
         let ended = tracker.strike(midi, green: green(of:))
         green = green(of: tracker.played)
-        guard let ended else { return [] }
-        passes += 1
-        return [judged(ended)]
+        if case .pass = ended { passes += 1 }
+        return ended.map(judged) ?? []
     }
 
     mutating func advance(to time: TimeInterval) -> [JudgedPass] { [] }
 
     mutating func finish(at time: TimeInterval) -> [JudgedPass] {
-        tracker.finishing(green: green(of:)).map { [judged($0)] } ?? []
+        tracker.stopped(green: green(of:)).map(judged) ?? []
     }
 
     func passNumber(at time: TimeInterval) -> Int { passes + 1 }
@@ -33,7 +32,7 @@ nonisolated struct OrderedJudge: RunJudge {
     /// The bar of the furthest note he has reached; the first bar of the next page once everything on that page is played.
     func bar(at time: TimeInterval) -> LessonBar? {
         let targets = base.targets
-        guard let reached else { return base.bars.first }
+        guard let reached = reached(in: green) else { return base.bars.first }
         let pageDone = targets.filter { $0.page == reached.page }.allSatisfy { green.contains($0.id) || $0.beat < reached.beat }
         let next = base.bars.first { $0.page > reached.page }
         return (pageDone ? next : nil) ?? base.bars.first { $0.number == reached.bar }
@@ -41,13 +40,20 @@ nonisolated struct OrderedJudge: RunJudge {
 
     /// With no click, the music is on the next note he has to play.
     func beat(at time: TimeInterval) -> Double? {
-        guard let reached else { return nil }
+        guard let reached = reached(in: green) else { return nil }
         return base.targets.first { $0.beat > reached.beat }?.beat ?? reached.beat
     }
 
-    /// The furthest note he has played in this time through.
-    private var reached: LessonNote? {
+    /// The furthest note he has played in a time through whose green notes are `green`.
+    private func reached(in green: Set<String>) -> LessonNote? {
         base.targets.last { green.contains($0.id) }
+    }
+
+    /// The bar he left a time through on: that of the first note he had still to play, from the furthest he
+    /// had reached on, so a chord he had half played keeps him on its bar. The first bar when nothing counted.
+    private func bar(leftWith green: Set<String>) -> Int? {
+        guard let reached = reached(in: green) else { return base.targets.first?.bar ?? base.bars.first?.number }
+        return (base.targets.first { $0.beat >= reached.beat && !green.contains($0.id) } ?? reached).bar
     }
 
     private func take(_ keys: [Int]) -> LessonTake {
@@ -58,8 +64,10 @@ nonisolated struct OrderedJudge: RunJudge {
         Set(verifier.verify(take(keys)).green)
     }
 
-    private func judged(_ keys: [Int]) -> JudgedPass {
-        let take = take(keys)
-        return JudgedPass(take: take, verdict: verifier.verify(take))
+    private func judged(_ ended: OrderedPassTracker.Ended) -> [JudgedPass] {
+        let take = take(ended.keys)
+        let verdict = verifier.verify(take)
+        guard case .left = ended else { return [JudgedPass(take: take, verdict: verdict)] }
+        return bar(leftWith: Set(verdict.green)).map { [JudgedPass(take: take, verdict: verdict, leftAtBar: $0)] } ?? []
     }
 }

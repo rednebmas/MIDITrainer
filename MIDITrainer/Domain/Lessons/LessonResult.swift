@@ -1,7 +1,9 @@
 import Foundation
 
 /// One thing that happened in a lesson, as it is kept on the device and sent to Memory Flash: a pass through a
-/// section, or a stretch of time: on a section or a timer, a run of playing, or the lesson open. `body` is the JSON of `LessonPass` or `LessonStretch`.
+/// section, a time through that counts for nothing (bars on repeat, or one he left), or a stretch of time: on a
+/// section or a timer, a run of playing, or the lesson open. `body` is the JSON of `LessonPass`, `PartialPass`
+/// or `LessonStretch`.
 nonisolated struct LessonResult: Codable, Equatable, Identifiable, Sendable {
     enum Kind: String, Codable, Sendable {
         case pass
@@ -12,7 +14,7 @@ nonisolated struct LessonResult: Codable, Equatable, Identifiable, Sendable {
     let kind: Kind
     let lessonId: String
     let targetId: String
-    /// A pass: when it ended. Time: when the stretch began.
+    /// A pass: when it ended, or when he left it. Time: when the stretch began.
     let at: Date
     let device: String
     let body: String
@@ -69,7 +71,9 @@ nonisolated struct LessonResult: Codable, Equatable, Identifiable, Sendable {
         case id, kind, lessonId, targetId, at, device, body
     }
 
+    /// A pass through the whole section, played to its end: the only kind that fills a dot.
     var pass: LessonPass? { kind == .pass ? decoded() : nil }
+    var partial: PartialPass? { kind == .pass ? decoded() : nil }
     var stretch: LessonStretch? { kind == .time ? decoded() : nil }
 
     private func decoded<Body: Decodable>() -> Body? {

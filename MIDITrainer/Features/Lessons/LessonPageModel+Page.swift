@@ -109,7 +109,7 @@ extension LessonPageModel {
     var questionContext: LessonQuestion.Context {
         var context = LessonQuestion.Context(lesson: lesson, page: page)
         if let selection, let section = selectedSection { context.bars = (section, selection) }
-        if let last = book.results.last(where: { $0.kind == .pass }), let pass = last.pass, let section = lesson.section(last.targetId) {
+        if let last = book.results.last(where: { $0.pass != nil }), let pass = last.pass, let section = lesson.section(last.targetId) {
             context.lastPass = (section, pass)
         }
         return context

@@ -13,41 +13,49 @@ final class OrderedPassTrackerTests: XCTestCase {
         Set(WrittenNotesVerifier().verify(Fixtures.take(notes, keys.map { ($0, nil) }, clickOn: false)).green)
     }
 
-    private func play(_ keys: [Int], on tracker: inout OrderedPassTracker) -> [[Int]] {
+    private func play(_ keys: [Int], on tracker: inout OrderedPassTracker) -> [OrderedPassTracker.Ended] {
         keys.compactMap { tracker.strike($0, green: green) }
     }
 
     func testAPassEndsWhenTheLastWrittenNotesArePlayed() {
         var tracker = OrderedPassTracker(targets: notes)
         XCTAssertEqual(play([60, 62, 64, 65, 67], on: &tracker), [])
-        XCTAssertEqual(play([72], on: &tracker), [[60, 62, 64, 65, 67, 72]])
+        XCTAssertEqual(play([72], on: &tracker), [.pass([60, 62, 64, 65, 67, 72])])
         XCTAssertEqual(tracker.played, [])
     }
 
     func testALastChordHeMissesPartOfStillEndsThePassOnTheNextKey() {
         var tracker = OrderedPassTracker(targets: notes)
         XCTAssertEqual(play([60, 62, 64, 65, 67], on: &tracker), [])
-        XCTAssertEqual(tracker.finishing(green: green), [60, 62, 64, 65, 67])
-        XCTAssertEqual(play([60], on: &tracker), [[60, 62, 64, 65, 67]])
+        XCTAssertEqual(tracker.stopped(green: green), .pass([60, 62, 64, 65, 67]))
+        XCTAssertEqual(play([60], on: &tracker), [.pass([60, 62, 64, 65, 67])])
         XCTAssertEqual(tracker.played, [60])
     }
 
-    func testStartingOverDropsTheRunHeAbandoned() {
+    func testStartingOverHandsBackTheRunHeLeftAndItIsNoPass() {
         var tracker = OrderedPassTracker(targets: notes)
-        XCTAssertEqual(play([60, 62, 64, 61, 60, 62, 64], on: &tracker), [])
+        XCTAssertEqual(play([60, 62, 64, 61, 60, 62], on: &tracker), [])
+        XCTAssertEqual(play([64], on: &tracker), [.left([60, 62, 64, 61])], "the opening notes again, with none skipped")
         XCTAssertEqual(tracker.played, [60, 62, 64])
-        XCTAssertEqual(play([65, 67, 72], on: &tracker), [[60, 62, 64, 65, 67, 72]])
+        XCTAssertEqual(play([65, 67, 72], on: &tracker), [.pass([60, 62, 64, 65, 67, 72])])
     }
 
     func testAWrongKeyThatHappensToOpenTheSectionIsNotAStartOver() {
         var tracker = OrderedPassTracker(targets: notes)
         XCTAssertEqual(play([60, 62, 60, 64, 65, 67], on: &tracker), [])
-        XCTAssertEqual(play([72], on: &tracker), [[60, 62, 60, 64, 65, 67, 72]])
+        XCTAssertEqual(play([72], on: &tracker), [.pass([60, 62, 60, 64, 65, 67, 72])])
     }
 
-    func testNothingIsFinishingBeforeTheLastNotes() {
+    func testStoppedBeforeTheLastNotesHeLeftTheRunHeWasOn() {
         var tracker = OrderedPassTracker(targets: notes)
+        XCTAssertNil(tracker.stopped(green: green), "he had played nothing")
         _ = play([60, 62], on: &tracker)
-        XCTAssertNil(tracker.finishing(green: green))
+        XCTAssertEqual(tracker.stopped(green: green), .left([60, 62]))
+    }
+
+    func testStoppedRightAfterAPassHeLeftNothing() {
+        var tracker = OrderedPassTracker(targets: notes)
+        _ = play([60, 62, 64, 65, 67, 72], on: &tracker)
+        XCTAssertNil(tracker.stopped(green: green))
     }
 }

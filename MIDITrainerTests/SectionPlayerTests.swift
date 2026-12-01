@@ -64,7 +64,26 @@ final class SectionPlayerTests: XCTestCase {
         XCTAssertNil(player.run)
         XCTAssertEqual(player.green, [])
         XCTAssertEqual(click.stops, 1)
-        XCTAssertEqual(finished.count, 0, "the pass was not finished")
+        XCTAssertEqual(finished.map(\.pass.leftAtBar), [1], "the pass was not finished: he left it in bar 1")
+        XCTAssertEqual(finished.first?.run.section.id, section.id)
+    }
+
+    func testARunTheAppEndsIsNotOneHeLeft() async {
+        player.start(section, tempo: 60, clickOn: true, selection: nil)
+        let first = section.notes.first { $0.isTarget }!
+        keys.send(TimedNote(note: UInt8(first.midi), velocity: 80, time: 104.5 + first.beat))
+        await waitFor { !self.player.green.isEmpty }
+        now = 106
+        player.stop(leaving: false)
+        XCTAssertNil(player.run)
+        XCTAssertEqual(finished.count, 0)
+    }
+
+    func testStoppingBeforeHeHasComeInReportsNothing() {
+        player.start(section, tempo: 60, clickOn: true, selection: nil)
+        now = 106
+        player.stop()
+        XCTAssertEqual(finished.count, 0)
     }
 
     func testStoppingOnceTheLastNotesAreDownStillCountsThePass() async {

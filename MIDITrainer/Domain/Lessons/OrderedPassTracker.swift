@@ -2,8 +2,20 @@ import Foundation
 
 /// Follows him through a section with the click off, where nothing but the order of the keys says where a time
 /// through begins and ends. A pass is finished when he reaches the last written notes, and a run he abandons to
-/// start over is dropped without being counted.
+/// start over is no pass: it is handed back as one he left.
 nonisolated struct OrderedPassTracker {
+    /// The keys of a time through that is over: a pass, or a run he left before its end.
+    enum Ended: Equatable, Sendable {
+        case pass([Int])
+        case left([Int])
+
+        var keys: [Int] {
+            switch self {
+            case .pass(let keys), .left(let keys): keys
+            }
+        }
+    }
+
     private static let restartPatience = 6
     private static let openingNotes = 3
 
@@ -22,26 +34,27 @@ nonisolated struct OrderedPassTracker {
         opening = Set(targets.prefix(Self.openingNotes).map(\.id))
     }
 
-    /// Takes one key. Returns the keys of a pass when this key shows it to be over.
-    mutating func strike(_ midi: Int, green: ([Int]) -> Set<String>) -> [Int]? {
+    /// Takes one key. Returns the time through this key shows to be over, if it shows one.
+    mutating func strike(_ midi: Int, green: ([Int]) -> Set<String>) -> Ended? {
         let before = green(played)
         let after = green(played + [midi])
         if isEnding(before), after.count == before.count {
             defer { begin(with: [midi]) }
-            return played
+            return .pass(played)
         }
         played.append(midi)
         if !lastNotes.isEmpty, lastNotes.isSubset(of: after) {
             defer { begin(with: []) }
-            return played
+            return .pass(played)
         }
-        followRestart(midi, advanced: after.count > before.count, hasProgress: !before.isEmpty, green: green)
-        return nil
+        return followRestart(midi, advanced: after.count > before.count, hasProgress: !before.isEmpty, green: green).map(Ended.left)
     }
 
-    /// The pass he was finishing when the run was stopped, if he had reached its last notes.
-    func finishing(green: ([Int]) -> Set<String>) -> [Int]? {
-        isEnding(green(played)) ? played : nil
+    /// What he was on when the run was stopped: the pass he was finishing, if he had reached its last notes,
+    /// or the run he was partway through.
+    func stopped(green: ([Int]) -> Set<String>) -> Ended? {
+        if isEnding(green(played)) { return .pass(played) }
+        return played.isEmpty ? nil : .left(played)
     }
 
     private func isEnding(_ green: Set<String>) -> Bool {
@@ -53,16 +66,18 @@ nonisolated struct OrderedPassTracker {
         restart = nil
     }
 
-    private mutating func followRestart(_ midi: Int, advanced: Bool, hasProgress: Bool, green: ([Int]) -> Set<String>) {
+    /// Returns the keys of the run he left, once the opening notes played again show he has gone back to the top.
+    private mutating func followRestart(_ midi: Int, advanced: Bool, hasProgress: Bool, green: ([Int]) -> Set<String>) -> [Int]? {
         guard var fresh = restart else {
             if !advanced, hasProgress, firstKeys.contains(midi) { restart = [midi] }
-            return
+            return nil
         }
         fresh.append(midi)
-        if opening.isSubset(of: green(fresh)) {
-            begin(with: fresh)
-        } else {
+        guard opening.isSubset(of: green(fresh)) else {
             restart = fresh.count < Self.restartPatience ? fresh : nil
+            return nil
         }
+        defer { begin(with: fresh) }
+        return Array(played.dropLast(fresh.count))
     }
 }

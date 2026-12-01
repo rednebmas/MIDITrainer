@@ -43,7 +43,8 @@ final class LessonDemo {
     private static let graceLeadBeats = 0.15
     private static let missedBar = 2
     private static let lateBars = 2
-    /// To the click, `again` sits a bar out after the first and starts again where the third bar is.
+    /// To the click, `again` sits a bar out after the first and starts again where the third bar is. That is
+    /// only heard as the start where the third bar does not open as the first does.
     private static let againBars = 2
     private static let keysDelay = 4.0
 

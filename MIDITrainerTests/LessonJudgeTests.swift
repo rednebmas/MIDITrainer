@@ -115,9 +115,71 @@ final class LessonJudgeTests: XCTestCase {
         var judge = timed()
         _ = judge.strike(60, at: 104)
         _ = judge.strike(61, at: 108)
-        XCTAssertEqual(judge.finish(at: 108.05), [], "the last note could still be struck")
-        XCTAssertEqual(judge.finish(at: 109).map(\.verdict.share), [0.5])
+        XCTAssertEqual(judge.finish(at: 108.05).map(\.leftAtBar), [2], "the last note could still be struck, so he left it")
+        let ended = judge.finish(at: 109)
+        XCTAssertEqual(ended.map(\.verdict.share), [0.5])
+        XCTAssertEqual(ended.map(\.leftAtBar), [nil], "a pass, played to its end")
         XCTAssertEqual(judge.finish(at: 109.5), [], "counted once")
+    }
+
+    func testStoppingPartwayLeavesTheTimeThroughAtTheBarTheMusicIsOn() {
+        var judge = timed(threeBars(third: 64))
+        _ = judge.strike(60, at: 104)
+        _ = judge.strike(61, at: 108)
+        let left = judge.finish(at: 110.5)
+        XCTAssertEqual(left.map(\.leftAtBar), [2])
+        XCTAssertEqual(left.first?.verdict.green, ["a"], "judged on what he had played")
+        XCTAssertEqual(left.first?.take.played.map(\.midi), [60, 61])
+    }
+
+    func testPlayingTheStartAgainHandsBackTheRunHeLeft() {
+        var judge = timed(threeBars(third: 64))
+        XCTAssertEqual(judge.strike(60, at: 104), [])
+        let left = judge.strike(60, at: 112)
+        XCTAssertEqual(left.map(\.leftAtBar), [3], "he sat bar 2 out and played the start where bar 3 is")
+        XCTAssertEqual(left.first?.take.played.map(\.midi), [60], "without the key that started it again")
+        XCTAssertEqual(left.first?.verdict.share ?? 0, 1.0 / 3, accuracy: 0.001)
+        _ = judge.strike(62, at: 116)
+        let ended = judge.strike(64, at: 120)
+        XCTAssertEqual(ended.map(\.verdict.share), [1])
+        XCTAssertEqual(ended.map(\.leftAtBar), [nil])
+    }
+
+    func testStartingAgainTwiceHandsBackEachRunHeLeft() {
+        var judge = timed(threeBars(third: 64))
+        _ = judge.strike(60, at: 104)
+        XCTAssertEqual(judge.strike(60, at: 112).count, 1)
+        let left = judge.strike(60, at: 120)
+        XCTAssertEqual(left.map(\.leftAtBar), [3])
+        XCTAssertEqual(left.first?.take.played.map(\.midi), [60], "only the keys since he last started again")
+    }
+
+    func testATimeThroughHeHasNotComeInOnIsNotOneHeLeft() {
+        var counting = timed()
+        XCTAssertEqual(counting.finish(at: 102), [], "stopped in the count-in")
+        var waiting = timed()
+        _ = waiting.advance(to: 110)
+        XCTAssertEqual(waiting.finish(at: 110), [], "the click ran and he never came in")
+        var done = timed()
+        _ = done.strike(60, at: 104)
+        XCTAssertEqual(done.strike(62, at: 108).count, 1)
+        XCTAssertEqual(done.finish(at: 110), [], "the pass had ended for him")
+        _ = done.advance(to: 113)
+        XCTAssertEqual(done.finish(at: 114), [], "and he played nothing of the next")
+    }
+
+    func testTheLastNoteOfOneTimeThroughIsNotARunHeLeftInTheNext() {
+        var judge = timed([Fixtures.note("a", 60, 0, 1), Fixtures.note("b", 62, 7.5, 2)])
+        _ = judge.strike(60, at: 104)
+        XCTAssertEqual(judge.strike(62, at: 111.5).map(\.verdict.share), [1])
+        _ = judge.advance(to: 112.2)
+        XCTAssertEqual(judge.finish(at: 113), [], "the key half a beat before the top was the end of the pass before")
+    }
+
+    func testOneRightNoteIsEnoughToHaveComeIn() {
+        var judge = timed()
+        _ = judge.strike(60, at: 104)
+        XCTAssertEqual(judge.finish(at: 104.5).map(\.leftAtBar), [1])
     }
 
     func testComingInABarLateStartsThePassOnThatBar() {
@@ -314,9 +376,49 @@ final class LessonJudgeTests: XCTestCase {
         XCTAssertEqual(judge.green, [])
     }
 
-    func testWithTheClickOffStoppingMidwayIsNotAPass() {
+    func testWithTheClickOffStoppingMidwayLeavesTheRunOnTheNextNoteHeHadToPlay() {
         var judge = ordered()
+        XCTAssertEqual(judge.finish(at: 0), [], "he had played nothing")
         _ = judge.strike(60, at: 0)
-        XCTAssertEqual(judge.finish(at: 0), [])
+        let left = judge.finish(at: 0)
+        XCTAssertEqual(left.map(\.leftAtBar), [2])
+        XCTAssertEqual(left.map(\.verdict.share), [0.5])
+    }
+
+    func testWithTheClickOffGoingBackToTheTopHandsBackTheRunHeLeft() {
+        let notes = [
+            Fixtures.note("a", 60, 0, 1), Fixtures.note("b", 62, 1, 1), Fixtures.note("c", 64, 2, 1),
+            Fixtures.note("d", 65, 3, 1), Fixtures.note("e", 67, 4, 2), Fixtures.note("f", 72, 4, 2)
+        ]
+        var judge = OrderedJudge(take: Fixtures.take(notes, [], clickOn: false), verifier: WrittenNotesVerifier())
+        for key in [60, 62, 64, 65, 61, 60, 62] {
+            XCTAssertEqual(judge.strike(key, at: 0), [])
+        }
+        let left = judge.strike(64, at: 0)
+        XCTAssertEqual(left.map(\.leftAtBar), [2], "he had played all of bar 1")
+        XCTAssertEqual(left.first?.take.played.map(\.midi), [60, 62, 64, 65, 61])
+        XCTAssertEqual(judge.passNumber(at: 0), 1, "a run he left is no pass")
+        XCTAssertEqual(judge.green, ["a", "b", "c"])
+    }
+
+    func testWithTheClickOffAChordHeHadHalfPlayedKeepsHimOnItsBar() {
+        let notes = [
+            Fixtures.note("a", 60, 0, 1), Fixtures.note("low", 64, 2, 1), Fixtures.note("high", 67, 2, 1),
+            Fixtures.note("d", 65, 4, 2), Fixtures.note("e", 72, 8, 3)
+        ]
+        var judge = OrderedJudge(take: Fixtures.take(notes, [], clickOn: false), verifier: WrittenNotesVerifier())
+        _ = judge.strike(60, at: 0)
+        _ = judge.strike(64, at: 0)
+        let left = judge.finish(at: 0)
+        XCTAssertEqual(left.map(\.leftAtBar), [1])
+        XCTAssertEqual(left.first?.verdict.missedBars, [1, 2, 3])
+        _ = judge.strike(67, at: 0)
+        XCTAssertEqual(judge.finish(at: 0).map(\.leftAtBar), [2], "with the chord down, the next note is in bar 2")
+    }
+
+    func testWithTheClickOffARunWhereNothingCountedWasLeftOnTheFirstBar() {
+        var judge = ordered()
+        _ = judge.strike(61, at: 0)
+        XCTAssertEqual(judge.finish(at: 0).map(\.leftAtBar), [1])
     }
 }

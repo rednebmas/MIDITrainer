@@ -156,10 +156,17 @@ final class LessonPageModel: ObservableObject {
 
     // MARK: Passing
 
+    /// Bars on repeat and a time through he left are kept and count for nothing. One he left is no pass at
+    /// all, so it leaves the streak as it was.
     private func took(_ finished: SectionPlayer.Finished) {
-        let pass = pass(from: finished)
-        mark(cleanPasses.take(clean: pass.clean, goal: settingsStore.lessons.streakGoal), in: finished.run)
-        if finished.run.selection == nil { count(pass, from: finished) }
+        let (run, leftAtBar) = (finished.run, finished.pass.leftAtBar)
+        let pass = finished.kept(click: click(of: run))
+        if leftAtBar == nil { mark(cleanPasses.take(clean: pass.clean, goal: settingsStore.lessons.streakGoal), in: run) }
+        if let partial = PartialPass(pass, bars: run.selection, leftAtBar: leftAtBar) {
+            book.record(partial, for: run.section)
+        } else {
+            count(pass, from: finished)
+        }
     }
 
     /// A section's dots: its clean passes, or while its bars repeat, the clean passes in a row toward the streak he set.
@@ -178,7 +185,7 @@ final class LessonPageModel: ObservableObject {
         if streak != nil { chimes.play(LessonChime(playing: run.notes, of: run.section)) }
     }
 
-    /// A pass through the whole section is kept and fills a dot. Bars on repeat never count.
+    /// A pass through the whole section is kept and fills a dot.
     private func count(_ pass: LessonPass, from finished: SectionPlayer.Finished) {
         let run = finished.run
         let hadPassed = book.progress(of: run.section).isPassed
@@ -191,25 +198,19 @@ final class LessonPageModel: ObservableObject {
         }
     }
 
-    private func pass(from finished: SectionPlayer.Finished) -> LessonPass {
-        let (run, verdict) = (finished.run, finished.pass.verdict)
-        let distance = ClickDistance(take: finished.pass.take, green: verdict.green)
+    /// How the click is set for a run played to it.
+    private func click(of run: SectionPlayer.Run) -> LessonPass.Click? {
+        guard run.clickOn else { return nil }
         let click = settingsStore.lessons.metronome
-        return LessonPass(
-            tempo: run.tempo, clickOn: run.clickOn, share: verdict.share,
-            clean: verdict.share >= run.section.requirement.share,
-            offMs: distance?.typicalMs, leadMs: distance?.leadMs, missedBars: verdict.missedBars,
-            metronome: run.clickOn ? LessonPass.Click(
-                sound: metronome.soundsOverMIDI ? .midi : .speaker,
-                mutedBeats: click.mutedBeats(forBeats: Int(run.section.beatsPerBar.rounded())),
-                clicksPerBeat: click.clicksPerBeat, test: click.test
-            ) : nil,
-            covered: run.beatsCovered
+        return LessonPass.Click(
+            sound: metronome.soundsOverMIDI ? .midi : .speaker,
+            mutedBeats: click.mutedBeats(forBeats: Int(run.section.beatsPerBar.rounded())),
+            clicksPerBeat: click.clicksPerBeat, test: click.test
         )
     }
 
     private func celebrate(_ section: LessonSection, tempo: Int, green: Set<String>) {
-        player.stop()
+        player.stop(leaving: false)
         book.stop(section.id)
         player.light(green)
         offer = nil
