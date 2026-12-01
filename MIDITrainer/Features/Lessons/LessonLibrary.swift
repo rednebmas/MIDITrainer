@@ -7,21 +7,28 @@ final class LessonLibrary: ObservableObject {
     @Published private(set) var isRefreshing = false
     @Published private(set) var needsLogin = false
     @Published private(set) var couldNotRefresh = false
-    /// The lesson open on screen.
-    @Published var showing: LessonSummary?
+    /// The lesson open on screen. It is remembered, so an app that was closed on a lesson opens on it again.
+    @Published var showing: LessonSummary? {
+        didSet { defaults.set(showing?.id, forKey: Self.showingKey) }
+    }
+
+    private static let showingKey = "com.sambender.miditrainer.lessons.showing"
 
     let store: LessonStore
     private let remote: LessonRemote
     private let hasLogin: () async -> Bool
+    private let defaults: UserDefaults
 
     init(
         store: LessonStore = .live, remote: LessonRemote = MemoryFlashLessonRemote(),
-        hasLogin: @escaping () async -> Bool = { await CardsAPIClient().hasStoredLogin() }
+        hasLogin: @escaping () async -> Bool = { await CardsAPIClient().hasStoredLogin() }, defaults: UserDefaults = .standard
     ) {
         self.store = store
         self.remote = remote
         self.hasLogin = hasLogin
+        self.defaults = defaults
         lessons = store.summaries()
+        showing = lessons.first { $0.id == defaults.string(forKey: Self.showingKey) }
     }
 
     var shelf: LessonShelf {

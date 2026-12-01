@@ -24,6 +24,7 @@ final class LessonPageModel: ObservableObject {
     let player: SectionPlayer
     let metronome: LessonMetronome
     let chat: LessonChat?
+    let chimes: LessonChimePlayer
     let settingsStore: SettingsStore
 
     @Published var page = 1
@@ -35,23 +36,30 @@ final class LessonPageModel: ObservableObject {
     @Published private(set) var card: PassedCard?
     @Published private(set) var celebrating: String?
     @Published private(set) var offer: SlowerTempoOffer?
+    /// The streak the pass that just ended reached, when it is one to mark.
+    @Published private(set) var streak: CleanStreak.Mark?
     @Published private(set) var hasKeyboard = false
     var focus: LessonSection?
     let steps = PassthroughSubject<Int, Never>()
+    /// How far down the page he has scrolled, as a share of its height, once the page has come to rest.
+    var top = 0.0
+    let scrolls = PassthroughSubject<Double, Never>()
 
     private var runPasses: [LessonPass] = []
+    private var cleanPasses = CleanStreak()
     private var keepsTempo = false
     var dragOrigin: (section: LessonSection, bar: Int)?
     private var celebration: Task<Void, Never>?
-    private var subscriptions: Set<AnyCancellable> = []
+    var subscriptions: Set<AnyCancellable> = []
     #if DEBUG
     var demo: LessonDemo?
     #endif
 
     init(
         lesson: LessonBundle, pages: LessonPages, book: LessonBook, player: SectionPlayer, metronome: LessonMetronome,
-        chat: LessonChat?, settingsStore: SettingsStore, connectedInputs: AnyPublisher<[MIDIEndpoint], Never>,
-        notes: AnyPublisher<TimedNote, Never>, tempoKeys: AnyPublisher<Int, Never>
+        chat: LessonChat?, chimes: LessonChimePlayer = .shared, settingsStore: SettingsStore,
+        connectedInputs: AnyPublisher<[MIDIEndpoint], Never>, notes: AnyPublisher<TimedNote, Never>,
+        keys: AnyPublisher<LessonKey, Never>
     ) {
         self.lesson = lesson
         self.pages = pages
@@ -59,10 +67,12 @@ final class LessonPageModel: ObservableObject {
         self.player = player
         self.metronome = metronome
         self.chat = chat
+        self.chimes = chimes
         self.settingsStore = settingsStore
-        focus = lesson.sections.first
+        openAtPlace()
         observe(connectedInputs)
-        tempoKeys.sink { [weak self] in self?.shiftTempo(by: $0 * Self.tempoStep) }.store(in: &subscriptions)
+        keepPlace()
+        keys.sink { [weak self] in self?.pressed($0) }.store(in: &subscriptions)
         notes.sink { [weak self] in self?.heard($0) }.store(in: &subscriptions)
     }
 
@@ -88,6 +98,8 @@ final class LessonPageModel: ObservableObject {
         focus = section
         popover = nil
         runPasses = []
+        cleanPasses = CleanStreak()
+        streak = nil
         keepsTempo = false
         let bars = selection?.sectionId == section.id ? selection : nil
         player.start(
@@ -96,6 +108,14 @@ final class LessonPageModel: ObservableObject {
         )
         book.start(section.id, kind: .section)
         page = (bars?.bars(of: section).first ?? section.bars.first)?.page ?? section.anchor.page
+    }
+
+    /// The play key: stops whatever plays, else starts the bars on repeat, else the section he last played.
+    func togglePlaying() {
+        guard runningSection == nil, !metronome.isFreeRunning, let section = selectedSection ?? focus else {
+            return toggleMetronomeAlone()
+        }
+        play(section)
     }
 
     func stop() {
@@ -137,9 +157,20 @@ final class LessonPageModel: ObservableObject {
     // MARK: Passing
 
     private func took(_ finished: SectionPlayer.Finished) {
-        let run = finished.run
-        guard run.selection == nil else { return }
         let pass = pass(from: finished)
+        mark(cleanPasses.take(clean: pass.clean, goal: settingsStore.lessons.streakGoal), in: finished.run)
+        if finished.run.selection == nil { count(pass, from: finished) }
+    }
+
+    /// A streak that has reached the number he set gets the chime and a toast.
+    private func mark(_ streak: Int?, in run: SectionPlayer.Run) {
+        self.streak = streak.map { CleanStreak.Mark(count: $0, name: run.selection?.label ?? run.section.name) }
+        if streak != nil { chimes.play(LessonChime(playing: run.notes, of: run.section)) }
+    }
+
+    /// A pass through the whole section is kept and fills a dot. Bars on repeat never count.
+    private func count(_ pass: LessonPass, from finished: SectionPlayer.Finished) {
+        let run = finished.run
         let hadPassed = book.progress(of: run.section).isPassed
         book.record(pass, for: run.section)
         runPasses.append(pass)
@@ -207,6 +238,14 @@ final class LessonPageModel: ObservableObject {
     func keepTempo() {
         keepsTempo = true
         offer = nil
+    }
+
+    private func pressed(_ key: LessonKey) {
+        switch key {
+        case .faster: shiftTempo(by: Self.tempoStep)
+        case .slower: shiftTempo(by: -Self.tempoStep)
+        case .play: togglePlaying()
+        }
     }
 
     private func observe(_ connectedInputs: AnyPublisher<[MIDIEndpoint], Never>) {

@@ -1,8 +1,9 @@
 import Combine
 import UIKit
 
-/// What he has done in one lesson: its passes, the tempo he left each section on, and the time he has spent,
-/// played and open, including what is running now. Everything is kept on the device and sent on to Memory Flash.
+/// What he has done in one lesson: its passes, the tempo he left each section on, where he left the lesson, and
+/// the time he has spent, played and open, including what is running now. Everything is kept on the device, and
+/// the passes and the time are sent on to Memory Flash.
 final class LessonBook: ObservableObject {
     struct Running: Equatable {
         let id: String
@@ -70,6 +71,15 @@ final class LessonBook: ObservableObject {
         )
         states[section.id] = state
         try? history.setState(state, lessonId: lesson.id, sectionId: section.id)
+    }
+
+    /// Where he left the lesson, or its first page.
+    var place: LessonPlace {
+        ((try? history.place(lessonId: lesson.id)) ?? LessonPlace()).fitted(to: lesson)
+    }
+
+    func keep(_ place: LessonPlace) {
+        try? history.setPlace(place, lessonId: lesson.id)
     }
 
     func record(_ pass: LessonPass, for section: LessonSection) {

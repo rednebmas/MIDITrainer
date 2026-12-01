@@ -87,6 +87,18 @@ final class LessonDomainTests: XCTestCase {
         XCTAssertNil(SlowerTempoOffer(recent: short.map { _ in pass(clean: false, tempo: 62, clickOn: false) }, tempo: 62))
     }
 
+    func testEveryNthCleanPassInARowIsMarkedAndAShortOneStartsAgain() {
+        var streak = CleanStreak()
+        XCTAssertEqual([true, true, true, true, true, true].map { streak.take(clean: $0, goal: 3) }, [nil, nil, 3, nil, nil, 6])
+        XCTAssertEqual([false, true, true, false, true, true, true].map { streak.take(clean: $0, goal: 3) }, [nil, nil, nil, nil, nil, nil, 3])
+        var every = CleanStreak()
+        XCTAssertEqual([true, true, false, true].map { every.take(clean: $0, goal: 1) }, [1, 2, nil, 1])
+        var unmarked = CleanStreak()
+        XCTAssertNil(unmarked.take(clean: true, goal: 0), "0 marks none")
+        XCTAssertEqual(CleanStreak.Mark(count: 3, name: "bars 1 to 2").title, "3 in a row")
+        XCTAssertEqual(CleanStreak.Mark(count: 1, name: "Minor section").title, "Clean pass")
+    }
+
     func testClockShowsHoursOnlyOnceThereIsOne() {
         XCTAssertEqual(LessonTime.clock(612), "10:12")
         XCTAssertEqual(LessonTime.clock(0), "0:00")
@@ -128,25 +140,36 @@ final class LessonDomainTests: XCTestCase {
         XCTAssertEqual(BarSelection(sectionId: section.id, from: 2, to: 2).label, "bar 2")
     }
 
-    func testTheSpotlightReachesHalfWayToTheNextLineSoAdjacentLinesJoin() throws {
+    func testTheSpotlightKeepsToItsOwnLineAndAdjacentLinesJoin() throws {
         let section = try XCTUnwrap(LessonFixtures.bundle("2026-11-29").section("score-4"))
-        let bar7 = try XCTUnwrap(section.bar(numbered: 7)), bar9 = try XCTUnwrap(section.bar(numbered: 9))
-        let halfGap = (bar9.rect.y - bar7.rect.maxY) / 2
-        let windows = BarSelection(sectionId: section.id, from: 7, to: 10).spotlight(of: section, onPage: 2)
+        let spotlight = { (from: Int, to: Int) in BarSelection(sectionId: section.id, from: from, to: to).spotlight(of: section, onPage: 2) }
+        let windows = spotlight(7, 10)
         XCTAssertEqual(windows.count, 2)
-        XCTAssertEqual(windows[0].x, bar7.rect.x, accuracy: 1e-9)
-        XCTAssertEqual(windows[0].y, bar7.rect.y - halfGap, accuracy: 1e-9)
         XCTAssertEqual(windows[0].maxY, windows[1].y, accuracy: 1e-9)
-        XCTAssertEqual(windows[1].height, bar9.rect.height + 2 * halfGap, accuracy: 1e-9)
+        let bar9 = try XCTUnwrap(section.bar(numbered: 9))
+        let ownMusic = max(bar9.rect.maxY, try XCTUnwrap(section.notes.filter { (9...12).contains($0.bar) }.map(\.rect.maxY).max()))
+        XCTAssertGreaterThan(windows[1].maxY, ownMusic)
+        XCTAssertLessThan(windows[1].maxY, ownMusic + section.staffHeight / 2, "what is over the next line, like its section label, stays dim")
+        XCTAssertEqual(try XCTUnwrap(spotlight(13, 13).first).y, windows[1].maxY, accuracy: 1e-9, "the next line is lit from where this one stops")
         XCTAssertTrue(BarSelection(sectionId: section.id, from: 7, to: 10).spotlight(of: section, onPage: 1).isEmpty)
     }
 
-    func testMusicOnOneLineIsLitOneStaffAboveAndBelow() throws {
+    func testTheFirstLineOnAPageIsLitOverItsChordSymbols() throws {
+        let section = try XCTUnwrap(LessonFixtures.bundle("2026-11-29").section("score-4"))
+        let bar5 = try XCTUnwrap(section.bar(numbered: 5))
+        let window = try XCTUnwrap(BarSelection(sectionId: section.id, from: 5, to: 5).spotlight(of: section, onPage: 2).first)
+        XCTAssertLessThanOrEqual(window.y, bar5.rect.y - section.staffHeight)
+        XCTAssertGreaterThan(window.y, bar5.rect.y - (section.lineGap ?? 0))
+    }
+
+    func testMusicOnOneLineIsLitOverItsChordSymbolsAndJustUnderItsNotes() throws {
         let section = try XCTUnwrap(LessonFixtures.bundle("2026-11-29").section("score-1"))
         let bar = try XCTUnwrap(section.bar(numbered: 2))
         let window = try XCTUnwrap(BarSelection(sectionId: section.id, from: 2, to: 2).spotlight(of: section, onPage: 1).first)
-        XCTAssertEqual(window.y, bar.rect.y - section.staffHeight, accuracy: 1e-9)
-        XCTAssertEqual(window.height, bar.rect.height + 2 * section.staffHeight, accuracy: 1e-9)
+        XCTAssertLessThanOrEqual(window.y, bar.rect.y - section.staffHeight)
+        let ownMusic = max(bar.rect.maxY, try XCTUnwrap(section.notes.map(\.rect.maxY).max()))
+        XCTAssertGreaterThan(window.maxY, ownMusic)
+        XCTAssertLessThan(window.maxY, ownMusic + section.staffHeight / 2)
     }
 
     func testAResultCarriesItsPassAsText() {
@@ -155,17 +178,23 @@ final class LessonDomainTests: XCTestCase {
         XCTAssertNil(result.stretch)
     }
 
-    func testATempoKeyMovesTheTempoAndOneKeyCannotDoBoth() {
+    func testEachLessonKeyHasOneJobAndOneKeyCannotDoTwo() {
         var settings = LessonSettings()
-        XCTAssertNil(settings.tempoDirection(ofKey: 21), "no key is mapped until he maps one")
+        XCTAssertNil(settings.action(ofKey: 21), "no key is mapped until he maps one")
         settings.fasterKey = 23
         settings.slowerKey = 21
-        XCTAssertEqual(settings.tempoDirection(ofKey: 23), 1)
-        XCTAssertEqual(settings.tempoDirection(ofKey: 21), -1)
-        XCTAssertNil(settings.tempoDirection(ofKey: 60), "any other key is a note")
+        settings.playKey = 22
+        XCTAssertEqual(settings.action(ofKey: 23), .faster)
+        XCTAssertEqual(settings.action(ofKey: 21), .slower)
+        XCTAssertEqual(settings.action(ofKey: 22), .play)
+        XCTAssertNil(settings.action(ofKey: 60), "any other key is a note")
         settings.slowerKey = 23
         XCTAssertNil(settings.fasterKey)
-        XCTAssertEqual(settings.tempoDirection(ofKey: 23), -1)
+        XCTAssertEqual(settings.action(ofKey: 23), .slower)
+        settings.playKey = 23
+        XCTAssertNil(settings.slowerKey)
+        XCTAssertEqual(settings.action(ofKey: 23), .play)
+        XCTAssertNil(settings.action(ofKey: 22))
     }
 
     func testThePageTurnsABeatEarlyUntilHeChooses() throws {
@@ -175,6 +204,16 @@ final class LessonDomainTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(LessonSettings.self, from: JSONEncoder().encode(settings)).pageTurnLead, 4)
     }
 
+    func testAStreakOfThreeIsMarkedUntilHeChooses() throws {
+        var settings = LessonSettings()
+        XCTAssertEqual(settings.streakGoal, 3)
+        let saved = try JSONEncoder().encode(settings)
+        XCTAssertFalse(String(decoding: saved, as: UTF8.self).contains("streak"), "nothing is stored until he chooses")
+        XCTAssertEqual(try JSONDecoder().decode(LessonSettings.self, from: saved), settings, "settings saved before streaks still load")
+        settings.streakGoal = 5
+        XCTAssertEqual(try JSONDecoder().decode(LessonSettings.self, from: JSONEncoder().encode(settings)).streakGoal, 5)
+    }
+
     func testSettingsSavedBeforeTheTempoKeysStillLoad() throws {
         var old = LessonSettings()
         old.oneKey = 99
@@ -182,6 +221,9 @@ final class LessonDomainTests: XCTestCase {
         XCTAssertFalse(String(decoding: saved, as: UTF8.self).contains("fasterKey"), "an unset key is not stored")
         XCTAssertEqual(try JSONDecoder().decode(LessonSettings.self, from: saved), old)
         old.fasterKey = 108
-        XCTAssertEqual(try JSONDecoder().decode(LessonSettings.self, from: JSONEncoder().encode(old)).fasterKey, 108)
+        old.playKey = 106
+        let decoded = try JSONDecoder().decode(LessonSettings.self, from: JSONEncoder().encode(old))
+        XCTAssertEqual(decoded.fasterKey, 108)
+        XCTAssertEqual(decoded.playKey, 106)
     }
 }

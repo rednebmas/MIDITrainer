@@ -33,13 +33,15 @@ struct LessonSettingsSection: View {
         } footer: {
             Text("While a section plays to the click, the page turns this long before the music reaches the next page. With the click off, it turns once you have played the last note on the page.")
         }
+        LessonStreakSection()
         Section {
             KeyboardKeyRow(title: "Faster", key: $settingsStore.lessons.fasterKey)
             KeyboardKeyRow(title: "Slower", key: $settingsStore.lessons.slowerKey)
+            KeyboardKeyRow(title: "Play / Stop", key: $settingsStore.lessons.playKey)
         } header: {
-            Text("Lesson tempo keys")
+            Text("Lesson keys")
         } footer: {
-            Text("With a lesson open, these keys of your MIDI keyboard change the tempo of the section you are on by \(LessonPageModel.tempoStep). They are not counted as notes you played.")
+            Text("With a lesson open, these keys of your MIDI keyboard change the tempo of the section you are on by \(LessonPageModel.tempoStep), and start or stop playing: the bars on repeat if there are some, else the section you last played. They are not counted as notes you played.")
         }
     }
 }

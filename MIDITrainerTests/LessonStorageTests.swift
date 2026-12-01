@@ -46,7 +46,22 @@ final class LessonStorageTests: XCTestCase {
         XCTAssertEqual(try lessons.results(forLesson: "2026-11-29").count, 1)
         XCTAssertEqual(try lessons.cursor(), "")
         XCTAssertEqual(try upgraded.readWrite { try SQLStatement("SELECT COUNT(*) FROM sing_result;", $0).rows() }[0][0].integer, 1)
-        XCTAssertEqual(try upgraded.readWrite { try Database.userVersion(db: $0) }, 21)
+        XCTAssertEqual(try upgraded.readWrite { try Database.userVersion(db: $0) }, 22)
+    }
+
+    func testADatabaseFromBeforePlacesWereKeptGainsThem() throws {
+        let path = NSTemporaryDirectory() + "lessons_place_\(UUID().uuidString).sqlite"
+        do {
+            _ = try Database(path: path, migrations: Database.defaultMigrations.filter { $0.version < 22 })
+        }
+        let lessons = LessonHistoryRepository(db: try Database(path: path))
+        XCTAssertNil(try lessons.place(lessonId: "2026-11-29"))
+        let place = LessonPlace(page: 2, bars: BarSelection(sectionId: "score-4", from: 5, to: 8), top: 0.25)
+        try lessons.setPlace(place, lessonId: "2026-11-29")
+        XCTAssertEqual(try lessons.place(lessonId: "2026-11-29"), place)
+        try lessons.setPlace(LessonPlace(page: 3), lessonId: "2026-11-29")
+        XCTAssertEqual(try lessons.place(lessonId: "2026-11-29"), LessonPlace(page: 3), "bars he let go are gone")
+        XCTAssertNil(try lessons.place(lessonId: "2026-12-01"))
     }
 
     func testADatabaseFromBeforeBeatsCouldBeSetKeepsEachSectionsTempoAndClick() throws {

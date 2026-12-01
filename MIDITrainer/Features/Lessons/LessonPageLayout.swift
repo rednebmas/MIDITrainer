@@ -8,6 +8,8 @@ struct LessonPageLayout: Equatable {
     private static let smallestControls = 0.62
     /// Below this distance to the next button down, a full stack of button, tempo and dots would run into it.
     private static let stackHeight = 76.0
+    /// What a button with one line under it needs. The coach's sheet leaves this under every timer.
+    private static let shortStackHeight = 50.0
 
     let container: CGSize
     let aspect: Double
@@ -34,8 +36,19 @@ struct LessonPageLayout: Equatable {
 
     /// Whether the control at `anchor` must take the compact, one-line form to stay clear of the one below it.
     func isCrowded(_ anchor: LessonAnchor, among anchors: [LessonAnchor]) -> Bool {
+        room(below: anchor, among: anchors).map { $0 < Self.stackHeight * controlScale } ?? false
+    }
+
+    /// How much of their size buttons with one line under them keep, so that each of `stacks` stays clear of
+    /// the control below it: all of it, unless the page is too small for the room the sheet leaves. They share
+    /// one size, the one that fits the tightest of them.
+    func fit(_ stacks: [LessonAnchor], among anchors: [LessonAnchor]) -> Double {
+        let tightest = stacks.compactMap { room(below: $0, among: anchors) }.min()
+        return tightest.map { min($0 / (Self.shortStackHeight * controlScale), 1) } ?? 1
+    }
+
+    private func room(below anchor: LessonAnchor, among anchors: [LessonAnchor]) -> Double? {
         let below = anchors.filter { $0.page == anchor.page && $0.y > anchor.y }.map(\.y).min()
-        guard let below else { return false }
-        return (below - anchor.y) * pageSize.height < Self.stackHeight * controlScale
+        return below.map { ($0 - anchor.y) * pageSize.height }
     }
 }

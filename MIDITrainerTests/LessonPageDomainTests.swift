@@ -71,6 +71,17 @@ final class LessonPageDomainTests: XCTestCase {
         XCTAssertTrue(LessonPageLayout(container: CGSize(width: 1366, height: 1024), aspect: 792.0 / 612).scrolls)
     }
 
+    func testTimersOnAPageShareTheSizeThatFitsTheTightestOfThem() {
+        let layout = LessonPageLayout(container: CGSize(width: 1024, height: 1366), aspect: 792.0 / 612)
+        let lines = { (points: Double) in [0.2, 0.2 + points / 792, 0.5].map { LessonAnchor(page: 1, x: 0.07, y: $0) } }
+        let spaced = lines(35.2), adjacent = lines(13.8)
+        XCTAssertEqual(layout.fit(spaced, among: spaced), 1, "the sheet leaves 35 points under a timed step")
+        XCTAssertEqual(layout.fit(adjacent, among: adjacent), 0.462, accuracy: 0.001)
+        XCTAssertEqual(layout.fit([adjacent[2]], among: adjacent), 1, "nothing below the last one")
+        let phone = LessonPageLayout(container: CGSize(width: 402, height: 874), aspect: 792.0 / 612)
+        XCTAssertEqual(phone.fit(spaced, among: spaced), 0.746, accuracy: 0.001)
+    }
+
     func testAStepShowsTheNextPartOfATallPageBeforeTheNextPage() {
         var window = LessonWindow(top: 0, height: 1024, pageHeight: 2400)
         XCTAssertNil(window.step(-1), "nothing above the top")

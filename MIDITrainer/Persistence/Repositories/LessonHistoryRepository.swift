@@ -1,6 +1,7 @@
 import Foundation
 
-/// What he has done in his lessons: every pass and stretch of time, and how he left each section set.
+/// What he has done in his lessons: every pass and stretch of time, how he left each section set, and where
+/// he left each lesson.
 nonisolated final class LessonHistoryRepository {
     struct SectionState: Equatable, Sendable {
         var tempo: Int
@@ -103,6 +104,30 @@ nonisolated final class LessonHistoryRepository {
             """, handle).run([
                 .text(lessonId), .text(sectionId), .integer(Int64(state.tempo)), .integer(state.clickOn ? 1 : 0),
                 state.covered.map { .integer(Int64($0)) } ?? .null
+            ])
+        }
+    }
+
+    func place(lessonId: String) throws -> LessonPlace? {
+        try db.readWrite { handle in
+            let sql = "SELECT page, top, sectionId, fromBar, toBar FROM lesson_place WHERE lessonId = ?1;"
+            guard let row = try SQLStatement(sql, handle).rows([.text(lessonId)]).first,
+                  let page = row[0].integer, let top = row[1].double else { return nil }
+            var place = LessonPlace(page: Int(page), top: top)
+            if let sectionId = row[2].text, let from = row[3].integer, let to = row[4].integer {
+                place.bars = BarSelection(sectionId: sectionId, from: Int(from), to: Int(to))
+            }
+            return place
+        }
+    }
+
+    func setPlace(_ place: LessonPlace, lessonId: String) throws {
+        let bar = { (number: Int?) in number.map { RowValue.integer(Int64($0)) } ?? .null }
+        try db.readWrite { handle in
+            let sql = "INSERT OR REPLACE INTO lesson_place (lessonId, page, top, sectionId, fromBar, toBar) VALUES (?1, ?2, ?3, ?4, ?5, ?6);"
+            try SQLStatement(sql, handle).run([
+                .text(lessonId), .integer(Int64(place.page)), .real(place.top),
+                place.bars.map { .text($0.sectionId) } ?? .null, bar(place.bars?.from), bar(place.bars?.to)
             ])
         }
     }

@@ -63,6 +63,9 @@ struct ContentView: View {
                 .tag(Tab.settings)
         }
         .onOpenURL(perform: open)
+        .onAppear {
+            if lessons.showing != nil { tab = .lessons }
+        }
     }
 
     /// A calendar event's link opens that night's lesson.

@@ -11,6 +11,9 @@ struct LessonWindow: Equatable {
     var height: CGFloat = 0
     var pageHeight: CGFloat = 0
 
+    /// How far down the page the top is, as a share of the page's height.
+    var share: Double { pageHeight > 0 ? top / pageHeight : 0 }
+
     /// Where the top goes for a step on (1) or back (-1), or nil when the page has no more that way.
     func step(_ direction: Int) -> CGFloat? {
         let stride = max(height - Self.overlap, height / 2)

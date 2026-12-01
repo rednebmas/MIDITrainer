@@ -6,8 +6,8 @@ import Foundation
 /// the iPad with no one at the piano. Launch with `LESSON_DEMO=clean` (every note in time), `sloppy` (it
 /// misses a bar, so passes fall short) or `late` (it comes in two bars after the count-in ends).
 /// `LESSON_DEMO_PLAY=<section id>` presses play once the lesson opens, `LESSON_DEMO_MUTE=1` keeps the
-/// click silent while everything else runs, and `LESSON_DEMO_KEYS=21,21,23` presses those keys a second
-/// apart once the lesson has opened, for checking the tempo keys.
+/// click and the streak chime silent while everything else runs, and `LESSON_DEMO_KEYS=21,21,23` presses those keys a second
+/// apart once the lesson has opened, for checking the lesson keys.
 ///
 /// What the demo plays is not Sam's playing, so none of it may reach his records: its passes go to a scratch
 /// database that is never uploaded, and on a real device its keys are handed straight to the app instead of
