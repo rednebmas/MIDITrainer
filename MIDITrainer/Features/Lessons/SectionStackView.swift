@@ -8,6 +8,7 @@ struct SectionStackView: View {
 
     private var scale: CGFloat { layout.controlScale }
     private var progress: SectionProgress { model.book.progress(of: section) }
+    private var dots: SectionProgress { model.dots(of: section) }
     private var isRunning: Bool { model.runningSection?.id == section.id }
 
     var body: some View {
@@ -37,13 +38,13 @@ struct SectionStackView: View {
                     .foregroundStyle(model.book.clickOn(of: section) ? LessonInk.ink : LessonInk.faint)
                     .strikethrough(!model.book.clickOn(of: section))
                     .fixedSize()
-                PassDots(progress: progress, size: (isCompact ? 5.5 : 8) * scale)
+                PassDots(progress: dots, size: (isCompact ? 5.5 : 8) * scale)
             }
             .padding(.vertical, (isCompact ? 0 : 3) * scale)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Tempo \(model.book.tempo(of: section)), \(progress.filled) of \(progress.needed) clean passes for \(section.name)")
+        .accessibilityLabel("Tempo \(model.book.tempo(of: section)), \(dots.filled) of \(dots.needed) clean passes for \(section.name)")
     }
 }
 
