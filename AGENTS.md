@@ -16,6 +16,7 @@ This repo is a SwiftUI iPad app: a MIDI-based piano trainer. The app plays a 1-b
 - **No unnecessary comments:** Do not add comments to code unless absolutely necessary. Code should be self-documenting.
 - **Determinism:** Sequence generation must support a seed for reproducible tests.
 - **Screenshots for Sam:** save every screenshot or recording you show Sam under `~/.miditrainer/screenshots/<task>/` (`<task>` is the worktree's folder name, or a short name in the main checkout) and give him that absolute path. Never give a path inside a worktree, `/tmp`, a build folder or a test-snapshot folder: worktrees are deleted when a task finishes, and Sam often opens the message later, from his phone.
+- **Fix what your own checks show.** When a screenshot, recording or other check of your change shows something Sam would likely call wrong (clipping, overlap, misalignment, a broken dark or light look, cut-off text, or anything that contradicts what he asked for), it is a bug in the change: fix it and check again before reporting. Never hand it back as an optional follow-up. Before choosing a layout rule, try it on the real data and the hard cases, not only the easiest screen.
 
 ## Game flow rules
 
