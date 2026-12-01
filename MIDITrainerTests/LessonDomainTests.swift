@@ -178,8 +178,10 @@ final class LessonDomainTests: XCTestCase {
         XCTAssertLessThan(lines[1].x, try bar(9).x - section.noteHeadWidth, "the next line's bar number and brace, before its staff")
         XCTAssertEqual(lines[1].maxX, try bar(10).maxX, accuracy: 1e-9, "and at the sign that closes them")
         let oneLine = try XCTUnwrap(spotlight(5, 8, 2).first)
-        XCTAssertEqual(oneLine.x, try bar(5).x, accuracy: 1e-9)
+        XCTAssertLessThan(oneLine.x, try bar(5).x, "bars that open a line take in the line that starts its staff, drawn just before them")
+        XCTAssertGreaterThan(oneLine.x, try bar(5).x - section.noteHeadWidth / 4, "and nothing of the brace before it")
         XCTAssertEqual(oneLine.maxX, try bar(8).maxX, accuracy: 1e-9)
+        XCTAssertEqual(try XCTUnwrap(spotlight(6, 7, 2).first).x, try bar(6).x, accuracy: 1e-9, "inside a line the window starts on the bar line")
         XCTAssertGreaterThan(try XCTUnwrap(spotlight(3, 6, 1).first).maxX, try bar(4).maxX, "bars that run on to the next page")
         XCTAssertLessThan(try XCTUnwrap(spotlight(3, 6, 2).first).x, try bar(5).x, "and come from the page before")
     }

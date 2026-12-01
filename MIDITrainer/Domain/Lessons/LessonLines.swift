@@ -18,6 +18,13 @@ nonisolated extension LessonSection {
     /// How far past its bars a line of music reaches at each end, as a share of the page's width.
     var lineEndReach: Double { Self.headsAtAnEnd * noteHeadWidth }
 
+    /// The line that starts a staff, or joins the staves of a line, is drawn just before the first bar's rect:
+    /// within this share of a note head, and well short of a brace.
+    private static let headsToTheStartLine = 0.15
+
+    /// How far before its first bar a line's own start line reaches, as a share of the page's width.
+    var startLineReach: Double { Self.headsToTheStartLine * noteHeadWidth }
+
     func lines(onPage page: Int) -> [LessonRect] {
         LessonRect.runs(of: bars.filter { $0.page == page }.map(\.rect))
     }
