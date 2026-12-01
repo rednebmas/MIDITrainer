@@ -11,6 +11,13 @@ nonisolated extension LessonSection {
     /// Room for chord symbols over music on a single line, which has no line above it to go by.
     private static let chordsAbove = 1.5
 
+    /// What stands at an end of a line is within this many note heads of its bars: its bar number and brace
+    /// before the staff, and the bar line or repeat sign that closes it, which no bar's rect takes in.
+    private static let headsAtAnEnd = 2.0
+
+    /// How far past its bars a line of music reaches at each end, as a share of the page's width.
+    var lineEndReach: Double { Self.headsAtAnEnd * noteHeadWidth }
+
     func lines(onPage page: Int) -> [LessonRect] {
         LessonRect.runs(of: bars.filter { $0.page == page }.map(\.rect))
     }
