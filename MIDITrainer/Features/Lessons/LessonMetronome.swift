@@ -38,6 +38,14 @@ final class LessonMetronome: ObservableObject, SectionClick {
         start { ClickTrack(loop: loop, settings: $0) }
     }
 
+    /// He has started the music again on another beat of the bar: the One and the silenced beats move with it.
+    func move(to loop: LessonLoop) {
+        guard playing != nil, !isFreeRunning else { return }
+        let track = { ClickTrack(loop: loop, settings: $0) }
+        playing = track
+        engine.move(to: track(settings))
+    }
+
     /// Starts or stops the click by itself. `grid` is asked again whenever the click is retuned.
     func toggleFreeRunning(grid: @escaping () -> (tempo: Int, beats: Int)) {
         guard !isFreeRunning else { return stop() }

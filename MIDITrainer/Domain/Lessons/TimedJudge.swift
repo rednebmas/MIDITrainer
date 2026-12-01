@@ -3,7 +3,7 @@ import Foundation
 /// Judges a run played to the click: a note counts when it lands in time, and a pass ends with the loop.
 /// His first notes are the start: until he comes in, after the count-in or after a time through in which he
 /// played nothing, the loop waits a bar at a time. Once he is in it never waits, but he can start it again:
-/// after a bar in which he missed a note, the section's first notes make the bar he strikes them in the first.
+/// after a miss, the section's first notes make the beat he strikes them on the first.
 nonisolated struct TimedJudge: RunJudge {
     /// The page scrolls to a new line this many beats before the music reaches it, so he can read ahead.
     private static let lineLeadBeats = 1.0
@@ -98,27 +98,36 @@ nonisolated struct TimedJudge: RunJudge {
         if isWaiting, bars >= 1 { loop = loop.delayed(byBars: bars) }
     }
 
+    /// The section beat his first note is written on.
+    private var firstNote: Double { opening.first?.beat ?? loop.firstBeat }
+
+    /// The loop beat his first note is due on, in the time through he is on.
+    private var firstNoteDue: Double { Double(judged) * loop.length + firstNote - loop.firstBeat }
+
     /// How many whole bars have gone by since his first note was due in the time through he is on.
     private func barsGoneBy(at time: TimeInterval) -> Int {
-        let firstNote = (opening.first?.beat ?? loop.firstBeat) - loop.firstBeat
-        let due = Double(judged) * loop.length + firstNote - LessonHits.graceLeadBeats - reach
+        let due = firstNoteDue - LessonHits.graceLeadBeats - reach
         return Int(((loop.loopBeat(at: time) - due) / loop.beatsPerBar).rounded(.down))
     }
 
-    /// Playing the start again starts the music again. After a bar in which he missed a note, a key that counts
-    /// for nothing where the music is, and would be one of the first notes if the bar it falls in were the
-    /// first, makes that bar the first. The run he left is dropped, as it is with the click off.
+    /// Playing the start again starts the music again, on any beat. After a miss, a key that counts for nothing
+    /// where the music is, and would be one of the first notes if the beat it falls on were the first, makes
+    /// that beat the first. The run he left is dropped, as it is with the click off.
     private mutating func startAgain(with midi: Int, at time: TimeInterval) {
-        let bars = barsGoneBy(at: time)
-        guard !isWaiting, base.bars.indices.contains(bars - 1), missed(base.bars[bars - 1]) else { return }
-        let top = loop.delayed(byBars: bars)
+        let beats = Int((loop.loopBeat(at: time) - firstNoteDue).rounded())
+        guard beats >= 1, Double(beats) < loop.length, missed(inTheBarBefore: beats) else { return }
+        let top = loop.delayed(byBeats: Double(beats))
         let isWrongHere = lit(by: midi, at: time, on: loop).isEmpty
-        if isWrongHere, !lit(by: midi, at: time, on: top).isDisjoint(with: opening.map(\.id)) { loop = top }
+        guard isWrongHere, !lit(by: midi, at: time, on: top).isDisjoint(with: opening.map(\.id)) else { return }
+        loop = top
+        hits.forget(before: judged, of: loop, window: base.window)
     }
 
-    /// Whether he missed a written note of `bar`: wrong, late or not played.
-    private func missed(_ bar: LessonBar) -> Bool {
-        base.targets.contains { $0.bar == bar.number && !green.contains($0.id) }
+    /// Whether he missed a written note in the bar's worth of beats that led up to this many beats after his
+    /// first note: wrong, late or not played.
+    private func missed(inTheBarBefore beats: Int) -> Bool {
+        let end = firstNote + Double(beats)
+        return base.targets.contains { $0.beat >= end - loop.beatsPerBar && $0.beat < end && !green.contains($0.id) }
     }
 
     /// The notes a key struck at `time` turns green by itself on `loop`, in whichever time through it belongs to.
@@ -139,7 +148,7 @@ nonisolated struct TimedJudge: RunJudge {
     private mutating func judgeNext() -> [JudgedPass] {
         let take = take(judged)
         judged += 1
-        hits.forget(before: judged, of: loop)
+        hits.forget(before: judged, of: loop, window: base.window)
         let ownEnd = loop.firstBeat + loop.length - LessonHits.graceLeadBeats - reach
         guard take.played.contains(where: { ($0.beat ?? 0) < ownEnd }) else {
             isWaiting = !hits.hasBegun(pass: judged, of: loop, window: base.window)
