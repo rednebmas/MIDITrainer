@@ -17,6 +17,7 @@ xcodebuild build -project MIDITrainer.xcodeproj -scheme MIDITrainer -configurati
     > "$DERIVED/build.log" 2>&1 || { grep -E "error:" "$DERIVED/build.log" || tail -20 "$DERIVED/build.log"; exit 1; }
 
 echo "[2/2] Installing…"
+ensure_coredevice
 xcrun devicectl device install app --device "$IPAD" "$APP" >/dev/null
 xcrun devicectl device process launch --device "$IPAD" --terminate-existing "$BUNDLE_ID" >/dev/null \
     && echo "✓ MIDITrainer $(git rev-parse --short HEAD) running on the iPad, built from $PWD" \
