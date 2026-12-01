@@ -10,18 +10,14 @@ nonisolated enum LearningPlacement {
     /// as it can. A song wider than the allowed octaves spills over evenly instead of folding.
     static func tonic(for semitones: ClosedRange<Int>, key: Key, allowedOctaves: [Int]) -> Int {
         let octaves = allowedOctaves.isEmpty ? [4] : allowedOctaves
-        let lowest = tonic(in: key, octave: octaves.min() ?? 4)
-        let highest = tonic(in: key, octave: octaves.max() ?? 4) + 11
+        let lowest = key.tonic(octave: octaves.min() ?? 4)
+        let highest = key.tonic(octave: octaves.max() ?? 4) + 11
         func cost(_ tonic: Int) -> (Int, Int) {
             let low = tonic + semitones.lowerBound
             let high = tonic + semitones.upperBound
             return (max(lowest - low, 0) + max(high - highest, 0), abs(low + high - lowest - highest))
         }
-        let candidates = tonicOctaves.map { tonic(in: key, octave: $0) }
-        return candidates.min { cost($0) < cost($1) } ?? tonic(in: key, octave: 4)
-    }
-
-    private static func tonic(in key: Key, octave: Int) -> Int {
-        (octave + 1) * 12 + key.root.rawValue
+        let candidates = tonicOctaves.map(key.tonic)
+        return candidates.min { cost($0) < cost($1) } ?? key.tonic(octave: 4)
     }
 }

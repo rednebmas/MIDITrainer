@@ -56,7 +56,7 @@ struct FragmentExtractor {
     private func degreePosition(of midi: UInt8, in scale: Scale) -> (degree: ScaleDegree, octave: Int)? {
         guard let degree = scoringService.scaleDegree(for: midi, in: scale),
               let offset = scale.semitoneOffset(for: degree) else { return nil }
-        let octave = (Int(midi) - scale.key.root.rawValue - offset) / 12 - 1
+        let octave = scale.key.octave(ofTonic: Int(midi) - offset)
         guard scale.midiNoteNumber(for: degree, octave: octave) == midi else { return nil }
         return (degree, octave)
     }

@@ -27,8 +27,8 @@ final class LearningMelodySourceTests: XCTestCase {
 
     func testExcerptSitsOnTheTonicOfTheCurrentKey() {
         XCTAssertEqual(pitches(sequence("twinkle-01", 0..<5, settings: settings())), [60, 60, 67, 67, 69])
-        XCTAssertEqual(pitches(sequence("twinkle-01", 0..<5, settings: settings(key: .g))), [67, 67, 74, 74, 76])
-        XCTAssertEqual(pitches(sequence("twinkle-01", 0..<5, settings: settings(key: .a, octaves: [4]))), [69, 69, 76, 76, 78])
+        XCTAssertEqual(pitches(sequence("twinkle-01", 0..<5, settings: settings(key: .g))), [55, 55, 62, 62, 64])
+        XCTAssertEqual(pitches(sequence("twinkle-01", 0..<5, settings: settings(key: .a, octaves: [4]))), [57, 57, 64, 64, 66])
     }
 
     func testALaterExcerptKeepsItsPlaceInThePhraseAndTheSong() {
