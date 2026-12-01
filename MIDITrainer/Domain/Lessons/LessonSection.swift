@@ -50,6 +50,11 @@ nonisolated struct LessonSection: Codable, Equatable, Identifiable, Sendable {
         return head.map { $0 * Self.noteHeadsInAStaff } ?? bars.first?.rect.height ?? 0
     }
 
+    /// How wide a note head of this music is, as a share of the page's width.
+    var noteHeadWidth: Double {
+        notes.filter { !$0.grace }.map(\.rect.width).min() ?? 0
+    }
+
     /// The smallest space between one line of this music and the next on a page, or nil when it has one line.
     var lineGap: Double? {
         Dictionary(grouping: bars, by: \.page).values.flatMap { bars in
