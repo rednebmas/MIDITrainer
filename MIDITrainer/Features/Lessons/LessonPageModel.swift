@@ -57,7 +57,7 @@ final class LessonPageModel: ObservableObject {
     init(
         lesson: LessonBundle, pages: LessonPages, book: LessonBook, player: SectionPlayer, metronome: LessonMetronome,
         chat: LessonChat?, chimes: LessonChimePlayer = .shared, settingsStore: SettingsStore,
-        connectedInputs: AnyPublisher<[MIDIEndpoint], Never>, tempoKeys: AnyPublisher<Int, Never>
+        connectedInputs: AnyPublisher<[MIDIEndpoint], Never>, keys: AnyPublisher<LessonKey, Never>
     ) {
         self.lesson = lesson
         self.pages = pages
@@ -70,7 +70,7 @@ final class LessonPageModel: ObservableObject {
         openAtPlace()
         observe(connectedInputs)
         keepPlace()
-        tempoKeys.sink { [weak self] in self?.shiftTempo(by: $0 * Self.tempoStep) }.store(in: &subscriptions)
+        keys.sink { [weak self] in self?.pressed($0) }.store(in: &subscriptions)
     }
 
     var runningSection: LessonSection? { player.run?.section }
@@ -105,6 +105,14 @@ final class LessonPageModel: ObservableObject {
         )
         book.start(section.id, kind: .section)
         page = (bars?.bars(of: section).first ?? section.bars.first)?.page ?? section.anchor.page
+    }
+
+    /// The play key: stops whatever plays, else starts the bars on repeat, else the section he last played.
+    func togglePlaying() {
+        guard runningSection == nil, !metronome.isFreeRunning, let section = selectedSection ?? focus else {
+            return toggleMetronomeAlone()
+        }
+        play(section)
     }
 
     func stop() {
@@ -212,6 +220,14 @@ final class LessonPageModel: ObservableObject {
     func keepTempo() {
         keepsTempo = true
         offer = nil
+    }
+
+    private func pressed(_ key: LessonKey) {
+        switch key {
+        case .faster: shiftTempo(by: Self.tempoStep)
+        case .slower: shiftTempo(by: -Self.tempoStep)
+        case .play: togglePlaying()
+        }
     }
 
     private func observe(_ connectedInputs: AnyPublisher<[MIDIEndpoint], Never>) {

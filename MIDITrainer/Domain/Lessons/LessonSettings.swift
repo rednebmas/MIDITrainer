@@ -1,5 +1,10 @@
 import Foundation
 
+/// What a key of his keyboard does in a lesson when it is not a note.
+nonisolated enum LessonKey: Equatable, Sendable {
+    case faster, slower, play
+}
+
 /// What he has set up for lessons on this device.
 nonisolated struct LessonSettings: Codable, Equatable, Sendable {
     /// The keyboard's click keys start above C7, which is silent on Sam's Nord.
@@ -15,13 +20,10 @@ nonisolated struct LessonSettings: Codable, Equatable, Sendable {
     /// The key sent for the click on the One, and for every other click, when the click goes out over MIDI.
     var oneKey = 100
     var beatKey = 101
-    /// Keys of his keyboard that make the section he is on faster or slower. One key cannot do both.
-    var fasterKey: Int? {
-        didSet { if fasterKey != nil, fasterKey == slowerKey { slowerKey = nil } }
-    }
-    var slowerKey: Int? {
-        didSet { if slowerKey != nil, slowerKey == fasterKey { fasterKey = nil } }
-    }
+    /// Keys of his keyboard that make the section he is on faster or slower, and that start or stop it. One key does one job.
+    var fasterKey: Int? { didSet { release(fasterKey, from: \.fasterKey) } }
+    var slowerKey: Int? { didSet { release(slowerKey, from: \.slowerKey) } }
+    var playKey: Int? { didSet { release(playKey, from: \.playKey) } }
 
     /// The page-turn lead he has chosen, or nil while he has not chosen one.
     var pageTurnBeats: Int?
@@ -41,8 +43,19 @@ nonisolated struct LessonSettings: Codable, Equatable, Sendable {
         set { streakPasses = newValue }
     }
 
-    /// Which way a key moves the tempo: 1 for the faster key, -1 for the slower one, nil for a key that is a note.
-    func tempoDirection(ofKey key: Int) -> Int? {
-        key == fasterKey ? 1 : key == slowerKey ? -1 : nil
+    private static let keyJobs: [(WritableKeyPath<LessonSettings, Int?>, LessonKey)] = [
+        (\.fasterKey, .faster), (\.slowerKey, .slower), (\.playKey, .play),
+    ]
+
+    /// What a key does, or nil for a key that is a note.
+    func action(ofKey key: Int) -> LessonKey? {
+        Self.keyJobs.first { self[keyPath: $0.0] == key }?.1
+    }
+
+    private mutating func release(_ key: Int?, from job: WritableKeyPath<LessonSettings, Int?>) {
+        guard let key else { return }
+        for (other, _) in Self.keyJobs where other != job && self[keyPath: other] == key {
+            self[keyPath: other] = nil
+        }
     }
 }
