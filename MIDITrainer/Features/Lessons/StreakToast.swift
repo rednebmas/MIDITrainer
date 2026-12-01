@@ -3,8 +3,6 @@ import SwiftUI
 /// The toast at the bottom for a streak of clean passes that has reached the number he set. It shows each
 /// streak the model marks for a few seconds, then goes by itself.
 struct StreakToast: View {
-    private static let seconds = 3.0
-
     @ObservedObject var model: LessonPageModel
     @State private var shown: CleanStreak.Mark?
 
@@ -15,13 +13,7 @@ struct StreakToast: View {
             }
         }
         .animation(.easeOut(duration: 0.35), value: shown)
-        .onChange(of: model.streak) { _, mark in
-            if let mark { shown = mark }
-        }
-        .task(id: shown) {
-            try? await Task.sleep(for: .seconds(Self.seconds))
-            if !Task.isCancelled { shown = nil }
-        }
+        .showing(streakOf: model, in: $shown)
     }
 
     private func capsule(_ mark: CleanStreak.Mark) -> some View {

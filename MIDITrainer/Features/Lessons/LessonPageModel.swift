@@ -164,7 +164,9 @@ final class LessonPageModel: ObservableObject {
 
     /// A streak that has reached the number he set gets the chime and a toast.
     private func mark(_ streak: Int?, in run: SectionPlayer.Run) {
-        self.streak = streak.map { CleanStreak.Mark(count: $0, name: run.selection?.label ?? run.section.name) }
+        self.streak = streak.map {
+            CleanStreak.Mark(count: $0, name: run.selection?.label ?? run.section.name, bars: run.selection)
+        }
         if streak != nil { chimes.play(LessonChime(playing: run.notes, of: run.section)) }
     }
 
