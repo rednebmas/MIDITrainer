@@ -7,8 +7,10 @@ final class SectionPlayerTests: XCTestCase {
     private final class Click: SectionClick {
         let lead = 0.5
         var loops: [LessonLoop] = []
+        var moves: [LessonLoop] = []
         var stops = 0
         func play(_ loop: LessonLoop) { loops.append(loop) }
+        func move(to loop: LessonLoop) { moves.append(loop) }
         func stop() { stops += 1 }
     }
 
@@ -114,6 +116,16 @@ final class SectionPlayerTests: XCTestCase {
         await waitFor { self.player.green == ["n3", "n4"] }
         XCTAssertEqual(player.musicBar?.number, 1, "the loop had bar 2 here, and his bar 1 made it the first")
         XCTAssertEqual(player.run?.pass, 2)
+        XCTAssertEqual(click.moves, [], "the click's One was on that bar line already")
+    }
+
+    func testStartingAgainOnAnotherBeatOfTheBarMovesTheClicksOneThere() async {
+        player.start(section, tempo: 60, clickOn: true, selection: nil)
+        keys.send(TimedNote(note: 60, velocity: 80, time: 104.5))
+        keys.send(TimedNote(note: 64, velocity: 80, time: 106.5))
+        await waitFor { self.player.green == ["n3"] }
+        XCTAssertEqual(click.moves.map(\.firstOne), [106.5], "his One is two beats after the click's was")
+        XCTAssertEqual(click.stops, 0)
     }
 
     func testBarsOnRepeatLoopOnlyThoseBars() throws {

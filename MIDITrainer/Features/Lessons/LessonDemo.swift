@@ -4,7 +4,8 @@ import Foundation
 
 /// Plays a lesson's sections by itself, for checking the Lessons tab where nobody can play: the Simulator, or
 /// the iPad with no one at the piano. Launch with `LESSON_DEMO=clean` (every note in time), `sloppy` (it
-/// misses a bar, so passes fall short) or `late` (it comes in two bars after the count-in ends).
+/// misses a bar, so passes fall short), `late` (it comes in two bars after the count-in ends) or `midbar`
+/// (a beat after that, on beat 2 of the click's bar).
 /// `LESSON_DEMO_PLAY=<section id>` presses play once the lesson opens, `LESSON_DEMO_MUTE=1` keeps the
 /// click and the streak chime silent while everything else runs, and `LESSON_DEMO_KEYS=21,21,23` presses those keys a second
 /// apart once the lesson has opened, for checking the lesson keys.
@@ -18,6 +19,7 @@ final class LessonDemo {
         case clean
         case sloppy
         case late
+        case midbar
     }
 
     static var mutesClick: Bool { ProcessInfo.processInfo.environment["LESSON_DEMO_MUTE"] != nil }
@@ -101,9 +103,18 @@ final class LessonDemo {
         guard let player = model?.player, let run = player.run else { return }
         connect()
         let notes = run.notes.filter(\.isTarget).filter(isPlayed)
-        let loop = player.loop.map { style == .late ? $0.delayed(byBars: Self.lateBars) : $0 }
+        let loop = player.loop.map { $0.delayed(byBeats: lateBeats(on: $0)) }
         playing = Task { [weak self] in
             if let loop { await self?.play(notes, on: loop) } else { await self?.playInOrder(notes) }
+        }
+    }
+
+    /// How long after the count-in ends the demo comes in.
+    private func lateBeats(on loop: LessonLoop) -> Double {
+        switch style {
+        case .clean, .sloppy: 0
+        case .late: Double(Self.lateBars) * loop.beatsPerBar
+        case .midbar: Double(Self.lateBars) * loop.beatsPerBar + 1
         }
     }
 
