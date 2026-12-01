@@ -1,0 +1,31 @@
+import Foundation
+
+/// How far up and down a line of music reaches, beyond its staves. Under a line is only its own music, which
+/// ends just under its lowest notes. Over it are its chord symbols, and any label that opens it, up to where
+/// the line before it ends.
+nonisolated extension LessonSection {
+    /// A stem down from a note at the top of a staff ends about this many staves under it.
+    private static let stemsBelow = 0.4
+    /// Room for the ledger lines under the lowest note head.
+    private static let ledgersBelow = 0.15
+    /// Room for chord symbols over music on a single line, which has no line above it to go by.
+    private static let chordsAbove = 1.5
+
+    func lines(onPage page: Int) -> [LessonRect] {
+        LessonRect.runs(of: bars.filter { $0.page == page }.map(\.rect))
+    }
+
+    /// Where the line of music that `line` is on ends, below.
+    func musicBottom(ofLine line: LessonRect, onPage page: Int) -> Double {
+        let lowest = notes.filter { $0.page == page && bar(numbered: $0.bar)?.rect.y == line.y }.map(\.rect.maxY).max() ?? 0
+        return max(line.maxY + Self.stemsBelow * staffHeight, lowest + Self.ledgersBelow * staffHeight)
+    }
+
+    /// Where the line of music that `line` is on begins, above: where the line before it ends.
+    func musicTop(ofLine line: LessonRect, onPage page: Int) -> Double {
+        if let above = lines(onPage: page).last(where: { $0.maxY <= line.y }) {
+            return musicBottom(ofLine: above, onPage: page)
+        }
+        return line.y - (lineGap.map { $0 - Self.stemsBelow * staffHeight } ?? Self.chordsAbove * staffHeight)
+    }
+}

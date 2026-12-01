@@ -129,25 +129,36 @@ final class LessonDomainTests: XCTestCase {
         XCTAssertEqual(BarSelection(sectionId: section.id, from: 2, to: 2).label, "bar 2")
     }
 
-    func testTheSpotlightReachesHalfWayToTheNextLineSoAdjacentLinesJoin() throws {
+    func testTheSpotlightKeepsToItsOwnLineAndAdjacentLinesJoin() throws {
         let section = try XCTUnwrap(LessonFixtures.bundle("2026-11-29").section("score-4"))
-        let bar7 = try XCTUnwrap(section.bar(numbered: 7)), bar9 = try XCTUnwrap(section.bar(numbered: 9))
-        let halfGap = (bar9.rect.y - bar7.rect.maxY) / 2
-        let windows = BarSelection(sectionId: section.id, from: 7, to: 10).spotlight(of: section, onPage: 2)
+        let spotlight = { (from: Int, to: Int) in BarSelection(sectionId: section.id, from: from, to: to).spotlight(of: section, onPage: 2) }
+        let windows = spotlight(7, 10)
         XCTAssertEqual(windows.count, 2)
-        XCTAssertEqual(windows[0].x, bar7.rect.x, accuracy: 1e-9)
-        XCTAssertEqual(windows[0].y, bar7.rect.y - halfGap, accuracy: 1e-9)
         XCTAssertEqual(windows[0].maxY, windows[1].y, accuracy: 1e-9)
-        XCTAssertEqual(windows[1].height, bar9.rect.height + 2 * halfGap, accuracy: 1e-9)
+        let bar9 = try XCTUnwrap(section.bar(numbered: 9))
+        let ownMusic = max(bar9.rect.maxY, try XCTUnwrap(section.notes.filter { (9...12).contains($0.bar) }.map(\.rect.maxY).max()))
+        XCTAssertGreaterThan(windows[1].maxY, ownMusic)
+        XCTAssertLessThan(windows[1].maxY, ownMusic + section.staffHeight / 2, "what is over the next line, like its section label, stays dim")
+        XCTAssertEqual(try XCTUnwrap(spotlight(13, 13).first).y, windows[1].maxY, accuracy: 1e-9, "the next line is lit from where this one stops")
         XCTAssertTrue(BarSelection(sectionId: section.id, from: 7, to: 10).spotlight(of: section, onPage: 1).isEmpty)
     }
 
-    func testMusicOnOneLineIsLitOneStaffAboveAndBelow() throws {
+    func testTheFirstLineOnAPageIsLitOverItsChordSymbols() throws {
+        let section = try XCTUnwrap(LessonFixtures.bundle("2026-11-29").section("score-4"))
+        let bar5 = try XCTUnwrap(section.bar(numbered: 5))
+        let window = try XCTUnwrap(BarSelection(sectionId: section.id, from: 5, to: 5).spotlight(of: section, onPage: 2).first)
+        XCTAssertLessThanOrEqual(window.y, bar5.rect.y - section.staffHeight)
+        XCTAssertGreaterThan(window.y, bar5.rect.y - (section.lineGap ?? 0))
+    }
+
+    func testMusicOnOneLineIsLitOverItsChordSymbolsAndJustUnderItsNotes() throws {
         let section = try XCTUnwrap(LessonFixtures.bundle("2026-11-29").section("score-1"))
         let bar = try XCTUnwrap(section.bar(numbered: 2))
         let window = try XCTUnwrap(BarSelection(sectionId: section.id, from: 2, to: 2).spotlight(of: section, onPage: 1).first)
-        XCTAssertEqual(window.y, bar.rect.y - section.staffHeight, accuracy: 1e-9)
-        XCTAssertEqual(window.height, bar.rect.height + 2 * section.staffHeight, accuracy: 1e-9)
+        XCTAssertLessThanOrEqual(window.y, bar.rect.y - section.staffHeight)
+        let ownMusic = max(bar.rect.maxY, try XCTUnwrap(section.notes.map(\.rect.maxY).max()))
+        XCTAssertGreaterThan(window.maxY, ownMusic)
+        XCTAssertLessThan(window.maxY, ownMusic + section.staffHeight / 2)
     }
 
     func testAResultCarriesItsPassAsText() {

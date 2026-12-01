@@ -37,12 +37,12 @@ nonisolated struct BarSelection: Equatable, Sendable {
         LessonRect.runs(of: bars(of: section).filter { $0.page == page }.map(\.rect))
     }
 
-    /// The part of `page` left bright while the bars are on repeat: each line's bars and the space half way to
-    /// the next line, where chord symbols and notes off the staff are, so the windows of adjacent lines join.
+    /// The part of `page` left bright while the bars are on repeat: each line's bars with their chord symbols
+    /// and notes off the staff, and nothing of the next line, so the windows of adjacent lines join.
     func spotlight(of section: LessonSection, onPage page: Int) -> [LessonRect] {
-        let reach = section.lineGap.map { $0 / 2 } ?? section.staffHeight
-        return rects(of: section, onPage: page).map {
-            LessonRect(x: $0.x, y: $0.y - reach, width: $0.width, height: $0.height + 2 * reach)
+        rects(of: section, onPage: page).map { run in
+            let top = section.musicTop(ofLine: run, onPage: page)
+            return LessonRect(x: run.x, y: top, width: run.width, height: section.musicBottom(ofLine: run, onPage: page) - top)
         }
     }
 }
