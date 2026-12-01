@@ -1,4 +1,5 @@
 import AVFoundation
+import os
 
 /// The click from this device's own speaker, for a piano with no MIDI. It plays on the shared piano engine,
 /// each click handed over ahead of time and placed on its exact moment.
@@ -8,25 +9,47 @@ nonisolated final class SpeakerClickSink: ClickSink, @unchecked Sendable {
 
     let lead = 0.2
     private let player = AVAudioPlayerNode()
+    private let piano: PianoSamplePlayer
+    private let log: AudioLog
     private let outputDelay: TimeInterval
+    private let tally = OSAllocatedUnfairLock(initialState: ClickTally())
 
     @MainActor
-    init(piano: PianoSamplePlayer = .shared) {
+    init(piano: PianoSamplePlayer = .shared, log: AudioLog = .shared) {
+        self.piano = piano
+        self.log = log
         if let format = Self.format { piano.attach(player, format: format) }
         piano.ensureRunning()
         outputDelay = AVAudioSession.sharedInstance().outputLatency
-        if piano.isRunning { player.play() }
+    }
+
+    /// Every other sound starts a stopped engine before it plays. A click can't, from the metronome's queue,
+    /// so the engine is started here as each run of clicks begins.
+    @MainActor
+    func wake() {
+        piano.ensureRunning()
+        log.note("speaker click: the engine is \(piano.isRunning ? "running" : "NOT running"), \(AudioSessionMode.state)")
     }
 
     func play(_ click: MetronomeClick) {
-        guard player.engine?.isRunning == true, let buffer = Self.buffer(for: click) else { return }
+        guard player.engine?.isRunning == true, let buffer = Self.buffer(for: click) else { return count { $0.drop() } }
         if !player.isPlaying { player.play() }
+        let run = tally.withLock { $0.run }
         let moment = AVAudioTime(hostTime: HostClock.ticks(seconds: click.time - outputDelay))
-        player.scheduleBuffer(buffer, at: moment, options: [])
+        player.scheduleBuffer(buffer, at: moment, options: [], completionCallbackType: .dataPlayedBack) { [weak self] _ in
+            let late = HostClock.now() - click.time
+            self?.count { $0.play(inRun: run, late: late) }
+        }
+        count { $0.schedule() }
     }
 
     func silence() {
+        count { $0.end() }
         player.stop()
+    }
+
+    private func count(_ change: @Sendable (inout ClickTally) -> String?) {
+        if let line = tally.withLock(change) { log.note(line) }
     }
 
     private static func pitch(of kind: MetronomeClick.Kind) -> Double {

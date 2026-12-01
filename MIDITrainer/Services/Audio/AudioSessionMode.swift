@@ -21,6 +21,21 @@ nonisolated enum AudioSessionMode {
         try AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 
+    /// Where the sound is going and how loud, for the audio log.
+    static var state: String {
+        let session = AVAudioSession.sharedInstance()
+        let route = session.currentRoute.outputs.map(\.portType.rawValue).joined(separator: "+")
+        return "route=\(route.isEmpty ? "none" : route) volume=\(session.outputVolume) category=\(session.category.rawValue)"
+            + " rate=\(Int(session.sampleRate)) otherAudio=\(session.isOtherAudioPlaying)"
+    }
+
+    /// Changes the engine does nothing about, written in the audio log as they happen.
+    static let loggedChanges: [(Notification.Name, String)] = [
+        (AVAudioSession.routeChangeNotification, "the route changed"),
+        (AVAudioSession.mediaServicesWereLostNotification, "media services were lost"),
+        (AVAudioSession.mediaServicesWereResetNotification, "media services were reset")
+    ]
+
     static var outputIsHeadphones: Bool {
         let headphonePorts: Set<AVAudioSession.Port> = [.headphones, .bluetoothA2DP, .bluetoothLE, .bluetoothHFP]
         return AVAudioSession.sharedInstance().currentRoute.outputs.contains { headphonePorts.contains($0.portType) }
