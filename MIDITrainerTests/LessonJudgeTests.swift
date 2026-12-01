@@ -70,25 +70,39 @@ final class LessonJudgeTests: XCTestCase {
         XCTAssertEqual(judge.green, ["a"], "late, so left unmarked")
     }
 
-    func testAPassEndsWithTheLoopAndTheNextStartsEmpty() {
+    func testAPassEndsTheMomentItsLastNotesAreDownAndTheNextStartsEmptyWithTheLoop() {
         var judge = timed()
-        _ = judge.strike(60, at: 104)
-        _ = judge.strike(62, at: 108)
+        XCTAssertEqual(judge.strike(60, at: 104), [])
+        XCTAssertEqual(judge.strike(62, at: 108).map(\.verdict.share), [1])
         XCTAssertEqual(judge.advance(to: 111.9), [])
-        XCTAssertEqual(judge.green, ["a", "b"])
-        let ended = judge.advance(to: 112.11)
-        XCTAssertEqual(ended.map(\.verdict.share), [1])
+        XCTAssertEqual(judge.green, ["a", "b"], "the notes stay green until the loop comes round")
+        XCTAssertEqual(judge.advance(to: 112.11), [], "counted once")
         XCTAssertEqual(judge.green, [])
         XCTAssertEqual(judge.passNumber(at: 112.11), 2)
+    }
+
+    func testAPassEndingOnAChordEndsWhenTheLastKeyOfItIsDown() {
+        var judge = timed([Fixtures.note("a", 60, 0, 1), Fixtures.note("b", 62, 4, 2), Fixtures.note("c", 65, 4, 2)])
+        _ = judge.strike(60, at: 104)
+        XCTAssertEqual(judge.strike(62, at: 108), [])
+        XCTAssertEqual(judge.strike(65, at: 108.01).map(\.verdict.share), [1])
+        XCTAssertEqual(judge.advance(to: 112.2), [])
+    }
+
+    func testAPassWhoseLastNoteHeMissedEndsWithTheLoop() {
+        var judge = timed()
+        _ = judge.strike(60, at: 104)
+        XCTAssertEqual(judge.strike(61, at: 108), [])
+        XCTAssertEqual(judge.advance(to: 111.9), [])
+        XCTAssertEqual(judge.advance(to: 112.2).map(\.verdict.share), [0.5])
     }
 
     func testATimeThroughWithNothingPlayedIsNotAPass() {
         var judge = timed()
         XCTAssertEqual(judge.advance(to: 113), [])
         _ = judge.strike(60, at: 111.95)
-        _ = judge.strike(62, at: 116)
         XCTAssertEqual(judge.advance(to: 113), [], "a key just ahead of the next One belongs to the pass it leads into")
-        XCTAssertEqual(judge.advance(to: 120.2).map(\.verdict.share), [1])
+        XCTAssertEqual(judge.strike(62, at: 116).map(\.verdict.share), [1])
     }
 
     func testAPassHePlayedBadlyIsStillAPass() {
@@ -100,9 +114,9 @@ final class LessonJudgeTests: XCTestCase {
     func testStoppingAfterTheLastNoteCountsThePass() {
         var judge = timed()
         _ = judge.strike(60, at: 104)
-        _ = judge.strike(62, at: 108)
+        _ = judge.strike(61, at: 108)
         XCTAssertEqual(judge.finish(at: 108.05), [], "the last note could still be struck")
-        XCTAssertEqual(judge.finish(at: 109).map(\.verdict.share), [1])
+        XCTAssertEqual(judge.finish(at: 109).map(\.verdict.share), [0.5])
         XCTAssertEqual(judge.finish(at: 109.5), [], "counted once")
     }
 
@@ -111,9 +125,9 @@ final class LessonJudgeTests: XCTestCase {
         XCTAssertEqual(judge.advance(to: 107), [])
         _ = judge.strike(60, at: 108.03)
         XCTAssertEqual(judge.green, ["a"], "his first note is the start, a bar after the count-in ended")
-        _ = judge.strike(62, at: 112)
+        XCTAssertEqual(judge.strike(62, at: 112).map(\.verdict.share), [1])
         XCTAssertEqual(judge.green, ["a", "b"])
-        XCTAssertEqual(judge.advance(to: 116.2).map(\.verdict.share), [1])
+        XCTAssertEqual(judge.advance(to: 116.2), [])
         XCTAssertEqual(judge.passNumber(at: 116.2), 2)
     }
 
@@ -136,21 +150,19 @@ final class LessonJudgeTests: XCTestCase {
     func testAfterATimeThroughWithNothingPlayedHisNextNotesAreTheStart() {
         var judge = timed()
         _ = judge.strike(60, at: 104)
-        _ = judge.strike(62, at: 108)
-        XCTAssertEqual(judge.advance(to: 112.2).count, 1)
+        XCTAssertEqual(judge.strike(62, at: 108).count, 1)
+        XCTAssertEqual(judge.advance(to: 112.2), [])
         XCTAssertEqual(judge.advance(to: 120.2), [], "he sat the second time through out")
         _ = judge.advance(to: 123)
         _ = judge.strike(60, at: 124.02)
         XCTAssertEqual(judge.green, ["a"])
-        _ = judge.strike(62, at: 128)
-        XCTAssertEqual(judge.advance(to: 132.2).map(\.verdict.share), [1])
+        XCTAssertEqual(judge.strike(62, at: 128).map(\.verdict.share), [1])
     }
 
     func testOnceHeIsInTheLoopNeverWaits() {
         var judge = timed()
         _ = judge.strike(60, at: 104)
-        _ = judge.strike(62, at: 108)
-        XCTAssertEqual(judge.advance(to: 112.2).count, 1)
+        XCTAssertEqual(judge.strike(62, at: 108).count, 1)
         _ = judge.advance(to: 115.9)
         _ = judge.strike(62, at: 116)
         XCTAssertEqual(judge.green, ["b"], "he missed the first bar and kept going, so bar 2 is still bar 2")
@@ -163,9 +175,9 @@ final class LessonJudgeTests: XCTestCase {
         XCTAssertEqual(judge.green, ["a"], "bar 2 of the loop is his bar 1 now")
         XCTAssertEqual(try XCTUnwrap(judge.beat(at: 108.5)), 0.5, accuracy: 0.001)
         XCTAssertEqual(judge.page(at: 108.5), 1)
-        _ = judge.strike(62, at: 112)
+        XCTAssertEqual(judge.strike(62, at: 112).map(\.verdict.share), [1])
         XCTAssertEqual(judge.green, ["a", "b"])
-        XCTAssertEqual(judge.advance(to: 116.2).map(\.verdict.share), [1])
+        XCTAssertEqual(judge.advance(to: 116.2), [])
         XCTAssertEqual(judge.passNumber(at: 116.2), 2)
     }
 
@@ -208,8 +220,8 @@ final class LessonJudgeTests: XCTestCase {
         XCTAssertEqual(judge.green, ["a"])
         XCTAssertEqual(judge.advance(to: 116.2), [], "the loop he left would have come round here")
         _ = judge.strike(62, at: 116)
-        _ = judge.strike(64, at: 120)
-        XCTAssertEqual(judge.advance(to: 124.2).map(\.verdict.share), [1])
+        XCTAssertEqual(judge.strike(64, at: 120).map(\.verdict.share), [1])
+        XCTAssertEqual(judge.advance(to: 124.2), [])
         XCTAssertEqual(judge.passNumber(at: 124.2), 2)
     }
 

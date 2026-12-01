@@ -43,19 +43,22 @@ final class SectionPlayerTests: XCTestCase {
         XCTAssertEqual(player.musicPage, 1)
     }
 
-    func testACleanPassIsReportedWhenTheLoopComesRound() async {
+    func testACleanPassIsReportedTheMomentItsLastNotesAreDown() async {
         player.start(section, tempo: 60, clickOn: true, selection: nil)
         await playPass(0, firstOne: 104.5)
+        XCTAssertEqual(finished.map(\.pass.verdict.share), [1])
         now = 116.7
         player.tick()
-        XCTAssertEqual(finished.map(\.pass.verdict.share), [1])
+        XCTAssertEqual(finished.count, 1, "counted once")
         XCTAssertEqual(player.run?.pass, 2)
         XCTAssertEqual(player.green, [])
     }
 
     func testStoppingSilencesTheClickAndClearsTheNotes() async {
         player.start(section, tempo: 60, clickOn: true, selection: nil)
-        await playPass(0, firstOne: 104.5)
+        let first = section.notes.first { $0.isTarget }!
+        keys.send(TimedNote(note: UInt8(first.midi), velocity: 80, time: 104.5 + first.beat))
+        await waitFor { !self.player.green.isEmpty }
         now = 106
         player.stop()
         XCTAssertNil(player.run)

@@ -12,6 +12,11 @@ nonisolated struct SectionProgress: Equatable, Sendable {
         done = passes.count { $0.isClean(at: tempo, covered: covered) }
     }
 
+    init(needed: Int, done: Int) {
+        self.needed = needed
+        self.done = done
+    }
+
     var isPassed: Bool { done >= needed }
     var filled: Int { min(done, needed) }
 }
