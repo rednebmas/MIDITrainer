@@ -1,4 +1,3 @@
-import Combine
 import XCTest
 @testable import MIDITrainer
 
@@ -14,19 +13,9 @@ final class LessonPlaceTests: XCTestCase {
         settings = SettingsStore(defaults: UserDefaults(suiteName: "LessonPlaceTests-\(UUID().uuidString)")!)
     }
 
-    private func book(_ lesson: LessonBundle) -> LessonBook {
-        LessonBook(lesson: lesson, history: history, sync: LessonResultsSync(history: history) { false }, device: "test")
-    }
-
     /// The lesson opened afresh, as after he went back to the list or the app was closed.
     private func open(_ lesson: LessonBundle) -> LessonPageModel {
-        let metronome = LessonMetronome(midiService: MockMIDIService(), settingsStore: settings)
-        let player = SectionPlayer(notes: Empty().eraseToAnyPublisher(), metronome: metronome, verifier: { _ in WrittenNotesVerifier() })
-        return LessonPageModel(
-            lesson: lesson, pages: LessonPages(url: URL(fileURLWithPath: "/no-such.pdf")), book: book(lesson), player: player,
-            metronome: metronome, chat: nil, settingsStore: settings, connectedInputs: Empty().eraseToAnyPublisher(),
-            tempoKeys: Empty().eraseToAnyPublisher()
-        )
+        LessonFixtures.page(lesson, history: history, settings: settings)
     }
 
     func testALessonHeNeverOpenedStartsOnItsFirstPageWithNothingOnRepeat() {

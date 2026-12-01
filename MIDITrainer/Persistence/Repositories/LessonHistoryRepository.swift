@@ -48,6 +48,14 @@ nonisolated final class LessonHistoryRepository {
         }
     }
 
+    /// Every stretch of time in every lesson, for the time played on the Lessons tab.
+    func stretches() throws -> [LessonResult] {
+        try db.readWrite { handle in
+            try SQLStatement("SELECT \(Self.columns) FROM lesson_result WHERE kind = 'time' ORDER BY at, id;", handle)
+                .rows().compactMap(Self.result)
+        }
+    }
+
     func waitingForUpload(limit: Int) throws -> [LessonResult] {
         try db.readWrite { handle in
             let sql = "SELECT \(Self.columns) FROM lesson_result WHERE isUploaded = 0 AND isOpen = 0 ORDER BY at, id LIMIT ?1;"

@@ -30,6 +30,7 @@ final class LessonPageModel: ObservableObject {
     @Published var page = 1
     @Published var showsControls = false
     @Published var showsMetronome = false
+    @Published var showsTime = false
     @Published var popover: LessonSection?
     @Published var selection: BarSelection?
     @Published private(set) var card: PassedCard?
@@ -57,7 +58,8 @@ final class LessonPageModel: ObservableObject {
     init(
         lesson: LessonBundle, pages: LessonPages, book: LessonBook, player: SectionPlayer, metronome: LessonMetronome,
         chat: LessonChat?, chimes: LessonChimePlayer = .shared, settingsStore: SettingsStore,
-        connectedInputs: AnyPublisher<[MIDIEndpoint], Never>, tempoKeys: AnyPublisher<Int, Never>
+        connectedInputs: AnyPublisher<[MIDIEndpoint], Never>, notes: AnyPublisher<TimedNote, Never>,
+        keys: AnyPublisher<LessonKey, Never>
     ) {
         self.lesson = lesson
         self.pages = pages
@@ -70,7 +72,8 @@ final class LessonPageModel: ObservableObject {
         openAtPlace()
         observe(connectedInputs)
         keepPlace()
-        tempoKeys.sink { [weak self] in self?.shiftTempo(by: $0 * Self.tempoStep) }.store(in: &subscriptions)
+        keys.sink { [weak self] in self?.pressed($0) }.store(in: &subscriptions)
+        notes.sink { [weak self] in self?.heard($0) }.store(in: &subscriptions)
     }
 
     var runningSection: LessonSection? { player.run?.section }
@@ -107,6 +110,14 @@ final class LessonPageModel: ObservableObject {
         page = (bars?.bars(of: section).first ?? section.bars.first)?.page ?? section.anchor.page
     }
 
+    /// The play key: stops whatever plays, else starts the bars on repeat, else the section he last played.
+    func togglePlaying() {
+        guard runningSection == nil, !metronome.isFreeRunning, let section = selectedSection ?? focus else {
+            return toggleMetronomeAlone()
+        }
+        play(section)
+    }
+
     func stop() {
         guard let section = runningSection else { return }
         player.stop()
@@ -114,10 +125,25 @@ final class LessonPageModel: ObservableObject {
         offer = nil
     }
 
+    func arrive() {
+        book.openLesson()
+    }
+
+    /// The app went to the background: nothing plays, and the lesson is no longer open.
+    func pause() {
+        stop()
+        book.closeLesson()
+    }
+
     func leave() {
         stop()
         metronome.stop()
         book.stopEverything()
+    }
+
+    private func heard(_ key: TimedNote) {
+        let struck = Date(timeIntervalSinceNow: key.time - HostClock.now())
+        book.played(at: struck, on: runningSection?.id ?? LessonPlayTime.freePlay)
     }
 
     /// A section whose setting changed while it plays starts again, and the panel he changed it in stays open.
@@ -212,6 +238,14 @@ final class LessonPageModel: ObservableObject {
     func keepTempo() {
         keepsTempo = true
         offer = nil
+    }
+
+    private func pressed(_ key: LessonKey) {
+        switch key {
+        case .faster: shiftTempo(by: Self.tempoStep)
+        case .slower: shiftTempo(by: -Self.tempoStep)
+        case .play: togglePlaying()
+        }
     }
 
     private func observe(_ connectedInputs: AnyPublisher<[MIDIEndpoint], Never>) {

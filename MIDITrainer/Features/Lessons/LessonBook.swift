@@ -2,8 +2,8 @@ import Combine
 import UIKit
 
 /// What he has done in one lesson: its passes, the tempo he left each section on, where he left the lesson, and
-/// the time he has spent, including what is running now. Everything is kept on the device, and the passes and
-/// the time are sent on to Memory Flash.
+/// the time he has spent, played and open, including what is running now. Everything is kept on the device, and
+/// the passes and the time are sent on to Memory Flash.
 final class LessonBook: ObservableObject {
     struct Running: Equatable {
         let id: String
@@ -12,6 +12,8 @@ final class LessonBook: ObservableObject {
     }
 
     private static let checkpointSeconds = 15.0
+    /// The stretch of the lesson being open.
+    static let openId = "lesson"
 
     let lesson: LessonBundle
     @Published private(set) var results: [LessonResult] = []
@@ -22,6 +24,7 @@ final class LessonBook: ObservableObject {
     private let sync: LessonResultsSync
     private let device: String
     private var checkpoints: AnyCancellable?
+    private var runs = PlayedRuns()
 
     init(lesson: LessonBundle, history: LessonHistoryRepository, sync: LessonResultsSync, device: String = UIDevice.current.name) {
         self.lesson = lesson
@@ -32,7 +35,7 @@ final class LessonBook: ObservableObject {
         reload()
         exchange()
         checkpoints = Timer.publish(every: Self.checkpointSeconds, on: .main, in: .common).autoconnect()
-            .sink { [weak self] _ in self?.saveRunning(isOpen: true) }
+            .sink { [weak self] _ in self?.checkpoint() }
     }
 
     func passes(of section: LessonSection) -> [LessonPass] {
@@ -84,13 +87,36 @@ final class LessonBook: ObservableObject {
         exchange()
     }
 
+    /// Time with a section playing or a timer running.
     func seconds(on targetId: String, at date: Date = Date()) -> Double {
-        stretches(at: date) { $0 == targetId }.map(\.seconds).reduce(0, +)
+        let ended = results.filter { $0.targetId == targetId && !isStillRunning($0) }.compactMap(\.stretch)
+            .filter(\.targetKind.isStep).map(\.seconds)
+        let live = running[targetId].flatMap { $0.kind.isStep ? max(date.timeIntervalSince($0.startedAt), 0) : nil } ?? 0
+        return ended.reduce(live, +)
     }
 
-    /// Time spent in the whole lesson, counting a moment once even when a timer and a section ran together.
-    func total(at date: Date = Date()) -> Double {
-        LessonTime.total(stretches(at: date) { _ in true })
+    /// Time played and time open, including the run he is in and the lesson being open now.
+    func playTime(at date: Date = Date()) -> LessonPlayTime {
+        let ended = results.filter { !isStillRunning($0) && $0.id != runs.current?.id }.compactMap(LessonPlayTime.Stretch.init)
+        let open = running[Self.openId].map {
+            LessonPlayTime.Stretch(targetId: Self.openId, kind: .open, start: $0.startedAt, seconds: max(date.timeIntervalSince($0.startedAt), 0))
+        }
+        let run = runs.current.map { LessonPlayTime.Stretch(targetId: $0.targetId, kind: .played, start: $0.start, seconds: $0.seconds) }
+        return LessonPlayTime(ended + [open, run].compactMap { $0 })
+    }
+
+    /// A key he struck at `time`, while on `targetId`.
+    func played(at time: Date, on targetId: String) {
+        if let ended = runs.key(at: time, on: targetId) { keep(ended) }
+    }
+
+    func openLesson() {
+        start(Self.openId, kind: .open)
+    }
+
+    func closeLesson() {
+        if let run = runs.end() { keep(run) }
+        stop(Self.openId)
     }
 
     func isRunning(_ targetId: String) -> Bool {
@@ -116,15 +142,8 @@ final class LessonBook: ObservableObject {
     }
 
     func stopEverything() {
+        closeLesson()
         running.keys.forEach(stop)
-    }
-
-    private func stretches(at date: Date, where matches: (String) -> Bool) -> [(start: Date, seconds: Double)] {
-        let ended = results.filter { matches($0.targetId) && !isStillRunning($0) }
-            .compactMap { result in result.stretch.map { (start: result.at, seconds: $0.seconds) } }
-        let live = running.filter { matches($0.key) }.values
-            .map { (start: $0.startedAt, seconds: max(date.timeIntervalSince($0.startedAt), 0)) }
-        return ended + live
     }
 
     private func isStillRunning(_ result: LessonResult) -> Bool {
@@ -134,6 +153,21 @@ final class LessonBook: ObservableObject {
     private func result(for stretch: Running, targetId: String) -> LessonResult {
         let body = LessonStretch(seconds: Date().timeIntervalSince(stretch.startedAt), targetKind: stretch.kind)
         return LessonResult(id: stretch.id, kind: .time, lessonId: lesson.id, targetId: targetId, at: stretch.startedAt, device: device, body)
+    }
+
+    private func keep(_ run: PlayedRuns.Run, isOpen: Bool = false) {
+        guard run.seconds > 0 else { return }
+        let body = LessonStretch(seconds: run.seconds, targetKind: .played)
+        save(LessonResult(id: run.id, kind: .time, lessonId: lesson.id, targetId: run.targetId, at: run.start, device: device, body), isOpen: isOpen)
+    }
+
+    private func checkpoint() {
+        saveRunning(isOpen: true)
+        if let ended = runs.end(restingAt: Date()) {
+            keep(ended)
+        } else if let run = runs.current {
+            keep(run, isOpen: true)
+        }
     }
 
     private func saveRunning(isOpen: Bool) {

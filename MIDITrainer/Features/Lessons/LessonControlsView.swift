@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The floating controls a tap in the middle of the page brings up: back to Lessons, the title and page, time
-/// spent and the metronome on top; the pages and the box for asking Claude below.
+/// played tonight (which opens the time on the lesson) and the metronome on top; the pages and the box for asking Claude below.
 struct LessonControlsView: View {
     @ObservedObject var model: LessonPageModel
     let close: () -> Void
@@ -61,12 +61,12 @@ struct LessonControlsView: View {
 
     private var timePill: some View {
         HStack(spacing: 10) {
-            TimelineView(.periodic(from: .now, by: 1)) { moment in
-                Text("\(LessonTime.clock(model.book.total(at: moment.date))) of \(model.lesson.minutes):00")
-                    .font(LessonInk.rounded(15, .semibold))
-                    .monospacedDigit()
-                    .fixedSize()
+            Button(action: model.openTime) {
+                TimelineView(.periodic(from: .now, by: 1)) { moment in
+                    tonight(model.book.playTime(at: moment.date).played(onNightOf: moment.date))
+                }
             }
+            .buttonStyle(.plain)
             Button(action: model.openMetronome) {
                 Image(systemName: "metronome").font(.system(size: 17, weight: .semibold))
                     .frame(width: 36, height: 36)
@@ -75,10 +75,24 @@ struct LessonControlsView: View {
             .buttonStyle(.plain)
             .accessibilityLabel("Metronome")
         }
-        .padding(.leading, 18)
+        .padding(.leading, 14)
         .padding(.trailing, 6)
         .frame(height: 48)
         .lessonGlass(in: Capsule())
+    }
+
+    private func tonight(_ played: Double) -> some View {
+        let planned = Double(model.lesson.minutes * 60)
+        return HStack(spacing: 8) {
+            LessonPlayRing(share: played / planned)
+            Text("\(LessonTime.clock(played)) of \(LessonTime.clock(planned))")
+                .font(LessonInk.rounded(15, .semibold))
+                .monospacedDigit()
+                .fixedSize()
+        }
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Played tonight: \(LessonTime.clock(played)) of \(model.lesson.minutes) minutes. Time on this lesson")
     }
 }
 

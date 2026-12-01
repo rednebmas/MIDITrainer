@@ -26,6 +26,8 @@ enum LessonInk {
     /// What a played note head turns. On white paper it is painted with a screen blend, which leaves the white
     /// alone; on the dark sheet with a multiply blend, which leaves the black alone.
     static let playedNote = dynamic("128749", "3ddc84")
+    /// The pill of time played over a page picture, with `paper` for its text.
+    static let badge = Color(dynamic("1c1c1e", "f2f2f7", lightAlpha: 0.82, darkAlpha: 0.88))
     /// The card over a beat he has to have read already.
     static let cover = dynamic("dfe8f6", "232c3a")
 
