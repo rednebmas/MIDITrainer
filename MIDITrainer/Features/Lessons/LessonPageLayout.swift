@@ -47,6 +47,12 @@ struct LessonPageLayout: Equatable {
         return tightest.map { min($0 / (Self.shortStackHeight * controlScale), 1) } ?? 1
     }
 
+    /// Timers on a page look alike, so the suggested time goes under all of them or none: under all when each
+    /// has one, and the room of a full stack for it.
+    func showsSuggestedTime(under timers: [LessonTimer], among anchors: [LessonAnchor]) -> Bool {
+        timers.allSatisfy { $0.suggestedSeconds != nil && !isCrowded($0.anchor, among: anchors) }
+    }
+
     private func room(below anchor: LessonAnchor, among anchors: [LessonAnchor]) -> Double? {
         let below = anchors.filter { $0.page == anchor.page && $0.y > anchor.y }.map(\.y).min()
         return below.map { ($0 - anchor.y) * pageSize.height }

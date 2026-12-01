@@ -1,17 +1,21 @@
 import Foundation
 
-/// A pass that has ended, with what counted in it.
+/// A pass that has ended, or a time through he left before its end, with what counted in it.
 nonisolated struct JudgedPass: Equatable, Sendable {
     let take: LessonTake
     let verdict: LessonVerdict
+    /// The bar the music was on when he left this time through. Nil for a pass, which he played to its end.
+    var leftAtBar: Int? = nil
 }
 
-/// Follows one run of a section: which notes are green now, and each pass as it ends.
+/// Follows one run of a section: which notes are green now, each pass as it ends, and each time through
+/// he leaves before its end.
 nonisolated protocol RunJudge {
     var green: Set<String> { get }
     mutating func strike(_ midi: Int, at time: TimeInterval) -> [JudgedPass]
     mutating func advance(to time: TimeInterval) -> [JudgedPass]
-    /// The run is being stopped: a pass whose last notes are already down still counts.
+    /// The run is being stopped: a pass whose last notes are already down still counts, and a time through
+    /// he is partway into is one he left.
     mutating func finish(at time: TimeInterval) -> [JudgedPass]
     func passNumber(at time: TimeInterval) -> Int
     /// The bar the music has reached, so the app can scroll the page to its line.

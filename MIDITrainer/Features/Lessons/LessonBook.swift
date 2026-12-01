@@ -16,7 +16,9 @@ final class LessonBook: ObservableObject {
     static let openId = "lesson"
 
     let lesson: LessonBundle
-    @Published private(set) var results: [LessonResult] = []
+    @Published private(set) var results: [LessonResult] = [] {
+        didSet { sectionPasses = Self.passes(in: results) }
+    }
     @Published private(set) var states: [String: LessonHistoryRepository.SectionState] = [:]
     @Published private(set) var running: [String: Running] = [:]
 
@@ -25,6 +27,8 @@ final class LessonBook: ObservableObject {
     private let device: String
     private var checkpoints: AnyCancellable?
     private var runs = PlayedRuns()
+    /// Each section's passes, read out of `results` when they change and not each time the page is drawn.
+    private var sectionPasses: [String: [LessonPass]] = [:]
 
     init(lesson: LessonBundle, history: LessonHistoryRepository, sync: LessonResultsSync, device: String = UIDevice.current.name) {
         self.lesson = lesson
@@ -38,8 +42,13 @@ final class LessonBook: ObservableObject {
             .sink { [weak self] _ in self?.checkpoint() }
     }
 
+    /// Passes through the whole section, played to their end. Bars on repeat and runs he left are not among them.
     func passes(of section: LessonSection) -> [LessonPass] {
-        results.filter { $0.targetId == section.id }.compactMap(\.pass)
+        sectionPasses[section.id] ?? []
+    }
+
+    private static func passes(in results: [LessonResult]) -> [String: [LessonPass]] {
+        Dictionary(grouping: results.filter { $0.kind == .pass }, by: \.targetId).mapValues { $0.compactMap(\.pass) }
     }
 
     func tempo(of section: LessonSection) -> Int {
@@ -83,7 +92,16 @@ final class LessonBook: ObservableObject {
     }
 
     func record(_ pass: LessonPass, for section: LessonSection) {
-        save(LessonResult(kind: .pass, lessonId: lesson.id, targetId: section.id, at: Date(), device: device, pass))
+        savePass(pass, for: section)
+    }
+
+    /// Kept and sent on as a pass is, and never among `passes(of:)`.
+    func record(_ partial: PartialPass, for section: LessonSection) {
+        savePass(partial, for: section)
+    }
+
+    private func savePass<Body: Encodable>(_ body: Body, for section: LessonSection) {
+        save(LessonResult(kind: .pass, lessonId: lesson.id, targetId: section.id, at: Date(), device: device, body))
         exchange()
     }
 
@@ -178,8 +196,7 @@ final class LessonBook: ObservableObject {
 
     private func save(_ result: LessonResult, isOpen: Bool = false) {
         try? history.save(result, isOpen: isOpen)
-        results.removeAll { $0.id == result.id }
-        results.append(result)
+        results = results.filter { $0.id != result.id } + [result]
     }
 
     private func reload() {

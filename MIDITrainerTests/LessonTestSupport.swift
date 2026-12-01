@@ -17,15 +17,16 @@ enum LessonFixtures {
     @MainActor
     static func page(
         _ lesson: LessonBundle, history: LessonHistoryRepository, settings: SettingsStore,
-        keys: AnyPublisher<LessonKey, Never> = Empty().eraseToAnyPublisher()
+        keys: AnyPublisher<LessonKey, Never> = Empty().eraseToAnyPublisher(),
+        notes: AnyPublisher<TimedNote, Never> = Empty().eraseToAnyPublisher()
     ) -> LessonPageModel {
         let metronome = LessonMetronome(midiService: MockMIDIService(), settingsStore: settings)
-        let player = SectionPlayer(notes: Empty().eraseToAnyPublisher(), metronome: metronome, verifier: { _ in WrittenNotesVerifier() })
+        let player = SectionPlayer(notes: notes, metronome: metronome, verifier: { _ in WrittenNotesVerifier() })
         return LessonPageModel(
             lesson: lesson, pages: LessonPages(url: URL(fileURLWithPath: "/no-such.pdf")),
             book: LessonBook(lesson: lesson, history: history, sync: LessonResultsSync(history: history) { false }, device: "test"),
             player: player, metronome: metronome, chat: nil, settingsStore: settings, connectedInputs: Empty().eraseToAnyPublisher(),
-            notes: Empty().eraseToAnyPublisher(), keys: keys
+            notes: notes, keys: keys
         )
     }
 

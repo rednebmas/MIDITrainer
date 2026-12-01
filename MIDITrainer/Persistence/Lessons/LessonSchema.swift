@@ -3,8 +3,8 @@ import Foundation
 /// Tables behind the Lessons tab. They do not go through practice sync: results travel to Memory Flash by
 /// themselves (`LessonResultsSync`), so the piano coach can read them there.
 ///
-/// `lesson_result` holds one row per pass and per stretch of time, named by an id made up on the device that
-/// recorded it. A stretch still running is `isOpen` and is not uploaded until it ends.
+/// `lesson_result` holds one row per pass, per partial pass (bars on repeat, or a time through he left) and
+/// per stretch of time, named by an id made up on the device that recorded it. A stretch still running is `isOpen` and is not uploaded until it ends.
 /// `lesson_section_state` holds the tempo and click choice he last left each section on, on this device, and
 /// how many beats he has covered there; `covered` is NULL until he changes the number the lesson starts on.
 /// `lesson_place` holds where he left each lesson on this device: the page, how far down it he had scrolled,

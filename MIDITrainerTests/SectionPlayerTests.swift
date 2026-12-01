@@ -64,7 +64,26 @@ final class SectionPlayerTests: XCTestCase {
         XCTAssertNil(player.run)
         XCTAssertEqual(player.green, [])
         XCTAssertEqual(click.stops, 1)
-        XCTAssertEqual(finished.count, 0, "the pass was not finished")
+        XCTAssertEqual(finished.map(\.pass.leftAtBar), [1], "the pass was not finished: he left it in bar 1")
+        XCTAssertEqual(finished.first?.run.section.id, section.id)
+    }
+
+    func testARunTheAppEndsIsNotOneHeLeft() async {
+        player.start(section, tempo: 60, clickOn: true, selection: nil)
+        let first = section.notes.first { $0.isTarget }!
+        keys.send(TimedNote(note: UInt8(first.midi), velocity: 80, time: 104.5 + first.beat))
+        await waitFor { !self.player.green.isEmpty }
+        now = 106
+        player.stop(leaving: false)
+        XCTAssertNil(player.run)
+        XCTAssertEqual(finished.count, 0)
+    }
+
+    func testStoppingBeforeHeHasComeInReportsNothing() {
+        player.start(section, tempo: 60, clickOn: true, selection: nil)
+        now = 106
+        player.stop()
+        XCTAssertEqual(finished.count, 0)
     }
 
     func testStoppingOnceTheLastNotesAreDownStillCountsThePass() async {
@@ -117,6 +136,24 @@ final class SectionPlayerTests: XCTestCase {
         await waitFor { self.player.green == ["n3", "n4"] }
         XCTAssertEqual(player.musicBar?.number, 1, "the loop had bar 2 here, and his bar 1 made it the first")
         XCTAssertEqual(player.run?.pass, 2)
+    }
+
+    /// Bars 1 and 2 of "Jingle Bells, the verse" (the 12-01 lesson) end on the "and" of 4, half a beat before
+    /// the loop comes round at 112.5.
+    func testSittingATimeThroughOutAfterBarsThatEndInTheirLastHalfBeatReportsNoPass() async {
+        let verse = LessonFixtures.bundle("2026-12-01").section("score-1")!
+        let bars = BarSelection(sectionId: verse.id, from: 1, to: 2)
+        player.start(verse, tempo: 60, clickOn: true, selection: bars)
+        for note in bars.notes(of: verse) where note.isTarget {
+            keys.send(TimedNote(note: UInt8(note.midi), velocity: 80, time: 104.5 + note.beat))
+        }
+        await waitFor { self.finished.count == 1 }
+        XCTAssertEqual(finished.map(\.pass.verdict.share), [1])
+        now = 112.7
+        player.tick()
+        now = 120.7
+        player.tick()
+        XCTAssertEqual(finished.count, 1, "he sat the second time through out, and its only key is the last note of the first")
     }
 
     func testBarsOnRepeatLoopOnlyThoseBars() throws {

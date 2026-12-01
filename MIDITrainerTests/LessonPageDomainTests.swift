@@ -82,6 +82,20 @@ final class LessonPageDomainTests: XCTestCase {
         XCTAssertEqual(phone.fit(spaced, among: spaced), 0.746, accuracy: 0.001)
     }
 
+    func testTheSuggestedTimeGoesUnderAPagesTimersOnlyWhenEachHasOneAndTheRoomForIt() {
+        let layout = LessonPageLayout(container: CGSize(width: 1024, height: 1366), aspect: 792.0 / 612)
+        let timer = { (id: String, y: Double, suggested: Int?) in
+            LessonTimer(id: id, name: id, suggestedSeconds: suggested, anchor: LessonAnchor(page: 3, x: 0.059, y: y))
+        }
+        let shows = { (timers: [LessonTimer]) in layout.showsSuggestedTime(under: timers, among: timers.map(\.anchor)) }
+        let step = timer("step-3", 0.553, 300)
+        XCTAssertTrue(shows([step]))
+        XCTAssertTrue(shows([step, timer("step-4", 0.617, 600)]), "each has one, and 50 points of the sheet apart is room for it")
+        XCTAssertFalse(shows([step, timer("free-play", 0.617, nil)]), "the 11-30 lesson's last page: free play suggests no time, so neither shows one")
+        XCTAssertFalse(shows([step, timer("step-4", 0.588, 600)]), "too close for a second line under the first")
+        XCTAssertFalse(shows([timer("free-play", 0.617, nil)]))
+    }
+
     func testAStepShowsTheNextPartOfATallPageBeforeTheNextPage() {
         var window = LessonWindow(top: 0, height: 1024, pageHeight: 2400)
         XCTAssertNil(window.step(-1), "nothing above the top")
