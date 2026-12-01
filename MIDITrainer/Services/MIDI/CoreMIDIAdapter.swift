@@ -48,6 +48,8 @@ final class CoreMIDIAdapter: ObservableObject, MIDIService, TimedNoteSource {
     private var bluetoothLinkSubscription: AnyCancellable?
     private var bluetoothMessageSubscription: AnyCancellable?
     private var bluetoothClock = BLEMIDIClock()
+    /// One for each CoreMIDI source, by its connection. Only the thread CoreMIDI delivers packets on uses them.
+    private var packetClocks: [UInt: PacketClock] = [:]
     private var lifecycle: Set<AnyCancellable> = []
 
     init() {
@@ -182,8 +184,8 @@ final class CoreMIDIAdapter: ObservableObject, MIDIService, TimedNoteSource {
         )
         print("[MIDI] MIDIClientCreate status: \(clientStatus) (0 = success)")
 
-        let inputStatus = MIDIInputPortCreateWithBlock(client, "MIDITrainerInput" as CFString, &inputPort) { [weak self] packetList, _ in
-            self?.handlePacketList(packetList)
+        let inputStatus = MIDIInputPortCreateWithBlock(client, "MIDITrainerInput" as CFString, &inputPort) { [weak self] packetList, connection in
+            self?.handlePacketList(packetList, from: UInt(bitPattern: connection))
         }
         print("[MIDI] MIDIInputPortCreateWithBlock status: \(inputStatus)")
 
@@ -226,7 +228,7 @@ final class CoreMIDIAdapter: ObservableObject, MIDIService, TimedNoteSource {
 
     private func reconnect(to sources: [EndpointHandle]) {
         for handle in sources where desiredInputIDs.contains(handle.info.id) && !connectedSourceIDs.contains(handle.info.id) {
-            let status = MIDIPortConnectSource(inputPort, handle.ref, nil)
+            let status = MIDIPortConnectSource(inputPort, handle.ref, UnsafeMutableRawPointer(bitPattern: UInt(handle.ref)))
             if status == noErr {
                 connectedSourceIDs.insert(handle.info.id)
             }
@@ -371,14 +373,15 @@ final class CoreMIDIAdapter: ObservableObject, MIDIService, TimedNoteSource {
         }
     }
 
-    private func handlePacketList(_ packetList: UnsafePointer<MIDIPacketList>) {
+    private func handlePacketList(_ packetList: UnsafePointer<MIDIPacketList>, from source: UInt) {
+        let received = HostClock.now()
         let mutableList = UnsafeMutablePointer(mutating: packetList)
         var packetPointer = withUnsafeMutablePointer(to: &mutableList.pointee.packet) { $0 }
 
         for _ in 0..<mutableList.pointee.numPackets {
             let packet = packetPointer.pointee
-            let bytes = packetBytes(packet)
-            parseMessages(bytes, at: packet.timeStamp == 0 ? HostClock.now() : HostClock.seconds(ticks: packet.timeStamp))
+            let stamped = packet.timeStamp == 0 ? received : HostClock.seconds(ticks: packet.timeStamp)
+            parseMessages(packetBytes(packet), at: packetClocks[source, default: PacketClock()].place(stamped: stamped, received: received))
             packetPointer = MIDIPacketNext(packetPointer)
         }
     }
