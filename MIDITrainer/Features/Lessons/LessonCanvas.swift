@@ -40,6 +40,7 @@ final class LessonCanvasView: UIView, UIGestureRecognizerDelegate {
     private let coverLayer = CAShapeLayer()
     private lazy var drag = UIPanGestureRecognizer(target: self, action: #selector(dragged))
     private var isSelecting = false
+    private let tick = UISelectionFeedbackGenerator()
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -125,15 +126,25 @@ final class LessonCanvasView: UIView, UIGestureRecognizerDelegate {
         case .began:
             let start = drag.location(in: self) - drag.translation(in: self)
             isSelecting = model?.beginSelection(atX: fraction(start).x, y: fraction(start).y) ?? false
-            if isSelecting { model?.extendSelection(toX: here.x, y: here.y) }
+            if isSelecting {
+                tick.selectionChanged()
+                extendSelection(to: here)
+            }
         case .changed:
-            if isSelecting { model?.extendSelection(toX: here.x, y: here.y) }
+            if isSelecting { extendSelection(to: here) }
         case .ended, .cancelled:
             isSelecting ? model?.endSelection() : swiped(drag)
             isSelecting = false
         default:
             break
         }
+    }
+
+    /// A tick under his finger each time a bar joins or leaves the bars on repeat.
+    private func extendSelection(to point: (x: Double, y: Double)) {
+        let before = model?.selection
+        model?.extendSelection(toX: point.x, y: point.y)
+        if model?.selection != before { tick.selectionChanged() }
     }
 
     /// A drag that began off the music steps on or back, like a swipe.

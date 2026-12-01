@@ -50,6 +50,14 @@ nonisolated struct LessonSection: Codable, Equatable, Identifiable, Sendable {
         return head.map { $0 * Self.noteHeadsInAStaff } ?? bars.first?.rect.height ?? 0
     }
 
+    /// The smallest space between one line of this music and the next on a page, or nil when it has one line.
+    var lineGap: Double? {
+        Dictionary(grouping: bars, by: \.page).values.flatMap { bars in
+            let lines = Dictionary(grouping: bars.map(\.rect), by: \.y).values.compactMap(\.first).sorted { $0.y < $1.y }
+            return zip(lines, lines.dropFirst()).map { $1.y - $0.maxY }
+        }.min()
+    }
+
     var pages: [Int] {
         Array(Set(bars.map(\.page))).sorted()
     }

@@ -129,6 +129,27 @@ final class LessonDomainTests: XCTestCase {
         XCTAssertEqual(BarSelection(sectionId: section.id, from: 2, to: 2).label, "bar 2")
     }
 
+    func testTheSpotlightReachesHalfWayToTheNextLineSoAdjacentLinesJoin() throws {
+        let section = try XCTUnwrap(LessonFixtures.bundle("2026-11-29").section("score-4"))
+        let bar7 = try XCTUnwrap(section.bar(numbered: 7)), bar9 = try XCTUnwrap(section.bar(numbered: 9))
+        let halfGap = (bar9.rect.y - bar7.rect.maxY) / 2
+        let windows = BarSelection(sectionId: section.id, from: 7, to: 10).spotlight(of: section, onPage: 2)
+        XCTAssertEqual(windows.count, 2)
+        XCTAssertEqual(windows[0].x, bar7.rect.x, accuracy: 1e-9)
+        XCTAssertEqual(windows[0].y, bar7.rect.y - halfGap, accuracy: 1e-9)
+        XCTAssertEqual(windows[0].maxY, windows[1].y, accuracy: 1e-9)
+        XCTAssertEqual(windows[1].height, bar9.rect.height + 2 * halfGap, accuracy: 1e-9)
+        XCTAssertTrue(BarSelection(sectionId: section.id, from: 7, to: 10).spotlight(of: section, onPage: 1).isEmpty)
+    }
+
+    func testMusicOnOneLineIsLitOneStaffAboveAndBelow() throws {
+        let section = try XCTUnwrap(LessonFixtures.bundle("2026-11-29").section("score-1"))
+        let bar = try XCTUnwrap(section.bar(numbered: 2))
+        let window = try XCTUnwrap(BarSelection(sectionId: section.id, from: 2, to: 2).spotlight(of: section, onPage: 1).first)
+        XCTAssertEqual(window.y, bar.rect.y - section.staffHeight, accuracy: 1e-9)
+        XCTAssertEqual(window.height, bar.rect.height + 2 * section.staffHeight, accuracy: 1e-9)
+    }
+
     func testAResultCarriesItsPassAsText() {
         let result = LessonResult(kind: .pass, lessonId: "2026-11-29", targetId: "score-1", at: Date(), device: "iPad", pass(clean: true))
         XCTAssertEqual(result.pass?.tempo, 80)
