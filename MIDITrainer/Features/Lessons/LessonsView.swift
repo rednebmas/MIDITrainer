@@ -7,6 +7,8 @@ struct LessonsView: View {
     @EnvironmentObject private var keyboard: CoreMIDIAdapter
     @EnvironmentObject private var settingsStore: SettingsStore
     @Environment(\.horizontalSizeClass) private var sizeClass
+    /// False for the first appearance only: a lesson a launch puts back comes up at once, with no slide over the list.
+    @State private var hasAppeared = false
 
     private var isCompact: Bool { sizeClass == .compact }
 
@@ -43,6 +45,8 @@ struct LessonsView: View {
                 LessonUnreadableView()
             }
         }
+        .transaction { if !hasAppeared { $0.disablesAnimations = true } }
+        .onAppear { hasAppeared = true }
     }
 
     @ViewBuilder

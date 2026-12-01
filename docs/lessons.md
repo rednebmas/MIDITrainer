@@ -22,6 +22,13 @@ Bundles reach the app through Memory Flash (`~/code/memoryflash/docs/lessons.md`
 - While a section plays, the page turns by itself (`RunJudge.page(at:)`). To the click, it turns `LessonSettings.pageTurnLead` beats before the music reaches the next page, and back to the first page that long before the loop comes round: 1 beat until he chooses another in Settings ("Lesson page turns", 0 to 8), and never before the music starts. With the click off it turns once he has played the last note on the page. Scrolling to a new line on a tall page (`RunJudge.bar(at:)`) is separate, and leads by one beat whatever the page turn is set to.
 - A page too tall for the screen (landscape) scrolls under a finger. A step there shows the next part of the page, keeping a little of what was showing (`LessonWindow`), and turns the page only at its end. Stepping back onto a page lands at its end. While something plays, the page scrolls to the line being played; music that fits on the screen, such as bars on repeat across a line break, is shown whole and held still (`LessonWindow.top`).
 
+## Where he left off
+
+- `LessonPlace` is the page, the bars on repeat and how far down a tall page he had scrolled (a share of the page's height, so it holds when the screen turns). `LessonPageModel` hands it to `LessonBook.keep` each time the page or the bars change, and once a scroll has stayed still for 0.3 s; it is one row for each lesson in `lesson_place`. Nothing waits for the lesson to close, so an app killed under him loses nothing.
+- A lesson opens on its place (`LessonBook.place`), whether he came from the list or the app was closed. A lesson that came again with fewer pages or other bars opens on what it still has (`LessonPlace.fitted`).
+- `LessonLibrary.showing`, the lesson on screen, is kept in UserDefaults. A launch that finds one starts on the Lessons tab (`ContentView`) with that lesson already up: `LessonsView` turns animation off for its first appearance, so the lesson does not slide up over the list. Back takes him to the list, and that is remembered as no lesson open.
+- None of this is uploaded or synced. A demo run (`LessonDemo`) keeps its place in its scratch database, so it does not move his.
+
 ## Listening
 
 - `SectionPlayer` runs one section: it starts the click, takes keys from `TimedNoteSource.timedNotes`, and asks a `RunJudge` what is green and when a pass has ended.

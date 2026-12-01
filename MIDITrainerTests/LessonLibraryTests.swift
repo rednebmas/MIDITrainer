@@ -38,14 +38,16 @@ final class LessonLibraryTests: XCTestCase {
 
     private let remote = Remote()
     private var store: LessonStore!
+    private var defaults: UserDefaults!
     private var isLoggedIn = true
 
     override func setUp() async throws {
         store = LessonStore(directory: URL.temporaryDirectory.appending(path: "library-\(UUID().uuidString)"))
+        defaults = UserDefaults(suiteName: "LessonLibraryTests-\(UUID().uuidString)")
     }
 
     private func library() -> LessonLibrary {
-        LessonLibrary(store: store, remote: remote, hasLogin: { self.isLoggedIn })
+        LessonLibrary(store: store, remote: remote, hasLogin: { self.isLoggedIn }, defaults: defaults)
     }
 
     private func summary(_ id: String, hash: String = "h") -> LessonSummary {
@@ -98,6 +100,31 @@ final class LessonLibraryTests: XCTestCase {
         XCTAssertEqual(library.showing?.id, "2026-12-07")
         await library.open(lessonId: "2026-12-25")
         XCTAssertEqual(library.showing?.id, "2026-12-07")
+    }
+
+    func testAnAppClosedOnALessonOpensOnItAgain() async {
+        remote.listed = [summary("2026-12-07"), summary("2026-12-08")]
+        let first = library()
+        await first.refresh()
+        XCTAssertNil(library().showing, "nothing was open")
+        first.showing = first.lessons.last
+        XCTAssertEqual(library().showing?.id, "2026-12-08")
+    }
+
+    func testGoingBackToTheListIsRememberedToo() async {
+        remote.listed = [summary("2026-12-07")]
+        let first = library()
+        await first.open(lessonId: "2026-12-07")
+        first.showing = nil
+        XCTAssertNil(library().showing)
+    }
+
+    func testALessonThatLeftTheDeviceIsNotOpened() async {
+        remote.listed = [summary("2026-12-07")]
+        let first = library()
+        await first.open(lessonId: "2026-12-07")
+        store.removeAll(except: [])
+        XCTAssertNil(library().showing)
     }
 
     func testResultsGoUpAndTheOtherDevicesComeDown() async throws {

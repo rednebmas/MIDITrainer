@@ -39,15 +39,22 @@ struct LessonPageView: View {
         if layout.scrolls {
             ScrollView(.vertical) { LessonSheetView(model: model, layout: layout) }
                 .scrollPosition($scroll)
-                .onScrollGeometryChange(for: LessonWindow.self) { LessonWindow($0) } action: { seen.window = $1 }
+                .onScrollGeometryChange(for: LessonWindow.self) { LessonWindow($0) } action: { see($1) }
                 .onReceive(model.steps) { step($0, layout) }
                 .onChange(of: model.player.musicBar?.rect.y) { follow(model.player.musicBar, layout) }
                 .onChange(of: model.page) { old, _ in arrive(from: old, layout) }
+                .onAppear { scroll.scrollTo(y: model.top * layout.pageSize.height) }
         } else {
             LessonSheetView(model: model, layout: layout).frame(maxWidth: .infinity, maxHeight: .infinity)
-                .onAppear { seen.window = nil }
+                .onAppear { see(nil) }
                 .onReceive(model.steps, perform: model.turn)
         }
+    }
+
+    /// What is showing changed. The model is told how far down the page it is, to open there the next time.
+    private func see(_ window: LessonWindow?) {
+        seen.window = window
+        model.scrolled(to: window?.share ?? 0)
     }
 
     /// A step shows the next part of a page too tall for the screen, and turns the page at its end. Until the

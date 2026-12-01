@@ -69,6 +69,7 @@ The Lessons tab is optional. It shows lessons that have been stored for your Mem
 - The app asks Memory Flash for your lessons and keeps a copy of them on your device.
 - While a lesson's section is playing, the app listens to your MIDI keyboard to mark the notes you get right. The notes you play are not kept.
 - What you did in a lesson is saved on your device and uploaded to your Memory Flash account: for each time through a section, the lesson and section, when it was, the tempo, whether the metronome was on and how it was set, how many beats of the page were covered if the lesson has you read ahead, the share of notes that counted, how close to the click they landed, and which bars were missed; and for each section and timer, how long you spent. The device's name is stored with each of these.
+- Where you left each lesson (the page, and any bars you had on repeat) and which lesson was open are saved on your device, so the lesson opens there the next time. They are not uploaded.
 - If you type a message into "Ask Claude" and tap send, the message is sent to the developer's server (hosted on Google Cloud), with the lesson's date and title, the page you were on, any bars you had picked out, the result of your last time through, and the app version, system version and device model. Nothing is sent until you tap send, and no AI service is contacted by the app.
 
 If you never log in to Memory Flash, the Lessons tab sends nothing.

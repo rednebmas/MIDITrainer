@@ -40,13 +40,16 @@ final class LessonPageModel: ObservableObject {
     @Published private(set) var hasKeyboard = false
     var focus: LessonSection?
     let steps = PassthroughSubject<Int, Never>()
+    /// How far down the page he has scrolled, as a share of its height, once the page has come to rest.
+    var top = 0.0
+    let scrolls = PassthroughSubject<Double, Never>()
 
     private var runPasses: [LessonPass] = []
     private var cleanPasses = CleanStreak()
     private var keepsTempo = false
     var dragOrigin: (section: LessonSection, bar: Int)?
     private var celebration: Task<Void, Never>?
-    private var subscriptions: Set<AnyCancellable> = []
+    var subscriptions: Set<AnyCancellable> = []
     #if DEBUG
     var demo: LessonDemo?
     #endif
@@ -64,8 +67,9 @@ final class LessonPageModel: ObservableObject {
         self.chat = chat
         self.chimes = chimes
         self.settingsStore = settingsStore
-        focus = lesson.sections.first
+        openAtPlace()
         observe(connectedInputs)
+        keepPlace()
         tempoKeys.sink { [weak self] in self?.shiftTempo(by: $0 * Self.tempoStep) }.store(in: &subscriptions)
     }
 
