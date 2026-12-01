@@ -179,17 +179,23 @@ final class LessonDomainTests: XCTestCase {
         XCTAssertNil(result.stretch)
     }
 
-    func testATempoKeyMovesTheTempoAndOneKeyCannotDoBoth() {
+    func testEachLessonKeyHasOneJobAndOneKeyCannotDoTwo() {
         var settings = LessonSettings()
-        XCTAssertNil(settings.tempoDirection(ofKey: 21), "no key is mapped until he maps one")
+        XCTAssertNil(settings.action(ofKey: 21), "no key is mapped until he maps one")
         settings.fasterKey = 23
         settings.slowerKey = 21
-        XCTAssertEqual(settings.tempoDirection(ofKey: 23), 1)
-        XCTAssertEqual(settings.tempoDirection(ofKey: 21), -1)
-        XCTAssertNil(settings.tempoDirection(ofKey: 60), "any other key is a note")
+        settings.playKey = 22
+        XCTAssertEqual(settings.action(ofKey: 23), .faster)
+        XCTAssertEqual(settings.action(ofKey: 21), .slower)
+        XCTAssertEqual(settings.action(ofKey: 22), .play)
+        XCTAssertNil(settings.action(ofKey: 60), "any other key is a note")
         settings.slowerKey = 23
         XCTAssertNil(settings.fasterKey)
-        XCTAssertEqual(settings.tempoDirection(ofKey: 23), -1)
+        XCTAssertEqual(settings.action(ofKey: 23), .slower)
+        settings.playKey = 23
+        XCTAssertNil(settings.slowerKey)
+        XCTAssertEqual(settings.action(ofKey: 23), .play)
+        XCTAssertNil(settings.action(ofKey: 22))
     }
 
     func testThePageTurnsABeatEarlyUntilHeChooses() throws {
@@ -216,6 +222,9 @@ final class LessonDomainTests: XCTestCase {
         XCTAssertFalse(String(decoding: saved, as: UTF8.self).contains("fasterKey"), "an unset key is not stored")
         XCTAssertEqual(try JSONDecoder().decode(LessonSettings.self, from: saved), old)
         old.fasterKey = 108
-        XCTAssertEqual(try JSONDecoder().decode(LessonSettings.self, from: JSONEncoder().encode(old)).fasterKey, 108)
+        old.playKey = 106
+        let decoded = try JSONDecoder().decode(LessonSettings.self, from: JSONEncoder().encode(old))
+        XCTAssertEqual(decoded.fasterKey, 108)
+        XCTAssertEqual(decoded.playKey, 106)
     }
 }

@@ -1,3 +1,4 @@
+import Combine
 import XCTest
 @testable import MIDITrainer
 
@@ -10,6 +11,22 @@ enum LessonFixtures {
     static func bundle(_ date: String) -> LessonBundle {
         let url = Bundle(for: LessonVerifierTests.self).url(forResource: "lesson-\(date)", withExtension: "json")!
         return try! JSONDecoder().decode(LessonBundle.self, from: Data(contentsOf: url))
+    }
+
+    /// A lesson opened afresh, as after he went back to the list or the app was closed.
+    @MainActor
+    static func page(
+        _ lesson: LessonBundle, history: LessonHistoryRepository, settings: SettingsStore,
+        keys: AnyPublisher<LessonKey, Never> = Empty().eraseToAnyPublisher()
+    ) -> LessonPageModel {
+        let metronome = LessonMetronome(midiService: MockMIDIService(), settingsStore: settings)
+        let player = SectionPlayer(notes: Empty().eraseToAnyPublisher(), metronome: metronome, verifier: { _ in WrittenNotesVerifier() })
+        return LessonPageModel(
+            lesson: lesson, pages: LessonPages(url: URL(fileURLWithPath: "/no-such.pdf")),
+            book: LessonBook(lesson: lesson, history: history, sync: LessonResultsSync(history: history) { false }, device: "test"),
+            player: player, metronome: metronome, chat: nil, settingsStore: settings, connectedInputs: Empty().eraseToAnyPublisher(),
+            keys: keys
+        )
     }
 
     static func note(
