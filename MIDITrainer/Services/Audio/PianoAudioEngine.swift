@@ -12,6 +12,7 @@ struct PianoVoiceNodes {
 final class PianoAudioEngine {
     private let audioEngine = AVAudioEngine()
     private let mixer = AVAudioMixerNode()
+    private var players: [AVAudioPlayerNode] = []
     private var sessionMode = AudioSessionMode.playback
     private var isSuspended = false
     private var observers: [NSObjectProtocol] = []
@@ -28,11 +29,8 @@ final class PianoAudioEngine {
             audioEngine.connect(voice.pitch, to: mixer, format: sampleFormat)
         }
 
-        do {
-            try sessionMode.activate()
-        } catch {
-            print("Failed to configure audio session: \(error)")
-        }
+        AudioLog.shared.note("engine created: \(AppInfo.summary)")
+        activateSession()
         start()
         observeAudioChanges()
     }
@@ -47,6 +45,7 @@ final class PianoAudioEngine {
     func attach(_ node: AVAudioNode, format: AVAudioFormat) {
         audioEngine.attach(node)
         audioEngine.connect(node, to: mixer, format: format)
+        if let player = node as? AVAudioPlayerNode { players.append(player) }
     }
 
     func switchSession(to mode: AudioSessionMode) throws {
@@ -59,6 +58,7 @@ final class PianoAudioEngine {
     func suspend() throws {
         isSuspended = true
         audioEngine.stop()
+        AudioLog.shared.note("engine put to sleep in the background")
         try AudioSessionMode.deactivate()
     }
 
@@ -80,32 +80,66 @@ final class PianoAudioEngine {
 
     func ensureRunning() {
         guard !isSuspended, !audioEngine.isRunning else { return }
-        try? sessionMode.activate()
+        activateSession()
         start()
     }
 
-    /// Rewires to the current hardware format, which changes across session and route changes.
+    private func activateSession() {
+        do {
+            try sessionMode.activate()
+        } catch {
+            AudioLog.shared.note("the audio session would not activate: \(error)")
+        }
+    }
+
+    /// Rewires to the current hardware format, which changes across session and route changes. A player that
+    /// was playing when the engine stopped goes on saying it is and plays nothing more, so each is stopped
+    /// here and starts again with its next sound.
     private func start() {
         let hardware = audioEngine.outputNode.outputFormat(forBus: 0)
         if hardware.sampleRate > 0, hardware.channelCount > 0 {
             audioEngine.connect(audioEngine.mainMixerNode, to: audioEngine.outputNode, format: hardware)
         }
+        players.forEach { $0.stop() }
         audioEngine.prepare()
         do {
             try audioEngine.start()
+            AudioLog.shared.note("engine started: \(AudioSessionMode.state)")
         } catch {
-            print("Failed to start audio engine: \(error)")
+            AudioLog.shared.note("engine would not start: \(error) \(AudioSessionMode.state)")
         }
+    }
+
+    private var saysOfItself: String { audioEngine.isRunning ? "says it is running" : "has stopped" }
+
+    /// The engine stops itself when the output's format changes, a route change included.
+    private func outputChanged() {
+        AudioLog.shared.note("the output changed: the engine \(saysOfItself)")
+        ensureRunning()
+    }
+
+    /// iOS took the output away, or gave it back. The engine is stopped here whatever it says of itself, so that
+    /// it starts clean. While the interruption lasts it stays stopped: its end, or the next sound, starts it.
+    private func interrupted(_ interruption: AudioInterruption) {
+        AudioLog.shared.note("\(interruption.summary): the engine \(saysOfItself)")
+        audioEngine.stop()
+        if interruption.hasEnded { ensureRunning() }
     }
 
     private func observeAudioChanges() {
         let center = NotificationCenter.default
-        let restart: @Sendable (Notification) -> Void = { [weak self] _ in
-            MainActor.assumeIsolated { self?.ensureRunning() }
-        }
         observers = [
-            center.addObserver(forName: .AVAudioEngineConfigurationChange, object: audioEngine, queue: .main, using: restart),
-            center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main, using: restart)
-        ]
+            center.addObserver(forName: .AVAudioEngineConfigurationChange, object: audioEngine, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.outputChanged() }
+            },
+            center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] in
+                let interruption = AudioInterruption($0)
+                MainActor.assumeIsolated { self?.interrupted(interruption) }
+            }
+        ] + AudioSessionMode.loggedChanges.map { name, event in
+            center.addObserver(forName: name, object: nil, queue: .main) { _ in
+                AudioLog.shared.note("\(event): \(AudioSessionMode.state)")
+            }
+        }
     }
 }

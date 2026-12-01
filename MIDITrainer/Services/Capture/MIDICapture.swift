@@ -107,7 +107,9 @@ final class MIDICapture {
         mark(UIApplication.didEnterBackgroundNotification, as: "enteredBackground") { $0.moved(toBackground: true) }
         mark(UIApplication.willEnterForegroundNotification, as: "enteredForeground") { $0.moved(toBackground: false) }
         NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)
-            .sink { [weak self] in self?.recording?.marker(Self.interruptionMarker(for: $0)) }
+            .sink { [weak self] in
+                self?.recording?.marker(AudioInterruption($0).hasEnded ? "audioInterruptionEnded" : "audioInterruptionBegan")
+            }
             .store(in: &subscriptions)
         audio.onChange = { [weak self] isRunning in
             self?.recording?.marker(isRunning ? "backgroundAudioStarted" : "backgroundAudioStopped")
@@ -132,11 +134,6 @@ final class MIDICapture {
         recording?.note("appState", is: toBackground ? "background" : "foreground")
         audio.moved(toBackground: toBackground)
         if !toBackground { askPermission() }
-    }
-
-    private static func interruptionMarker(for notification: Notification) -> String {
-        let raw = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
-        return raw.flatMap(AVAudioSession.InterruptionType.init(rawValue:)) == .ended ? "audioInterruptionEnded" : "audioInterruptionBegan"
     }
 
     /// The answer can change when the account does, and it can only be fetched while Memory Flash is reachable:

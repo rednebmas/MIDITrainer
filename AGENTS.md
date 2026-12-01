@@ -51,6 +51,12 @@ This repo is a SwiftUI iPad app: a MIDI-based piano trainer. The app plays a 1-b
 - **MIDI out:** one channel. Pitch bend goes right before each note-on, and `silence()` must release the note and center the bend on stop, tab change, or losing the output, so the keyboard isn't left detuned.
 - **Audio:** the sine and the spoken clips live on the shared `PianoSamplePlayer` engine. Regenerate clips with `scripts/tunerval_voice/generate.sh <voice_id>`.
 
+## Audio rules
+
+- **iOS takes the sound away, and it must come back by itself.** Dictating into a text field interrupts the app's audio, and Sam dictates his bug reports; a call, Siri or an alarm does the same. `PianoAudioEngine` stops the engine when an interruption begins, starts it when it ends, and never starts it while one lasts. Every sound makes sure the engine is running before it plays (`ensureRunning`). The speaker click does that as each run of clicks begins (`ClickSink.wake`), because a click is handed over off the main thread.
+- **A player survives a restart only because the engine stops it.** An `AVAudioPlayerNode` that was playing when the engine stopped goes on saying it is, and plays nothing more until it is stopped and started. `PianoAudioEngine.start` stops every player attached through `PianoSamplePlayer.attach`, so attach players there, and start one with `play()` whenever `isPlaying` is false.
+- **The audio log says what happened.** `AudioLog` keeps a file on the device (`Application Support/audio-log.txt`, never uploaded): each engine start, with the error if it failed; each interruption and route change; where the sound was going and how loud; and for each run of clicks whether they reached the speaker, were dropped, or were scheduled and never played. `scripts/pull-audio-log.sh [ipad|iphone]` prints it, and needs the Bash sandbox off. Read it before anything else when Sam says a sound was missing. Anything new the engine does gets a line there, not a `print`.
+
 ## Sync rules
 
 - **Opt-in, through Memory Flash:** nothing syncs until Sam turns it on in Settings. History, stats, the queues, the learning deck with its progress, and the melody settings (`PracticeSettingsSnapshot`) sync; every other setting stays per device. Keep `PRIVACY.md` in step with what is uploaded.

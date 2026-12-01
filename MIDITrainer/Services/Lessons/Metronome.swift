@@ -3,8 +3,14 @@ import Foundation
 /// Where a click sounds. `lead` is how long before its moment the sink must be handed a click.
 nonisolated protocol ClickSink: AnyObject, Sendable {
     var lead: TimeInterval { get }
+    /// Called as a run of clicks begins, before the first is handed over.
+    @MainActor func wake()
     func play(_ click: MetronomeClick)
     func silence()
+}
+
+extension ClickSink {
+    @MainActor func wake() {}
 }
 
 /// Plays a click track on time. It runs on its own queue, so a busy screen never delays a click.
