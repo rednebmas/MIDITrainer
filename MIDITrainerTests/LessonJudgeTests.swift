@@ -26,6 +26,12 @@ final class LessonJudgeTests: XCTestCase {
         return TimedJudge(loop: loop, take: take, verifier: WrittenNotesVerifier())
     }
 
+    /// Two bars whose last note is half a beat before the loop comes round: the One of bar 1, then the "and" of
+    /// 4 of bar 2. The first One is at 104, the last note at 111.5 and the loop comes round at 112.
+    private func endingInTheLastHalfBeat() -> TimedJudge {
+        timed([Fixtures.note("a", 60, 0, 1), Fixtures.note("b", 62, 7.5, 2)])
+    }
+
     private func threeBars(third: Int) -> [LessonNote] {
         [Fixtures.note("a", 60, 0, 1), Fixtures.note("b", 62, 4, 2), Fixtures.note("c", third, 8, 3)]
     }
@@ -103,6 +109,52 @@ final class LessonJudgeTests: XCTestCase {
         _ = judge.strike(60, at: 111.95)
         XCTAssertEqual(judge.advance(to: 113), [], "a key just ahead of the next One belongs to the pass it leads into")
         XCTAssertEqual(judge.strike(62, at: 116).map(\.verdict.share), [1])
+    }
+
+    func testATimeThroughHeSitsOutAfterAPassThatEndsInItsLastHalfBeatIsNotAPass() {
+        var judge = endingInTheLastHalfBeat()
+        var results = judge.strike(60, at: 104)
+        results += judge.strike(62, at: 111.5)
+        XCTAssertEqual(results.map(\.verdict.share), [1])
+        results += judge.advance(to: 112.2)
+        results += judge.advance(to: 120.2)
+        XCTAssertNil(judge.beat(at: 121), "he played nothing in it, so the loop waits for him")
+        results += judge.advance(to: 128.2)
+        XCTAssertEqual(results.map(\.verdict.share), [1], "the last note of the pass before is no key of the next time through")
+        var streak = CleanStreak()
+        results.forEach { _ = streak.take(clean: $0.verdict.share == 1, goal: 3) }
+        XCTAssertEqual(streak.count, 1, "the streak he had stands")
+    }
+
+    func testPlayingOnAfterAPassThatEndsInItsLastHalfBeatIsJudgedAsEver() {
+        var judge = endingInTheLastHalfBeat()
+        _ = judge.strike(60, at: 104)
+        _ = judge.strike(62, at: 111.5)
+        XCTAssertEqual(judge.strike(60, at: 112.03), [])
+        XCTAssertEqual(judge.advance(to: 112.2), [])
+        XCTAssertEqual(judge.green, ["a"], "the first beat of the next time through counts")
+        XCTAssertEqual(judge.strike(62, at: 119.5).map(\.verdict.share), [1])
+    }
+
+    func testOnlyTheFirstNoteOfTheNextTimeThroughIsStillAShortPass() {
+        var judge = endingInTheLastHalfBeat()
+        _ = judge.strike(60, at: 104)
+        _ = judge.strike(62, at: 111.5)
+        _ = judge.strike(60, at: 112)
+        XCTAssertEqual(judge.advance(to: 112.2), [])
+        XCTAssertEqual(judge.advance(to: 120.2).map(\.verdict.share), [0.5])
+    }
+
+    func testOneWrongKeyOnTheFirstBeatIsStillAPassHePlayedBadly() {
+        var early = timed()
+        _ = early.strike(61, at: 103.95)
+        XCTAssertEqual(early.advance(to: 112.2).map(\.verdict.share), [0], "a little ahead of the One is on the first beat")
+        var before = timed()
+        _ = before.strike(60, at: 104)
+        XCTAssertEqual(before.strike(62, at: 108).count, 1)
+        _ = before.strike(61, at: 111.6)
+        _ = before.advance(to: 112.2)
+        XCTAssertEqual(before.advance(to: 120.2), [], "a wrong key before the first beat, and nothing after it, is no time through")
     }
 
     func testAPassHePlayedBadlyIsStillAPass() {

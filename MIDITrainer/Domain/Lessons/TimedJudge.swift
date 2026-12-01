@@ -128,15 +128,23 @@ nonisolated struct TimedJudge: RunJudge {
     }
 
     /// The time through he is on, judged as far as he got, when he leaves it at `bar`. Nothing when it had
-    /// already ended for him, or when no key in it is its own: one that counted, or one struck after the
-    /// window of its first beat, where the last notes of the time through before can still fall.
+    /// already ended for him, or when he had played nothing in it.
     private func left(at bar: LessonBar?) -> [JudgedPass] {
         guard reported != judged, let bar else { return [] }
         let take = take(judged)
         let verdict = verifier.verify(take)
-        let opened = loop.firstBeat + reach
-        guard !verdict.green.isEmpty || take.played.contains(where: { ($0.beat ?? 0) > opened }) else { return [] }
+        guard hasPlayed(in: take, verdict) else { return [] }
         return [JudgedPass(take: take, verdict: verdict, leftAtBar: bar.number)]
+    }
+
+    /// Whether he played in a time through: a note of it counted, or he struck a key from the window of its
+    /// first beat on and before the notes that only lead into the next. A key ahead of that window which counts
+    /// for nothing is the end of the time through before, such as its last note in the loop's last half beat.
+    private func hasPlayed(in take: LessonTake, _ verdict: LessonVerdict) -> Bool {
+        let first = loop.firstBeat - reach
+        let leadIn = loop.firstBeat + loop.length - LessonHits.graceLeadBeats - reach
+        let isOwn = { (beat: Double) in beat >= first && beat < leadIn }
+        return !verdict.green.isEmpty || take.played.contains { isOwn($0.beat ?? 0) }
     }
 
     /// Whether he missed a written note of `bar`: wrong, late or not played.
@@ -168,17 +176,17 @@ nonisolated struct TimedJudge: RunJudge {
         return [JudgedPass(take: take, verdict: verdict)]
     }
 
-    /// A time through in which he played nothing is not a pass. Keys that only lead into the next one don't count.
+    /// A time through in which he played nothing is not a pass, and the loop waits for him after it.
     private mutating func judgeNext() -> [JudgedPass] {
         let take = take(judged)
+        let verdict = verifier.verify(take)
         let wasReported = reported == judged
         judged += 1
         hits.forget(before: judged, of: loop)
-        let ownEnd = loop.firstBeat + loop.length - LessonHits.graceLeadBeats - reach
-        guard take.played.contains(where: { ($0.beat ?? 0) < ownEnd }) else {
+        guard hasPlayed(in: take, verdict) else {
             isWaiting = !hits.hasBegun(pass: judged, of: loop, window: base.window)
             return []
         }
-        return wasReported ? [] : [JudgedPass(take: take, verdict: verifier.verify(take))]
+        return wasReported ? [] : [JudgedPass(take: take, verdict: verdict)]
     }
 }

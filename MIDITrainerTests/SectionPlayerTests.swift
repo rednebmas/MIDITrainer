@@ -138,6 +138,24 @@ final class SectionPlayerTests: XCTestCase {
         XCTAssertEqual(player.run?.pass, 2)
     }
 
+    /// Bars 1 and 2 of "Jingle Bells, the verse" (the 12-01 lesson) end on the "and" of 4, half a beat before
+    /// the loop comes round at 112.5.
+    func testSittingATimeThroughOutAfterBarsThatEndInTheirLastHalfBeatReportsNoPass() async {
+        let verse = LessonFixtures.bundle("2026-12-01").section("score-1")!
+        let bars = BarSelection(sectionId: verse.id, from: 1, to: 2)
+        player.start(verse, tempo: 60, clickOn: true, selection: bars)
+        for note in bars.notes(of: verse) where note.isTarget {
+            keys.send(TimedNote(note: UInt8(note.midi), velocity: 80, time: 104.5 + note.beat))
+        }
+        await waitFor { self.finished.count == 1 }
+        XCTAssertEqual(finished.map(\.pass.verdict.share), [1])
+        now = 112.7
+        player.tick()
+        now = 120.7
+        player.tick()
+        XCTAssertEqual(finished.count, 1, "he sat the second time through out, and its only key is the last note of the first")
+    }
+
     func testBarsOnRepeatLoopOnlyThoseBars() throws {
         let bars = BarSelection(sectionId: section.id, from: 2, to: 3)
         player.start(section, tempo: 60, clickOn: true, selection: bars)
