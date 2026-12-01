@@ -40,12 +40,14 @@ nonisolated struct BarSelection: Equatable, Sendable {
     /// The part of `page` left bright while the bars are on repeat: each line's bars with their chord symbols
     /// and notes off the staff, and nothing of the next line, so the windows of adjacent lines join. Where the
     /// bars run on from one line to the next, what stands at those ends of the lines is lit too. At the two
-    /// ends of the bars the window stops, because a repeat sign stands there.
+    /// ends of the bars the window stops, because a repeat sign stands there; bars that open a line still
+    /// take in the line that starts its staff.
     func spotlight(of section: LessonSection, onPage page: Int) -> [LessonRect] {
         let bars = bars(of: section)
         let runs = rects(of: section, onPage: page)
+        let atTheSign = bars.first.map(section.opensItsLine) == true ? section.startLineReach : 0
         return runs.enumerated().map { index, run in
-            let before = index > 0 || bars.first?.page != page ? section.lineEndReach : 0
+            let before = index > 0 || bars.first?.page != page ? section.lineEndReach : atTheSign
             let after = index < runs.count - 1 || bars.last?.page != page ? section.lineEndReach : 0
             let top = section.musicTop(ofLine: run, onPage: page)
             let height = section.musicBottom(ofLine: run, onPage: page) - top
