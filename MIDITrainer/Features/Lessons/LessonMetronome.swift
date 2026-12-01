@@ -52,6 +52,7 @@ final class LessonMetronome: ObservableObject, SectionClick {
     }
 
     func stop() {
+        if playing != nil { AudioLog.shared.note("click stopped") }
         playing = nil
         isFreeRunning = false
         engine.stop()
@@ -70,13 +71,20 @@ final class LessonMetronome: ObservableObject, SectionClick {
 
     private func start(_ track: @escaping (MetronomeSettings) -> ClickTrack) {
         playing = track
-        engine.start(track(settings), through: sink)
+        sound(track(settings), keepingTime: false)
     }
 
     /// A beat silenced or a sound changed while the click runs takes effect without losing the beat.
     private func settingsChanged() {
         guard let playing else { return }
-        engine.start(playing(settings), through: sink, keepingTime: true)
+        sound(playing(settings), keepingTime: true)
+    }
+
+    private func sound(_ track: ClickTrack, keepingTime: Bool) {
+        let sink = self.sink
+        AudioLog.shared.note("click \(keepingTime ? "changed" : "started") through \(type(of: sink)): \(track)")
+        sink.wake()
+        engine.start(track, through: sink, keepingTime: keepingTime)
     }
 }
 

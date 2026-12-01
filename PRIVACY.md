@@ -24,6 +24,7 @@ Unless you turn on syncing (see below), all app data is stored locally on your d
 - Your practice history and statistics
 - MIDI device preferences
 - Your singing results (pitch accuracy numbers only, never audio)
+- A short technical log of the app's own sound: when its sound engine started, stopped or was interrupted, which output it was playing through and at what volume, and whether the metronome's clicks played. It holds no audio and nothing you played or sang, and it is never uploaded, with syncing on or off.
 
 With syncing off, this data never leaves your device and is not accessible to us or any third party.
 
