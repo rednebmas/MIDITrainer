@@ -46,7 +46,7 @@ final class LessonPageModel: ObservableObject {
     let scrolls = PassthroughSubject<Double, Never>()
 
     private var runPasses: [LessonPass] = []
-    private var cleanPasses = CleanStreak()
+    @Published private(set) var cleanPasses = CleanStreak()
     private var keepsTempo = false
     var dragOrigin: (section: LessonSection, bar: Int)?
     private var celebration: Task<Void, Never>?
@@ -162,9 +162,19 @@ final class LessonPageModel: ObservableObject {
         if finished.run.selection == nil { count(pass, from: finished) }
     }
 
+    /// A section's dots: its clean passes, or while its bars repeat, the clean passes in a row toward the streak he set.
+    func dots(of section: LessonSection) -> SectionProgress {
+        let progress = book.progress(of: section)
+        guard let run = player.run, run.section.id == section.id, run.selection != nil else { return progress }
+        let goal = settingsStore.lessons.streakGoal
+        return cleanPasses.dots(goal: goal > 0 ? goal : progress.needed)
+    }
+
     /// A streak that has reached the number he set gets the chime and a toast.
     private func mark(_ streak: Int?, in run: SectionPlayer.Run) {
-        self.streak = streak.map { CleanStreak.Mark(count: $0, name: run.selection?.label ?? run.section.name) }
+        self.streak = streak.map {
+            CleanStreak.Mark(count: $0, name: run.selection?.label ?? run.section.name, bars: run.selection)
+        }
         if streak != nil { chimes.play(LessonChime(playing: run.notes, of: run.section)) }
     }
 

@@ -1,6 +1,7 @@
 import Foundation
 
-/// Judges a run played to the click: a note counts when it lands in time, and a pass ends with the loop.
+/// Judges a run played to the click: a note counts when it lands in time, and a pass ends the moment its last
+/// notes are down, or with the loop when they are not.
 /// His first notes are the start: until he comes in, after the count-in or after a time through in which he
 /// played nothing, the loop waits a bar at a time. Once he is in it never waits, but he can start it again:
 /// after a bar in which he missed a note, the section's first notes make the bar he strikes them in the first.
@@ -14,9 +15,12 @@ nonisolated struct TimedJudge: RunJudge {
     private let base: LessonTake
     /// The section's first notes, which are struck together.
     private let opening: [LessonNote]
+    private let closing: [LessonNote]
     private let verifier: LessonVerifier
     private var hits = LessonHits()
     private var judged = 0
+    /// The time through already reported because its last notes were down before the loop came round.
+    private var reported: Int?
     private var isWaiting = true
     private var shownPass = 1
     private(set) var green: Set<String> = []
@@ -27,6 +31,8 @@ nonisolated struct TimedJudge: RunJudge {
         base = take
         let firstBeat = take.targets.map(\.beat).min()
         opening = take.targets.filter { $0.beat == firstBeat }
+        let lastBeat = take.targets.map(\.beat).max()
+        closing = take.targets.filter { $0.beat == lastBeat }
         self.verifier = verifier
     }
 
@@ -38,7 +44,7 @@ nonisolated struct TimedJudge: RunJudge {
         isWaiting = false
         hits.strike(midi: midi, at: time)
         refresh(at: time)
-        return []
+        return reportIfClosed()
     }
 
     mutating func advance(to time: TimeInterval) -> [JudgedPass] {
@@ -113,7 +119,9 @@ nonisolated struct TimedJudge: RunJudge {
         guard !isWaiting, base.bars.indices.contains(bars - 1), missed(base.bars[bars - 1]) else { return }
         let top = loop.delayed(byBars: bars)
         let isWrongHere = lit(by: midi, at: time, on: loop).isEmpty
-        if isWrongHere, !lit(by: midi, at: time, on: top).isDisjoint(with: opening.map(\.id)) { loop = top }
+        guard isWrongHere, !lit(by: midi, at: time, on: top).isDisjoint(with: opening.map(\.id)) else { return }
+        loop = top
+        reported = nil
     }
 
     /// Whether he missed a written note of `bar`: wrong, late or not played.
@@ -135,9 +143,20 @@ nonisolated struct TimedJudge: RunJudge {
         green = Set(verifier.verify(take(shownPass - 1)).green)
     }
 
+    /// The time through he is on ends for him the moment its last notes are down.
+    private mutating func reportIfClosed() -> [JudgedPass] {
+        guard reported != judged else { return [] }
+        let take = take(judged)
+        let verdict = verifier.verify(take)
+        guard !closing.isEmpty, closing.allSatisfy({ verdict.green.contains($0.id) }) else { return [] }
+        reported = judged
+        return [JudgedPass(take: take, verdict: verdict)]
+    }
+
     /// A time through in which he played nothing is not a pass. Keys that only lead into the next one don't count.
     private mutating func judgeNext() -> [JudgedPass] {
         let take = take(judged)
+        let wasReported = reported == judged
         judged += 1
         hits.forget(before: judged, of: loop)
         let ownEnd = loop.firstBeat + loop.length - LessonHits.graceLeadBeats - reach
@@ -145,6 +164,6 @@ nonisolated struct TimedJudge: RunJudge {
             isWaiting = !hits.hasBegun(pass: judged, of: loop, window: base.window)
             return []
         }
-        return [JudgedPass(take: take, verdict: verifier.verify(take))]
+        return wasReported ? [] : [JudgedPass(take: take, verdict: verifier.verify(take))]
     }
 }

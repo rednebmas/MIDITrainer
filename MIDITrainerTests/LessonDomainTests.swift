@@ -99,6 +99,20 @@ final class LessonDomainTests: XCTestCase {
         XCTAssertEqual(CleanStreak.Mark(count: 1, name: "Minor section").title, "Clean pass")
     }
 
+    func testTheDotsOnRepeatFillWithTheStreakAndStayFullUntilTheNextCleanPass() {
+        var streak = CleanStreak()
+        var dots: [Int] = []
+        for clean in [true, true, true, true, false, true] {
+            _ = streak.take(clean: clean, goal: 3)
+            dots.append(streak.dots(goal: 3).filled)
+        }
+        XCTAssertEqual(dots, [1, 2, 3, 1, 0, 1])
+        XCTAssertEqual(CleanStreak().dots(goal: 3).needed, 3)
+        var full = CleanStreak()
+        (0..<3).forEach { _ in _ = full.take(clean: true, goal: 3) }
+        XCTAssertTrue(full.dots(goal: 3).isPassed)
+    }
+
     func testClockShowsHoursOnlyOnceThereIsOne() {
         XCTAssertEqual(LessonTime.clock(612), "10:12")
         XCTAssertEqual(LessonTime.clock(0), "0:00")
@@ -152,6 +166,22 @@ final class LessonDomainTests: XCTestCase {
         XCTAssertLessThan(windows[1].maxY, ownMusic + section.staffHeight / 2, "what is over the next line, like its section label, stays dim")
         XCTAssertEqual(try XCTUnwrap(spotlight(13, 13).first).y, windows[1].maxY, accuracy: 1e-9, "the next line is lit from where this one stops")
         XCTAssertTrue(BarSelection(sectionId: section.id, from: 7, to: 10).spotlight(of: section, onPage: 1).isEmpty)
+    }
+
+    func testWhereBarsRunOnToTheNextLineTheEndsOfBothLinesAreLit() throws {
+        let section = try XCTUnwrap(LessonFixtures.bundle("2026-11-29").section("score-4"))
+        let spotlight = { (from: Int, to: Int, page: Int) in BarSelection(sectionId: section.id, from: from, to: to).spotlight(of: section, onPage: page) }
+        let bar = { (number: Int) in try XCTUnwrap(section.bar(numbered: number)).rect }
+        let lines = spotlight(7, 10, 2)
+        XCTAssertEqual(lines[0].x, try bar(7).x, accuracy: 1e-9, "the window stops at the repeat sign that opens the bars")
+        XCTAssertGreaterThan(lines[0].maxX, try bar(8).maxX + section.noteHeadWidth, "the bar line that closes the line, which no bar's rect takes in")
+        XCTAssertLessThan(lines[1].x, try bar(9).x - section.noteHeadWidth, "the next line's bar number and brace, before its staff")
+        XCTAssertEqual(lines[1].maxX, try bar(10).maxX, accuracy: 1e-9, "and at the sign that closes them")
+        let oneLine = try XCTUnwrap(spotlight(5, 8, 2).first)
+        XCTAssertEqual(oneLine.x, try bar(5).x, accuracy: 1e-9)
+        XCTAssertEqual(oneLine.maxX, try bar(8).maxX, accuracy: 1e-9)
+        XCTAssertGreaterThan(try XCTUnwrap(spotlight(3, 6, 1).first).maxX, try bar(4).maxX, "bars that run on to the next page")
+        XCTAssertLessThan(try XCTUnwrap(spotlight(3, 6, 2).first).x, try bar(5).x, "and come from the page before")
     }
 
     func testTheFirstLineOnAPageIsLitOverItsChordSymbols() throws {
