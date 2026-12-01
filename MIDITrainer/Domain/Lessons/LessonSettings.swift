@@ -7,6 +7,9 @@ nonisolated struct LessonSettings: Codable, Equatable, Sendable {
     /// How many beats before the music reaches the next page the page can be set to turn.
     static let pageTurnLeads = 0...8
     private static let defaultPageTurnLead = 1
+    /// How many clean passes in a row the chime can be set to mark. 0 marks none.
+    static let streakGoals = 0...10
+    private static let defaultStreakGoal = 3
 
     var metronome = MetronomeSettings()
     /// The key sent for the click on the One, and for every other click, when the click goes out over MIDI.
@@ -27,6 +30,15 @@ nonisolated struct LessonSettings: Codable, Equatable, Sendable {
     var pageTurnLead: Int {
         get { pageTurnBeats ?? Self.defaultPageTurnLead }
         set { pageTurnBeats = newValue }
+    }
+
+    /// The streak he has chosen to have marked, or nil while he has not chosen one.
+    var streakPasses: Int?
+
+    /// How many clean passes in a row are marked with the chime and a toast, and again at every that many more.
+    var streakGoal: Int {
+        get { streakPasses ?? Self.defaultStreakGoal }
+        set { streakPasses = newValue }
     }
 
     /// Which way a key moves the tempo: 1 for the faster key, -1 for the slower one, nil for a key that is a note.

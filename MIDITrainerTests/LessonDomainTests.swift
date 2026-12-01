@@ -87,6 +87,18 @@ final class LessonDomainTests: XCTestCase {
         XCTAssertNil(SlowerTempoOffer(recent: short.map { _ in pass(clean: false, tempo: 62, clickOn: false) }, tempo: 62))
     }
 
+    func testEveryNthCleanPassInARowIsMarkedAndAShortOneStartsAgain() {
+        var streak = CleanStreak()
+        XCTAssertEqual([true, true, true, true, true, true].map { streak.take(clean: $0, goal: 3) }, [nil, nil, 3, nil, nil, 6])
+        XCTAssertEqual([false, true, true, false, true, true, true].map { streak.take(clean: $0, goal: 3) }, [nil, nil, nil, nil, nil, nil, 3])
+        var every = CleanStreak()
+        XCTAssertEqual([true, true, false, true].map { every.take(clean: $0, goal: 1) }, [1, 2, nil, 1])
+        var unmarked = CleanStreak()
+        XCTAssertNil(unmarked.take(clean: true, goal: 0), "0 marks none")
+        XCTAssertEqual(CleanStreak.Mark(count: 3, name: "bars 1 to 2").title, "3 in a row")
+        XCTAssertEqual(CleanStreak.Mark(count: 1, name: "Minor section").title, "Clean pass")
+    }
+
     func testOverlappingStretchesAreCountedOnce() {
         let start = Date(timeIntervalSince1970: 1000)
         let total = LessonTime.total([(start, 60), (start.addingTimeInterval(30), 60), (start.addingTimeInterval(200), 10)])
@@ -185,6 +197,16 @@ final class LessonDomainTests: XCTestCase {
         XCTAssertEqual(settings.pageTurnLead, 1)
         settings.pageTurnLead = 4
         XCTAssertEqual(try JSONDecoder().decode(LessonSettings.self, from: JSONEncoder().encode(settings)).pageTurnLead, 4)
+    }
+
+    func testAStreakOfThreeIsMarkedUntilHeChooses() throws {
+        var settings = LessonSettings()
+        XCTAssertEqual(settings.streakGoal, 3)
+        let saved = try JSONEncoder().encode(settings)
+        XCTAssertFalse(String(decoding: saved, as: UTF8.self).contains("streak"), "nothing is stored until he chooses")
+        XCTAssertEqual(try JSONDecoder().decode(LessonSettings.self, from: saved), settings, "settings saved before streaks still load")
+        settings.streakGoal = 5
+        XCTAssertEqual(try JSONDecoder().decode(LessonSettings.self, from: JSONEncoder().encode(settings)).streakGoal, 5)
     }
 
     func testSettingsSavedBeforeTheTempoKeysStillLoad() throws {

@@ -114,6 +114,11 @@ struct LessonChromeView: View {
                     .padding(.horizontal, 16)
                     .frame(maxHeight: .infinity, alignment: .bottom)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
+            } else if model.card == nil, !model.showsControls, !model.showsMetronome {
+                StreakToast(model: model)
+                    .padding(.bottom, 18)
+                    .padding(.horizontal, 16)
+                    .frame(maxHeight: .infinity, alignment: .bottom)
             }
             if model.showsControls {
                 LessonControlsView(model: model, close: close).transition(.opacity)

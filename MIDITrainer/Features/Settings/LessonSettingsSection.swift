@@ -33,6 +33,7 @@ struct LessonSettingsSection: View {
         } footer: {
             Text("While a section plays to the click, the page turns this long before the music reaches the next page. With the click off, it turns once you have played the last note on the page.")
         }
+        LessonStreakSection()
         Section {
             KeyboardKeyRow(title: "Faster", key: $settingsStore.lessons.fasterKey)
             KeyboardKeyRow(title: "Slower", key: $settingsStore.lessons.slowerKey)

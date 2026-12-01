@@ -41,6 +41,19 @@ Bundles reach the app through Memory Flash (`~/code/memoryflash/docs/lessons.md`
 
 A pass records: tempo, click on or off, share, clean or not, how far his notes typically landed from the click (`offMs`, and signed in `leadMs`), the bars he missed, the metronome's settings, and, in a section that has him read ahead, how many beats were covered (`covered`, 0 when he had set none; left out everywhere else). The dots count clean passes at the tempo and with the number covered he is on (`LessonPass.isClean`).
 
+## Streaks
+
+`LessonPageModel` counts the clean passes in a row since he pressed play (`CleanStreak`), for a whole section and for bars on repeat alike. A pass is clean by the same rule as a dot: its share reaches the section's. A pass that falls short puts the count back to zero. A time through in which he played nothing is not a pass, so it changes nothing.
+
+Each time the count reaches the number he set, and again at every that many more (3, 6, 9), the model plays the chime (`LessonChimePlayer`, a clip on the shared piano engine through `ClipPlayer`) and publishes the streak (`LessonPageModel.streak`). `StreakToast` shows it at the bottom of the page for three seconds. When the same pass also passes the section, the passed card says so and the toast is left out. Nothing about a streak is stored or sent. In Settings, "Lesson streaks" has the number (0 to 10: 3 until he chooses, 0 for no chime).
+
+There is one chime: a rising run up a chord (root, third, fifth, octave). It is not a setting. It is played in the key and octave of the music being played, which the app has to work out, because a lesson does not say what key it is in:
+
+- The chord (`LessonChord`) is read from the written notes of what is playing, the bars on repeat or the whole section. Of the major and minor chords whose three notes are all written there, it is the one whose notes last longest in all. Between equals it is the one built on the lowest of the first notes. So the run is always made of notes he is playing, and for most music it is the home chord. Bars that spell out no chord, such as one repeated note, take the whole section's chord.
+- The octave (`LessonChime`) is the one the middle note of those bars is in, kept between middle C and the B two octaves above (`LessonChime.roots`). Lower than that, the run would be lost under his own playing on the device's speaker, so left-hand music in the bass clef gets the run that starts in the octave of middle C.
+
+The clips in `MIDITrainer/Resources/LessonChimes/`, one for each chord the run can be on, are synthesized by `scripts/lesson_chimes/generate.py` (run it with `scripts/venv-python.sh`; it needs ffmpeg), so nobody else's recording is in the repo. Changing the sound means changing that script and rendering them all again.
+
 ## Ask Claude
 
 The box in the controls posts to the Switchboard report server with the lesson key (`SWITCHBOARD_LESSON_KEY` in `~/.config/miditrainer/Secrets.xcconfig`), which files the message on the brain project's backlog. The text starts with `/piano`, then the lesson, the page, any bars on repeat and the last pass, then what he typed. Without the key the box is hidden.
@@ -57,7 +70,7 @@ Debug builds have a demo player (`LessonDemo`), set by environment variables at 
 
 - `LESSON_DEMO=clean` plays every note of whatever section is playing, in time. `sloppy` leaves out bar 2, so passes fall short. `late` comes in two bars after the count-in ends.
 - `LESSON_DEMO_PLAY=<section id>` presses play when the lesson opens.
-- `LESSON_DEMO_MUTE=1` keeps the click silent.
+- `LESSON_DEMO_MUTE=1` keeps the click and the streak chime silent.
 - `LESSON_DEMO_KEYS=21,21,23` presses those keys a second apart once the lesson has opened, for checking the tempo keys.
 - `LESSON_DEMO_KEEP=1` keeps and uploads the demo's passes. Without it they go to a scratch database, so nothing the demo plays reaches Sam's history. Use it only against a local Memory Flash with a test account.
 
