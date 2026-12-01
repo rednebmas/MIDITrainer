@@ -11,11 +11,11 @@ struct TimerStackView: View {
     private var isRunning: Bool { model.book.isRunning(timer.id) }
 
     private var anchors: [LessonAnchor] { model.lesson.anchors }
-    private var pageTimers: [LessonAnchor] { model.timers(onPage: timer.anchor.page).map(\.anchor) }
+    private var pageTimers: [LessonTimer] { model.timers(onPage: timer.anchor.page) }
 
     /// Timers on a page look alike: they share one size, and the suggested time shows under all of them or none.
-    private var fit: Double { layout.fit(pageTimers, among: anchors) }
-    private var showsSuggested: Bool { !pageTimers.contains { layout.isCrowded($0, among: anchors) } }
+    private var fit: Double { layout.fit(pageTimers.map(\.anchor), among: anchors) }
+    private var showsSuggested: Bool { layout.showsSuggestedTime(under: pageTimers, among: anchors) }
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: isRunning ? 1 : 3600)) { moment in
