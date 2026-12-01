@@ -40,6 +40,17 @@ nonisolated enum NoteName: Int, CaseIterable, Equatable, Codable {
 
 nonisolated struct Key: Equatable, Codable {
     let root: NoteName
+
+    /// The tonic an octave's notes are counted up from: the one nearest that octave's C, so the
+    /// same octaves cover about the same part of the keyboard in every key.
+    func tonic(octave: Int) -> Int {
+        let aboveC = root.rawValue
+        return (octave + 1) * 12 + (aboveC > NoteName.fSharp.rawValue ? aboveC - 12 : aboveC)
+    }
+
+    func octave(ofTonic midiNote: Int) -> Int {
+        (midiNote - tonic(octave: 0)) / 12
+    }
 }
 
 nonisolated enum ScaleType: String, CaseIterable, Equatable, Codable {
@@ -116,7 +127,7 @@ nonisolated struct Scale: Equatable {
 
     func midiNoteNumber(for degree: ScaleDegree, octave: Int) -> UInt8? {
         guard let offset = semitoneOffset(for: degree) else { return nil }
-        let midiNumber = ((octave + 1) * 12) + key.root.rawValue + offset
+        let midiNumber = key.tonic(octave: octave) + offset
         guard (0...127).contains(midiNumber) else { return nil }
         return UInt8(midiNumber)
     }

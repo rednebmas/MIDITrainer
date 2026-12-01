@@ -21,6 +21,7 @@ This repo is a SwiftUI iPad app: a MIDI-based piano trainer. The app plays a 1-b
 ## Game flow rules
 
 - **Melody structure:** 1 bar in 4/4; durations sum to exactly 4 beats. Learning phrases keep their own length and rhythm.
+- **Octaves mean the same part of the keyboard in every key:** an allowed octave is counted up from the tonic nearest that octave's C (`Key.tonic(octave:)`), so keys G to B count from the tonic below C and no key's range is more than a tritone from C's. Sam asked for this after octaves 3 to 5 in A ran from A3 to G♯6. Generated melodies, queued fragments and Learning placement all place notes through that one function, so a seed stays the same melody in every key. Never place a tonic any other way.
 - **Grading:** Pitch/interval correctness only (no rhythmic grading). Octave sensitivity is configurable via `octaveMatters` setting.
 - **Input matching:** Do not advance to the next note until the current expected note is played correctly; record every wrong attempt.
 - **Input during playback:** User can start playing the sequence as soon as playback begins (no need to wait for playback to finish).
