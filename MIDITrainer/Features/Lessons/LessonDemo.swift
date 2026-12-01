@@ -4,10 +4,12 @@ import Foundation
 
 /// Plays a lesson's sections by itself, for checking the Lessons tab where nobody can play: the Simulator, or
 /// the iPad with no one at the piano. Launch with `LESSON_DEMO=clean` (every note in time), `sloppy` (it
-/// misses a bar, so passes fall short) or `late` (it comes in two bars after the count-in ends).
-/// `LESSON_DEMO_PLAY=<section id>` presses play once the lesson opens, `LESSON_DEMO_MUTE=1` keeps the
-/// click and the streak chime silent while everything else runs, and `LESSON_DEMO_KEYS=21,21,23` presses those keys a second
-/// apart once the lesson has opened, for checking the lesson keys.
+/// misses a bar, so passes fall short), `late` (it comes in two bars after the count-in ends) or `again` (it
+/// plays the first bar, leaves that run and starts again from the top).
+/// `LESSON_DEMO_PLAY=<section id>` presses play once the lesson opens (see `LessonDemoPress` for what can go
+/// with it), `LESSON_DEMO_MUTE=1` keeps the click and the streak chime silent while everything else runs, and
+/// `LESSON_DEMO_KEYS=21,21,23` presses those keys a second apart once the lesson has opened, for checking the
+/// lesson keys.
 ///
 /// What the demo plays is not Sam's playing, so none of it may reach his records: its passes go to a scratch
 /// database that is never uploaded, and on a real device its keys are handed straight to the app instead of
@@ -18,6 +20,7 @@ final class LessonDemo {
         case clean
         case sloppy
         case late
+        case again
     }
 
     static var mutesClick: Bool { ProcessInfo.processInfo.environment["LESSON_DEMO_MUTE"] != nil }
@@ -40,6 +43,8 @@ final class LessonDemo {
     private static let graceLeadBeats = 0.15
     private static let missedBar = 2
     private static let lateBars = 2
+    /// To the click, `again` sits a bar out after the first and starts again where the third bar is.
+    private static let againBars = 2
     private static let keysDelay = 4.0
 
     private let style: Style
@@ -55,7 +60,7 @@ final class LessonDemo {
         let environment = ProcessInfo.processInfo.environment
         guard let style = environment["LESSON_DEMO"].flatMap(Style.init(rawValue:)) else { return nil }
         let demo = LessonDemo(style: style, model: model, keyboard: keyboard)
-        if let section = environment["LESSON_DEMO_PLAY"].flatMap({ model.lesson.section($0) }) { demo.press(section) }
+        LessonDemoPress(environment, lesson: model.lesson)?.make(on: model)
         demo.press(keys: (environment["LESSON_DEMO_KEYS"] ?? "").split(separator: ",").compactMap { UInt8($0) })
         return demo
     }
@@ -69,13 +74,6 @@ final class LessonDemo {
             .removeDuplicates()
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.runChanged() }
-    }
-
-    private func press(_ section: LessonSection) {
-        Task { [weak model] in
-            try? await Task.sleep(for: .seconds(1.5))
-            model?.play(section)
-        }
     }
 
     private func press(keys: [UInt8]) {
@@ -101,9 +99,14 @@ final class LessonDemo {
         guard let player = model?.player, let run = player.run else { return }
         connect()
         let notes = run.notes.filter(\.isTarget).filter(isPlayed)
-        let loop = player.loop.map { style == .late ? $0.delayed(byBars: Self.lateBars) : $0 }
+        let firstBar = style == .again ? notes.filter { $0.bar == run.bars.first?.number } : []
         playing = Task { [weak self] in
-            if let loop { await self?.play(notes, on: loop) } else { await self?.playInOrder(notes) }
+            if let loop = player.loop {
+                await self?.play(notes, after: firstBar, on: loop)
+            } else {
+                await self?.playInOrder(firstBar, once: true)
+                await self?.playInOrder(notes)
+            }
         }
     }
 
@@ -111,8 +114,16 @@ final class LessonDemo {
         style != .sloppy || note.bar != Self.missedBar
     }
 
-    private func play(_ notes: [LessonNote], on loop: LessonLoop) async {
-        for pass in 0... {
+    /// Plays to the click: `firstBar` once where it is written, when there is a run to leave, then everything
+    /// over and over from where this style comes in.
+    private func play(_ notes: [LessonNote], after firstBar: [LessonNote], on loop: LessonLoop) async {
+        await play(firstBar, on: loop, passes: 0..<1)
+        let wait = [Style.late: Self.lateBars, .again: Self.againBars][style] ?? 0
+        await play(notes, on: loop.delayed(byBars: wait), passes: 0...)
+    }
+
+    private func play(_ notes: [LessonNote], on loop: LessonLoop, passes: some Sequence<Int>) async {
+        for pass in passes {
             for (index, note) in notes.enumerated() {
                 let beat = Double(pass) * loop.length + note.beat - loop.firstBeat - (note.grace ? Self.graceLeadBeats : 0)
                 let time = loop.time(ofLoopBeat: beat) + Double(index % 5 - 2) * 0.008
@@ -123,15 +134,15 @@ final class LessonDemo {
         }
     }
 
-    private func playInOrder(_ notes: [LessonNote]) async {
-        while !Task.isCancelled {
+    private func playInOrder(_ notes: [LessonNote], once: Bool = false) async {
+        repeat {
             for note in notes {
                 try? await Task.sleep(for: .seconds(Self.untimedGap))
                 guard !Task.isCancelled else { return }
                 strike(UInt8(clamping: note.midi), at: HostClock.now())
             }
-            try? await Task.sleep(for: .seconds(1))
-        }
+            if !once { try? await Task.sleep(for: .seconds(1)) }
+        } while !once && !Task.isCancelled
     }
 
     private func strike(_ key: UInt8, at time: TimeInterval) {
