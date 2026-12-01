@@ -33,12 +33,6 @@ nonisolated struct LessonLoop: Equatable, Sendable {
         delayed(byBeats: Double(bars) * beatsPerBar)
     }
 
-    /// Whether the bar lines of `other` fall where this grid's do.
-    func sharesBarLines(with other: LessonLoop) -> Bool {
-        let bars = beats(other.firstOne - firstOne) / beatsPerBar
-        return abs(bars - bars.rounded()) < 0.001
-    }
-
     func loopBeat(at time: TimeInterval) -> Double {
         (time - firstOne) / secondsPerBeat
     }

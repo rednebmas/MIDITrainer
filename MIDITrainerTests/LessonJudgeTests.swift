@@ -33,30 +33,14 @@ final class LessonJudgeTests: XCTestCase {
     /// Bars 1 and 2 of "My Favorite Things, in time" (the 11-30 lesson): a bass note on 1 and a voicing on 2,
     /// in three, at 60. The first One is at 2.45.
     private func favoriteThings() -> TimedJudge {
-        favoriteThings([
+        let notes = [
             Fixtures.note("e", 40, 0, 1), Fixtures.note("d", 50, 1, 1), Fixtures.note("g", 55, 1, 1), Fixtures.note("b", 59, 1, 1),
             Fixtures.note("fs", 42, 3, 2), Fixtures.note("e3", 52, 4, 2), Fixtures.note("a", 57, 4, 2), Fixtures.note("cs", 61, 4, 2)
-        ], startingAt: -0.55)
-    }
-
-    /// Bars 9 to 12 of the same lesson. The first One is at 313.981.
-    private func favoriteThingsFromBar9() -> TimedJudge {
-        favoriteThings([
-            Fixtures.note("a2", 45, 24, 9), Fixtures.note("e3", 52, 25, 9), Fixtures.note("g3", 55, 25, 9), Fixtures.note("c4", 60, 25, 9),
-            Fixtures.note("d3", 50, 27, 10), Fixtures.note("fs3", 54, 28, 10), Fixtures.note("c4b", 60, 28, 10),
-            Fixtures.note("g2", 43, 30, 11), Fixtures.note("fs3b", 54, 31, 11), Fixtures.note("b3", 59, 31, 11), Fixtures.note("d4", 62, 31, 11),
-            Fixtures.note("c3", 48, 33, 12), Fixtures.note("e3b", 52, 34, 12), Fixtures.note("g3b", 55, 34, 12), Fixtures.note("a3", 57, 34, 12)
-        ], startingAt: 310.981)
-    }
-
-    /// The bars `notes` are written in, on repeat in three at 60, with the count-in beginning at `start`.
-    private func favoriteThings(_ notes: [LessonNote], startingAt start: TimeInterval) -> TimedJudge {
+        ]
         var take = Fixtures.take(notes, [])
         take.beatsPerBar = 3
-        take.bars = Set(notes.map(\.bar)).sorted().map { Fixtures.bar($0, beat: Double($0 - 1) * 3, beats: 3) }
-        let loop = LessonLoop(
-            tempo: 60, beatsPerBar: 3, firstBeat: take.bars[0].beat, length: Double(take.bars.count) * 3, startingAt: start
-        )
+        take.bars = [Fixtures.bar(1, beat: 0, beats: 3), Fixtures.bar(2, beat: 3, beats: 3)]
+        let loop = LessonLoop(tempo: 60, beatsPerBar: 3, length: 6, startingAt: -0.55)
         return TimedJudge(loop: loop, take: take, verifier: WrittenNotesVerifier())
     }
 
@@ -258,67 +242,6 @@ final class LessonJudgeTests: XCTestCase {
         XCTAssertEqual(second.green, ["e"], "after three tries at the voicing of bar 2")
         play([(36.417, 50), (36.428, 55), (36.430, 59), (38.518, 42)], on: &second)
         XCTAssertEqual(second.green, ["e", "d", "g", "b", "fs"])
-    }
-
-    func testHisFirstNotesOnAnyBeatAfterAMissStartTheMusicAgainThere() throws {
-        var judge = timed()
-        _ = judge.strike(61, at: 104)
-        _ = judge.strike(60, at: 106.02)
-        XCTAssertEqual(judge.green, ["a"], "beat 3 of the loop's bar 1 is his One now")
-        XCTAssertEqual(try XCTUnwrap(judge.beat(at: 106.5)), 0.5, accuracy: 0.001)
-        _ = judge.strike(62, at: 110)
-        XCTAssertEqual(judge.green, ["a", "b"])
-        XCTAssertEqual(judge.advance(to: 114.2).map(\.verdict.share), [1])
-        XCTAssertEqual(judge.passNumber(at: 114.2), 2)
-    }
-
-    func testHisFirstNotesOnAnotherBeatAfterBeatsHePlayedRightAreOnlyAWrongNote() throws {
-        var judge = timed([Fixtures.note("a", 60, 0, 1), Fixtures.note("a2", 64, 1, 1), Fixtures.note("b", 62, 4, 2)])
-        _ = judge.strike(60, at: 104)
-        _ = judge.strike(64, at: 105)
-        _ = judge.strike(60, at: 106)
-        XCTAssertEqual(judge.green, ["a", "a2"])
-        XCTAssertEqual(try XCTUnwrap(judge.beat(at: 106.5)), 2.5, accuracy: 0.001)
-    }
-
-    func testComingInOnAnotherBeatStartsThePassOnThatBeat() throws {
-        var judge = timed()
-        _ = judge.advance(to: 109)
-        _ = judge.strike(60, at: 109.03)
-        XCTAssertEqual(judge.green, ["a"], "a bar and a beat after the count-in ended")
-        XCTAssertEqual(try XCTUnwrap(judge.beat(at: 109.5)), 0.5, accuracy: 0.001)
-        _ = judge.strike(62, at: 113)
-        XCTAssertEqual(judge.advance(to: 117.2).map(\.verdict.share), [1])
-    }
-
-    func testTheKeysOfTheRunHeLeftLightNothingOnceHeStartsAgain() {
-        var judge = timed([Fixtures.note("a", 60, 0, 1), Fixtures.note("b", 62, 4, 2), Fixtures.note("x", 65, 7, 2)])
-        _ = judge.strike(60, at: 104)
-        _ = judge.strike(62, at: 108)
-        XCTAssertEqual(judge.advance(to: 112.2).count, 1)
-        _ = judge.strike(65, at: 112)
-        _ = judge.strike(60, at: 112.95)
-        XCTAssertEqual(judge.green, [], "the wrong key a beat ago is not the last beat of a time through he never played")
-        _ = judge.advance(to: 113.05)
-        XCTAssertEqual(judge.green, ["a"])
-    }
-
-    /// Bars 9 to 12 of the 11-30 lesson on repeat at 60, with the keys Sam struck that night (MIDI capture,
-    /// 22:59:57 to 23:00:15). He played bar 9 five times, each time on a click. The first two began on the
-    /// loop's One and were marked. The next three began on its beat 3, beat 2 and beat 3, and nothing turned
-    /// green, though the third and the fifth had every note right.
-    func testSamsKeysOnTheNightHeCameBackInOnAnotherBeatOfTheBar() {
-        var judge = favoriteThingsFromBar9()
-        play([(316.958, 45), (317.944, 57), (317.955, 60), (317.957, 52)], on: &judge)
-        XCTAssertEqual(judge.green, ["a2", "e3", "c4"], "an A where the G is written")
-        play([(319.990, 45), (321.005, 52), (321.014, 60), (321.057, 57)], on: &judge)
-        XCTAssertEqual(judge.green, ["a2", "e3", "c4"])
-        play([(324.979, 45), (325.976, 55), (325.989, 60), (325.997, 52)], on: &judge)
-        XCTAssertEqual(judge.green, ["a2", "e3", "g3", "c4"], "five beats after the last start, on beat 3 of the loop's bar 10")
-        play([(329.905, 45), (331.034, 52), (331.037, 57), (331.044, 60), (331.496, 55)], on: &judge)
-        XCTAssertEqual(judge.green, ["a2", "e3", "c4"], "the A again, and the G half a beat late")
-        play([(333.950, 45), (334.967, 52), (334.974, 55), (334.975, 60)], on: &judge)
-        XCTAssertEqual(judge.green, ["a2", "e3", "g3", "c4"])
     }
 
     func testThePageTurnsABeatBeforeTheMusicReachesIt() {

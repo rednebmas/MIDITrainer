@@ -32,9 +32,9 @@ nonisolated struct LessonHits: Equatable, Sendable {
         !keys(from: pass, of: loop, window: window).isEmpty
     }
 
-    /// Drops what was struck before a time through, keeping the keys that lead into it.
-    mutating func forget(before pass: Int, of loop: LessonLoop, window: TimeInterval) {
-        keys = keys(from: pass, of: loop, window: window)
+    mutating func forget(before pass: Int, of loop: LessonLoop) {
+        let cutoff = loop.time(ofLoopBeat: Double(pass) * loop.length - loop.beatsPerBar)
+        keys.removeAll { $0.time < cutoff }
     }
 
     private func keys(from pass: Int, of loop: LessonLoop, window: TimeInterval) -> [Key] {

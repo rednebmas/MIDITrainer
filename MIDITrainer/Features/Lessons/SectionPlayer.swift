@@ -6,8 +6,6 @@ protocol SectionClick: AnyObject {
     /// How long before a run's first click the click must be started.
     var lead: TimeInterval { get }
     func play(_ loop: LessonLoop)
-    /// The loop the click is playing has moved to another beat of the bar.
-    func move(to loop: LessonLoop)
     func stop()
 }
 
@@ -114,17 +112,9 @@ final class SectionPlayer: ObservableObject {
     }
 
     private func strike(_ note: TimedNote) {
-        let before = loop
         guard run != nil, let ended = judge?.strike(Int(note.note), at: note.time - Self.inputDelay) else { return }
-        moveClick(from: before)
         report(ended)
         follow()
-    }
-
-    /// The click's One is the music's: when he starts again on another beat of the bar, the click goes with him.
-    private func moveClick(from before: LessonLoop?) {
-        guard let before, let loop, !loop.sharesBarLines(with: before) else { return }
-        metronome.move(to: loop)
     }
 
     private func follow() {
