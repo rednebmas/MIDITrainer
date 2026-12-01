@@ -1,7 +1,7 @@
 import Foundation
 
 /// One thing that happened in a lesson, as it is kept on the device and sent to Memory Flash: a pass through a
-/// section, or a stretch of time spent on a section or a timer. `body` is the JSON of `LessonPass` or `LessonStretch`.
+/// section, or a stretch of time: on a section or a timer, a run of playing, or the lesson open. `body` is the JSON of `LessonPass` or `LessonStretch`.
 nonisolated struct LessonResult: Codable, Equatable, Identifiable, Sendable {
     enum Kind: String, Codable, Sendable {
         case pass
@@ -103,8 +103,17 @@ nonisolated struct LessonStretch: Codable, Equatable, Sendable {
     enum Target: String, Codable, Sendable {
         case section
         case timer
+        /// A run of keys (`PlayedRuns`), on a section or on `LessonPlayTime.freePlay`.
+        case played
+        /// The lesson on the screen, with the app in front.
+        case open
     }
 
     let seconds: Double
     let targetKind: Target
+}
+
+extension LessonStretch.Target {
+    /// Time on a step of the lesson: a section playing or a timer running.
+    var isStep: Bool { self == .section || self == .timer }
 }

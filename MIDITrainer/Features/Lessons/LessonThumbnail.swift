@@ -42,6 +42,10 @@ enum LessonDates {
 
     /// "2026-11-29" as "Sun Nov 29".
     static func short(_ date: String) -> String {
-        stored.date(from: date)?.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()).replacingOccurrences(of: ",", with: "") ?? date
+        stored.date(from: date).map(short) ?? date
+    }
+
+    static func short(_ date: Date) -> String {
+        date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()).replacingOccurrences(of: ",", with: "")
     }
 }

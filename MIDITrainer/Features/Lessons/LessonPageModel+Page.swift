@@ -37,6 +37,11 @@ extension LessonPageModel {
         restartIfPlaying(section)
     }
 
+    func openTime() {
+        popover = nil
+        showsTime = true
+    }
+
     func openMetronome() {
         focus = tuned
         popover = nil

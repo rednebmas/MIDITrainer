@@ -65,4 +65,25 @@ final class LessonBookTests: XCTestCase {
         book.set(covered: 2, for: chorus)
         XCTAssertTrue(book.progress(of: chorus).isPassed)
     }
+
+    func testPlayedTimeIsKeptApartFromTimeWithTheSectionPlaying() throws {
+        let book = book()
+        let start = Date().addingTimeInterval(-60)
+        book.openLesson()
+        book.start(verse.id, kind: .section)
+        book.played(at: start, on: verse.id)
+        book.played(at: start.addingTimeInterval(3), on: verse.id)
+        book.played(at: start.addingTimeInterval(5), on: verse.id)
+        XCTAssertEqual(book.playTime().byTarget[verse.id], 5, "the run he is in counts before it ends")
+        book.played(at: start.addingTimeInterval(20), on: LessonPlayTime.freePlay)
+        book.stop(verse.id)
+        let sectionSeconds = book.seconds(on: verse.id)
+        book.stopEverything()
+        XCTAssertEqual(book.seconds(on: verse.id), sectionSeconds, "played time is not added to the section's time")
+        let again = self.book().playTime()
+        XCTAssertEqual(again.byTarget, [verse.id: 5], "a run of one key adds nothing")
+        XCTAssertEqual(again.played, 5)
+        XCTAssertGreaterThan(again.open, 0)
+        XCTAssertEqual(try history.stretches().filter { $0.stretch?.targetKind == .played }.count, 1)
+    }
 }

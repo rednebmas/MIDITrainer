@@ -35,9 +35,20 @@ Bundles reach the app through Memory Flash (`~/code/memoryflash/docs/lessons.md`
 - Key times: a CoreMIDI packet carries its own time. A Bluetooth key is placed by the keyboard's own clock (`BLEMIDIClock`), so a busy main thread or a late packet does not make a note late.
 - `Metronome` plays a `ClickTrack` on its own queue through a `ClickSink`: `MIDIClickSink` (notes to the keyboard, sent 8 ms early for Bluetooth) or `SpeakerClickSink` (this device's speaker, each click placed on its sample).
 
+## Time played
+
+The time pill at the top of the controls shows how long he has played tonight against the lesson's minutes, and opens the time panel (`LessonTimePanel`): time played on the lesson in all, a bar for each section and one for free play, and a bar for each night with the time the lesson was open under its date. The Lessons tab shows the time played across every lesson beside its title, and each lesson's time over the picture of its first page (`LessonPlayTotals`, `LessonPlayBadge`).
+
+- Played time is the keys he strikes with the lesson open, tempo keys left out, gathered into runs (`PlayedRuns`): a key less than 4 s after the one before stays in the run, and a longer gap ends it and is not counted. A run belongs to the section playing when its keys were struck, or to free play (`LessonPlayTime.freePlay`) when none was. Key times come from `TimedNoteSource.timedNotes`.
+- Open time is a stretch from when the lesson is on the screen until it closes or the app goes to the background.
+- A night runs until 4 AM, so playing past midnight stays on the same night (`LessonPlayTime.night`).
+- Both are kept as `time` results: a run of playing has `targetKind` `played` and the section or `free-play` as its target, and the lesson being open has `open` and the target `lesson`. Time with a section playing or a timer running keeps `section` and `timer`, and only those count for `LessonBook.seconds(on:)`. An older build cannot read the new kinds and leaves them out.
+
 ## Results
 
 `LessonBook` keeps each pass and each stretch of time in `lesson_result` (`LessonHistoryRepository`), and the tempo and click choice per section in `lesson_section_state`. `LessonResultsSync` posts results to Memory Flash `/lessons/results` and takes in the other device's, so both devices show the same dots. The coach reads them with `scripts/lesson-results.sh <email>` in the Memory Flash repo.
+
+Each run of playing and each time the lesson was open is a result too (see Time played).
 
 A pass records: tempo, click on or off, share, clean or not, how far his notes typically landed from the click (`offMs`, and signed in `leadMs`), the bars he missed, the metronome's settings, and, in a section that has him read ahead, how many beats were covered (`covered`, 0 when he had set none; left out everywhere else). The dots count clean passes at the tempo and with the number covered he is on (`LessonPass.isClean`).
 

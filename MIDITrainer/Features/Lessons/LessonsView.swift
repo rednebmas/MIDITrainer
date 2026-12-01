@@ -7,6 +7,7 @@ struct LessonsView: View {
     @EnvironmentObject private var keyboard: CoreMIDIAdapter
     @EnvironmentObject private var settingsStore: SettingsStore
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @StateObject private var totals = LessonPlayTotals.live()
 
     private var isCompact: Bool { sizeClass == .compact }
 
@@ -17,7 +18,7 @@ struct LessonsView: View {
             } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 28) {
-                        LessonsTitle()
+                        LessonsHeader()
                         shelf(library.shelf)
                     }
                     .padding(.horizontal, isCompact ? 20 : 40)
@@ -26,16 +27,23 @@ struct LessonsView: View {
                     .frame(maxWidth: 1024, alignment: .leading)
                     .frame(maxWidth: .infinity)
                 }
-                .refreshable { await library.refresh() }
+                .refreshable {
+                    await library.refresh()
+                    await totals.refresh()
+                }
             }
         }
+        .environmentObject(totals)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(Color(.systemGroupedBackground))
-        .task { await library.refresh() }
+        .task {
+            await library.refresh()
+            await totals.refresh()
+        }
         .onChange(of: cards.session) { _, session in
             if session == .signedIn { Task { await library.refresh() } }
         }
-        .fullScreenCover(item: $library.showing) { lesson in
+        .fullScreenCover(item: $library.showing, onDismiss: { Task { await totals.refresh() } }) { lesson in
             if let bundle = library.store.bundle(lesson.id) {
                 LessonPageView(lesson: bundle, store: library.store, keyboard: keyboard, settingsStore: settingsStore)
                     .id(lesson.id)
@@ -61,6 +69,51 @@ struct LessonsTitle: View {
     }
 }
 
+/// The title, with the time played across every lesson beside it.
+struct LessonsHeader: View {
+    @EnvironmentObject private var totals: LessonPlayTotals
+
+    var body: some View {
+        HStack(spacing: 16) {
+            LessonsTitle()
+            Spacer(minLength: 0)
+            if totals.played > 0 {
+                HStack(spacing: 10) {
+                    Image(systemName: "music.note").font(.system(size: 17, weight: .bold)).foregroundStyle(LessonInk.blue)
+                    Text("\(LessonTime.clock(totals.played)) played").font(LessonInk.rounded(18)).monospacedDigit()
+                }
+                .padding(.leading, 16)
+                .padding(.trailing, 20)
+                .frame(height: 48)
+                .background(Color(.secondarySystemGroupedBackground), in: Capsule())
+            }
+        }
+    }
+}
+
+/// The time played in a lesson, over the picture of its first page.
+struct LessonPlayBadge: View {
+    @EnvironmentObject private var totals: LessonPlayTotals
+    let lessonId: String
+
+    var body: some View {
+        if let time = totals.byLesson[lessonId], time.played > 0 {
+            HStack(spacing: 6) {
+                Text(LessonTime.clock(time.played)).fontWeight(.bold)
+                if time.playedNights > 1 {
+                    Text("· \(time.playedNights) nights").fontWeight(.medium).opacity(0.85)
+                }
+            }
+            .font(.system(size: 13, design: .rounded))
+            .monospacedDigit()
+            .foregroundStyle(LessonInk.paper)
+            .padding(.horizontal, 10)
+            .frame(height: 26)
+            .background(LessonInk.badge, in: Capsule())
+        }
+    }
+}
+
 /// The lesson to play now, large, with its first page.
 struct LessonHeroView: View {
     @EnvironmentObject private var library: LessonLibrary
@@ -76,6 +129,7 @@ struct LessonHeroView: View {
                 LessonThumbnail(lessonId: lesson.id, width: 232)
                     .frame(width: isCompact ? 116 : 232, height: isCompact ? 150 : 300)
                     .lessonPaper()
+                    .overlay(alignment: .bottomLeading) { LessonPlayBadge(lessonId: lesson.id).padding(isCompact ? 6 : 10) }
                 VStack(alignment: .leading, spacing: 10) {
                     Text((isTonight ? "Tonight · " : "") + LessonDates.short(lesson.date))
                         .font(.system(size: 15, weight: .semibold))
@@ -128,6 +182,7 @@ struct LessonRowsView: View {
             LessonThumbnail(lessonId: lesson.id, width: 218)
                 .aspectRatio(218.0 / 282, contentMode: .fit)
                 .lessonPaper()
+                .overlay(alignment: .bottomLeading) { LessonPlayBadge(lessonId: lesson.id).padding(8) }
             Text(LessonDates.short(lesson.date)).font(.system(size: 13, weight: .semibold)).foregroundStyle(LessonInk.softLabel)
             Text(lesson.title).font(.system(size: 16, weight: .semibold)).multilineTextAlignment(.leading)
         }

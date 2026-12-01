@@ -24,13 +24,17 @@ struct LessonPageView: View {
         }
         .statusBarHidden()
         .persistentSystemOverlays(.hidden)
-        .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
+        .onAppear {
+            UIApplication.shared.isIdleTimerDisabled = true
+            model.arrive()
+        }
         .onDisappear {
             UIApplication.shared.isIdleTimerDisabled = false
             model.leave()
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .background { model.stop() }
+            if phase == .background { model.pause() }
+            if phase == .active { model.arrive() }
         }
     }
 
@@ -101,14 +105,14 @@ struct LessonChromeView: View {
                     .padding(.trailing, 12)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
             }
-            if let card = model.card, !model.showsMetronome {
+            if let card = model.card, !model.showsMetronome, !model.showsTime {
                 PassedCardView(model: model, card: card)
                     .padding(.top, 82)
                     .padding(.horizontal, 16)
                     .frame(maxHeight: .infinity, alignment: .top)
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
-            if let offer = model.offer, !model.showsControls, !model.showsMetronome {
+            if let offer = model.offer, !model.showsControls, !model.showsMetronome, !model.showsTime {
                 SlowerTempoToast(model: model, offer: offer)
                     .padding(.bottom, 26)
                     .padding(.horizontal, 16)
@@ -126,10 +130,19 @@ struct LessonChromeView: View {
                     .frame(maxHeight: .infinity, alignment: .bottom)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
+            if model.showsTime {
+                Color.black.opacity(0.1).ignoresSafeArea().onTapGesture { model.showsTime = false }
+                LessonTimePanel(model: model)
+                    .padding(.top, 76)
+                    .padding(.horizontal, 16)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
         }
         .animation(.easeOut(duration: 0.35), value: model.card)
         .animation(.easeOut(duration: 0.35), value: model.offer)
         .animation(.easeOut(duration: 0.2), value: model.showsControls)
         .animation(.easeOut(duration: 0.25), value: model.showsMetronome)
+        .animation(.easeOut(duration: 0.25), value: model.showsTime)
     }
 }

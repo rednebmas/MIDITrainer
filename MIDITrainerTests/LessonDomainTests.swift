@@ -87,12 +87,11 @@ final class LessonDomainTests: XCTestCase {
         XCTAssertNil(SlowerTempoOffer(recent: short.map { _ in pass(clean: false, tempo: 62, clickOn: false) }, tempo: 62))
     }
 
-    func testOverlappingStretchesAreCountedOnce() {
-        let start = Date(timeIntervalSince1970: 1000)
-        let total = LessonTime.total([(start, 60), (start.addingTimeInterval(30), 60), (start.addingTimeInterval(200), 10)])
-        XCTAssertEqual(total, 100)
+    func testClockShowsHoursOnlyOnceThereIsOne() {
         XCTAssertEqual(LessonTime.clock(612), "10:12")
         XCTAssertEqual(LessonTime.clock(0), "0:00")
+        XCTAssertEqual(LessonTime.clock(3600 + 5 * 60 + 40), "1:05:40")
+        XCTAssertEqual(LessonTime.minutes(28 * 60 + 20), "28 min")
     }
 
     func testALinkNamesItsNight() {

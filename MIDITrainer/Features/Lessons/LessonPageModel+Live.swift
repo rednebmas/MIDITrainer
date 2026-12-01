@@ -16,7 +16,8 @@ extension LessonPageModel {
         let model = LessonPageModel(
             lesson: lesson, pages: LessonPages(url: store.file(lesson.pdf, ofLesson: lesson.id)), book: liveBook(for: lesson),
             player: player, metronome: metronome, chat: LessonChat(), settingsStore: settingsStore,
-            connectedInputs: keyboard.connectedInputsPublisher, tempoKeys: keys.compactMap(tempoKey).eraseToAnyPublisher()
+            connectedInputs: keyboard.connectedInputsPublisher, notes: notes,
+            tempoKeys: keys.compactMap(tempoKey).eraseToAnyPublisher()
         )
         #if DEBUG
         model.demo = LessonDemo.ifRequested(for: model, keyboard: keyboard)
