@@ -99,6 +99,20 @@ final class LessonDomainTests: XCTestCase {
         XCTAssertEqual(CleanStreak.Mark(count: 1, name: "Minor section").title, "Clean pass")
     }
 
+    func testTheDotsOnRepeatFillWithTheStreakAndStayFullUntilTheNextCleanPass() {
+        var streak = CleanStreak()
+        var dots: [Int] = []
+        for clean in [true, true, true, true, false, true] {
+            _ = streak.take(clean: clean, goal: 3)
+            dots.append(streak.dots(goal: 3).filled)
+        }
+        XCTAssertEqual(dots, [1, 2, 3, 1, 0, 1])
+        XCTAssertEqual(CleanStreak().dots(goal: 3).needed, 3)
+        var full = CleanStreak()
+        (0..<3).forEach { _ in _ = full.take(clean: true, goal: 3) }
+        XCTAssertTrue(full.dots(goal: 3).isPassed)
+    }
+
     func testClockShowsHoursOnlyOnceThereIsOne() {
         XCTAssertEqual(LessonTime.clock(612), "10:12")
         XCTAssertEqual(LessonTime.clock(0), "0:00")

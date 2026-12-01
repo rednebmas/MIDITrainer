@@ -23,4 +23,10 @@ nonisolated struct CleanStreak: Equatable, Sendable {
         count = clean ? count + 1 : 0
         return goal > 0 && count > 0 && count.isMultiple(of: goal) ? count : nil
     }
+
+    /// The dots while bars repeat: one for each pass of `goal`, filling as the streak builds. A streak that
+    /// reached it stays full until the next clean pass starts a new row.
+    func dots(goal: Int) -> SectionProgress {
+        SectionProgress(needed: goal, done: count == 0 ? 0 : (count - 1) % goal + 1)
+    }
 }
