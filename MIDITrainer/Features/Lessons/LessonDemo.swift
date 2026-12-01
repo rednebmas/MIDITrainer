@@ -39,7 +39,7 @@ final class LessonDemo {
     #endif
     private static let graceLeadBeats = 0.15
     private static let missedBar = 2
-    private static let lateBars = 2.0
+    private static let lateBars = 2
     private static let keysDelay = 4.0
 
     private let style: Style
@@ -101,7 +101,7 @@ final class LessonDemo {
         guard let player = model?.player, let run = player.run else { return }
         connect()
         let notes = run.notes.filter(\.isTarget).filter(isPlayed)
-        let loop = player.loop.map { style == .late ? $0.delayed(byBeats: Self.lateBars * $0.beatsPerBar) : $0 }
+        let loop = player.loop.map { style == .late ? $0.delayed(byBars: Self.lateBars) : $0 }
         playing = Task { [weak self] in
             if let loop { await self?.play(notes, on: loop) } else { await self?.playInOrder(notes) }
         }

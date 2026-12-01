@@ -2,7 +2,8 @@ import Foundation
 
 /// Judges a run played to the click: a note counts when it lands in time, and a pass ends with the loop.
 /// His first notes are the start: until he comes in, after the count-in or after a time through in which he
-/// played nothing, the loop waits a bar at a time. Once he is in it never waits.
+/// played nothing, the loop waits a bar at a time. Once he is in it never waits, but he can start it again:
+/// after a bar in which he missed a note, the section's first notes make the bar he strikes them in the first.
 nonisolated struct TimedJudge: RunJudge {
     /// The page scrolls to a new line this many beats before the music reaches it, so he can read ahead.
     private static let lineLeadBeats = 1.0
@@ -11,6 +12,8 @@ nonisolated struct TimedJudge: RunJudge {
     /// The page turns this many beats before the music reaches the next one.
     private let pageLeadBeats: Double
     private let base: LessonTake
+    /// The section's first notes, which are struck together.
+    private let opening: [LessonNote]
     private let verifier: LessonVerifier
     private var hits = LessonHits()
     private var judged = 0
@@ -22,6 +25,8 @@ nonisolated struct TimedJudge: RunJudge {
         self.loop = loop
         self.pageLeadBeats = pageLeadBeats
         base = take
+        let firstBeat = take.targets.map(\.beat).min()
+        opening = take.targets.filter { $0.beat == firstBeat }
         self.verifier = verifier
     }
 
@@ -29,6 +34,7 @@ nonisolated struct TimedJudge: RunJudge {
 
     mutating func strike(_ midi: Int, at time: TimeInterval) -> [JudgedPass] {
         wait(until: time)
+        startAgain(with: midi, at: time)
         isWaiting = false
         hits.strike(midi: midi, at: time)
         refresh(at: time)
@@ -88,11 +94,40 @@ nonisolated struct TimedJudge: RunJudge {
 
     /// Moves the loop on by every whole bar that has gone by since his first note was due.
     private mutating func wait(until time: TimeInterval) {
-        guard isWaiting else { return }
-        let firstNote = (base.targets.map(\.beat).min() ?? loop.firstBeat) - loop.firstBeat
+        let bars = barsGoneBy(at: time)
+        if isWaiting, bars >= 1 { loop = loop.delayed(byBars: bars) }
+    }
+
+    /// How many whole bars have gone by since his first note was due in the time through he is on.
+    private func barsGoneBy(at time: TimeInterval) -> Int {
+        let firstNote = (opening.first?.beat ?? loop.firstBeat) - loop.firstBeat
         let due = Double(judged) * loop.length + firstNote - LessonHits.graceLeadBeats - reach
-        let bars = ((loop.loopBeat(at: time) - due) / loop.beatsPerBar).rounded(.down)
-        if bars >= 1 { loop = loop.delayed(byBeats: bars * loop.beatsPerBar) }
+        return Int(((loop.loopBeat(at: time) - due) / loop.beatsPerBar).rounded(.down))
+    }
+
+    /// Playing the start again starts the music again. After a bar in which he missed a note, a key that counts
+    /// for nothing where the music is, and would be one of the first notes if the bar it falls in were the
+    /// first, makes that bar the first. The run he left is dropped, as it is with the click off.
+    private mutating func startAgain(with midi: Int, at time: TimeInterval) {
+        let bars = barsGoneBy(at: time)
+        guard !isWaiting, base.bars.indices.contains(bars - 1), missed(base.bars[bars - 1]) else { return }
+        let top = loop.delayed(byBars: bars)
+        let isWrongHere = lit(by: midi, at: time, on: loop).isEmpty
+        if isWrongHere, !lit(by: midi, at: time, on: top).isDisjoint(with: opening.map(\.id)) { loop = top }
+    }
+
+    /// Whether he missed a written note of `bar`: wrong, late or not played.
+    private func missed(_ bar: LessonBar) -> Bool {
+        base.targets.contains { $0.bar == bar.number && !green.contains($0.id) }
+    }
+
+    /// The notes a key struck at `time` turns green by itself on `loop`, in whichever time through it belongs to.
+    private func lit(by midi: Int, at time: TimeInterval, on loop: LessonLoop) -> Set<String> {
+        var lone = LessonHits()
+        lone.strike(midi: midi, at: time)
+        let beat = loop.loopBeat(at: time)
+        let passes = Set([beat - reach, beat + LessonHits.graceLeadBeats + reach].map(loop.pass(atLoopBeat:)))
+        return Set(passes.flatMap { verifier.verify(base.with(played: lone.played(inPass: $0, of: loop, window: base.window))).green })
     }
 
     private mutating func refresh(at time: TimeInterval) {

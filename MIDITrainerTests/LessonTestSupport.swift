@@ -22,6 +22,10 @@ enum LessonFixtures {
         )
     }
 
+    static func bar(_ number: Int, beat: Double, beats: Double, page: Int = 1) -> LessonBar {
+        LessonBar(number: number, beat: beat, beats: beats, page: page, rect: LessonRect(x: 0, y: 0, width: 0, height: 0))
+    }
+
     static func take(
         _ notes: [LessonNote], _ played: [(Int, Double?)], clickOn: Bool = true, params: JSONValue = .object([:])
     ) -> LessonTake {

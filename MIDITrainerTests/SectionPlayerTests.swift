@@ -101,6 +101,21 @@ final class SectionPlayerTests: XCTestCase {
         XCTAssertEqual(player.covered, [])
     }
 
+    func testComingBackInOnTheFirstBarOfBarsOnRepeatStartsThemAgainThere() async {
+        player.start(section, tempo: 60, clickOn: true, selection: BarSelection(sectionId: section.id, from: 1, to: 2))
+        keys.send(TimedNote(note: 64, velocity: 80, time: 104.5))
+        await waitFor { self.player.green == ["n3"] }
+        now = 116.4
+        player.tick()
+        XCTAssertEqual(finished.count, 1, "bar 1 and nothing of bar 2, then the loop came round and he sat a bar out")
+        now = 116.6
+        keys.send(TimedNote(note: 67, velocity: 80, time: 116.5))
+        keys.send(TimedNote(note: 64, velocity: 80, time: 116.51))
+        await waitFor { self.player.green == ["n3", "n4"] }
+        XCTAssertEqual(player.musicBar?.number, 1, "the loop had bar 2 here, and his bar 1 made it the first")
+        XCTAssertEqual(player.run?.pass, 2)
+    }
+
     func testBarsOnRepeatLoopOnlyThoseBars() throws {
         let bars = BarSelection(sectionId: section.id, from: 2, to: 3)
         player.start(section, tempo: 60, clickOn: true, selection: bars)
