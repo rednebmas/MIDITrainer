@@ -11,8 +11,10 @@ struct PracticeView: View {
     @State private var showingAccuracyHistory = false
     @State private var showingCardHistory = false
     @State private var bluetoothPickerBaselineEndpoints: Set<MIDIUniqueID> = []
+    let isSelected: Bool
 
-    init(midiService: MIDIService, settingsStore: SettingsStore, learningDeck: LearningDeckStore) {
+    init(midiService: MIDIService, settingsStore: SettingsStore, learningDeck: LearningDeckStore, isSelected: Bool) {
+        self.isSelected = isSelected
         _model = StateObject(wrappedValue: PracticeModel(midiService: midiService, settingsStore: settingsStore, learningDeck: learningDeck))
     }
 
@@ -58,8 +60,7 @@ struct PracticeView: View {
         }) {
             BluetoothMIDISheet(model: model)
         }
-        .onAppear { model.setVisible(true) }
-        .onDisappear { model.setVisible(false) }
+        .onChange(of: isSelected, initial: true) { _, selected in model.setVisible(selected) }
         .onChange(of: model.availableOutputs) { _, _ in dismissBluetoothPickerIfNewEndpoint() }
         .onChange(of: model.availableInputs) { _, _ in dismissBluetoothPickerIfNewEndpoint() }
         .alert("MIDI output not available", isPresented: $showingMissingOutput) {

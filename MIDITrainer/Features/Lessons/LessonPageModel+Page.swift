@@ -73,13 +73,20 @@ extension LessonPageModel {
 
     // MARK: Bars on repeat
 
-    /// A drag across the music begins. Returns false when it did not start on a bar.
+    func hasBar(atX x: Double, y: Double) -> Bool {
+        bar(atX: x, y: y) != nil
+    }
+
+    /// A drag or a long press on the music begins. Returns false when it did not start on a bar.
     func beginSelection(atX x: Double, y: Double) -> Bool {
-        let preferred = [runningSection, focus].compactMap { $0 }
-        guard let found = lesson.bar(atX: x, y: y, onPage: page, preferring: preferred) else { return false }
+        guard let found = bar(atX: x, y: y) else { return false }
         dragOrigin = (found.section, found.bar.number)
         selection = BarSelection(sectionId: found.section.id, from: found.bar.number, to: found.bar.number)
         return true
+    }
+
+    private func bar(atX x: Double, y: Double) -> (section: LessonSection, bar: LessonBar)? {
+        lesson.bar(atX: x, y: y, onPage: page, preferring: [runningSection, focus].compactMap { $0 })
     }
 
     func extendSelection(toX x: Double, y: Double) {

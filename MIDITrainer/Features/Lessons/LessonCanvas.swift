@@ -39,6 +39,7 @@ final class LessonCanvasView: UIView, UIGestureRecognizerDelegate {
     private let greenLayer = CAShapeLayer()
     private let coverLayer = CAShapeLayer()
     private lazy var drag = UIPanGestureRecognizer(target: self, action: #selector(dragged))
+    private lazy var hold = UILongPressGestureRecognizer(target: self, action: #selector(held))
     private var isSelecting = false
     private let tick = UISelectionFeedbackGenerator()
 
@@ -53,6 +54,8 @@ final class LessonCanvasView: UIView, UIGestureRecognizerDelegate {
         addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped)))
         drag.delegate = self
         addGestureRecognizer(drag)
+        hold.delegate = self
+        addGestureRecognizer(hold)
     }
 
     required init?(coder: NSCoder) { nil }
@@ -112,28 +115,41 @@ final class LessonCanvasView: UIView, UIGestureRecognizerDelegate {
         model?.tapped(atX: fraction(tap.location(in: self)).x)
     }
 
-    /// Only a sideways drag is ours, so a tall page can still be scrolled up and down. UIKit asks this of the
-    /// scroll view's own drag too, which must always be let through.
+    /// Only a sideways drag is ours, so a tall page can still be scrolled up and down, and only a long press on a
+    /// bar. UIKit asks this of the scroll view's own drag too, which must always be let through.
     override func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
+        if recognizer === hold {
+            let here = fraction(hold.location(in: self))
+            return model?.hasBar(atX: here.x, y: here.y) ?? false
+        }
         guard recognizer === drag else { return true }
         let velocity = drag.velocity(in: self)
         return abs(velocity.x) > abs(velocity.y)
     }
 
     @objc private func dragged(_ drag: UIPanGestureRecognizer) {
-        let here = fraction(drag.location(in: self))
-        switch drag.state {
+        if [.ended, .cancelled].contains(drag.state), !isSelecting { swiped(drag) }
+        select(drag.state, from: drag.location(in: self) - drag.translation(in: self), to: drag.location(in: self))
+    }
+
+    @objc private func held(_ hold: UILongPressGestureRecognizer) {
+        let here = hold.location(in: self)
+        select(hold.state, from: here, to: here)
+    }
+
+    private func select(_ state: UIGestureRecognizer.State, from start: CGPoint, to here: CGPoint) {
+        switch state {
         case .began:
-            let start = drag.location(in: self) - drag.translation(in: self)
-            isSelecting = model?.beginSelection(atX: fraction(start).x, y: fraction(start).y) ?? false
+            let start = fraction(start)
+            isSelecting = model?.beginSelection(atX: start.x, y: start.y) ?? false
             if isSelecting {
                 tick.selectionChanged()
-                extendSelection(to: here)
+                extendSelection(to: fraction(here))
             }
         case .changed:
-            if isSelecting { extendSelection(to: here) }
+            if isSelecting { extendSelection(to: fraction(here)) }
         case .ended, .cancelled:
-            isSelecting ? model?.endSelection() : swiped(drag)
+            if isSelecting { model?.endSelection() }
             isSelecting = false
         default:
             break
