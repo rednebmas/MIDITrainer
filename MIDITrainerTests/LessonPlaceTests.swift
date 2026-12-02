@@ -42,6 +42,19 @@ final class LessonPlaceTests: XCTestCase {
         XCTAssertNil(open(lesson).selection)
     }
 
+    func testASectionsButtonIsOnThePageItsBarsOnRepeatAreOn() {
+        let model = open(other)
+        let comping = other.section("score-4")!, tune = other.section("score-5")!
+        XCTAssertFalse(model.sections(onPage: 2).contains(comping), "its button is beside its first line, on page 1")
+        model.selection = BarSelection(sectionId: comping.id, from: 9, to: 12)
+        XCTAssertTrue(model.sections(onPage: 2).contains(comping))
+        XCTAssertEqual(model.anchor(of: comping, onPage: 2).page, 2)
+        XCTAssertEqual(model.anchor(of: comping, onPage: 1), comping.anchor, "none of the bars are on page 1")
+        XCTAssertEqual(model.anchor(of: tune, onPage: 3), tune.anchor, "another section's bars move nothing")
+        model.clearSelection()
+        XCTAssertFalse(model.sections(onPage: 2).contains(comping))
+    }
+
     func testEachLessonKeepsItsOwnPlace() {
         open(lesson).selection = BarSelection(sectionId: "score-1", from: 5, to: 8)
         let second = open(other)

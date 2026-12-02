@@ -12,7 +12,8 @@ struct SectionStackView: View {
     private var isRunning: Bool { model.runningSection?.id == section.id }
 
     var body: some View {
-        MarginStack(anchor: section.anchor, layout: layout, lesson: model.lesson, face: button, details: details)
+        let anchor = model.anchor(of: section, onPage: model.page)
+        MarginStack(anchor: anchor, layout: layout, lesson: model.lesson, face: button, details: details)
     }
 
     private func button(size: CGFloat) -> some View {
