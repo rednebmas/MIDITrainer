@@ -23,7 +23,7 @@ struct BarSelectionView: View {
             }
         }
         .allowsHitTesting(false)
-        .animation(.easeOut(duration: 0.15), value: model.selection == nil)
+        .animation(.easeOut(duration: 0.25), value: model.selection == nil)
         .animation(.easeInOut(duration: 0.3), value: streak)
         .showing(streakOf: model, in: $streak)
     }
