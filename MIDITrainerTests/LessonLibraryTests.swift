@@ -11,6 +11,7 @@ final class LessonLibraryTests: XCTestCase {
         var failure: Error?
 
         func lessons() async throws -> [LessonSummary] {
+            try Task.checkCancellation()
             if let failure { throw failure }
             return listed
         }
@@ -63,6 +64,29 @@ final class LessonLibraryTests: XCTestCase {
         await library.refresh()
         XCTAssertEqual(remote.fetched, ["2026-12-07", "2026-12-08", "2026-12-08"])
         XCTAssertEqual(library.lessons.last?.hash, "newer")
+    }
+
+    func testAPullThatSwiftUICancelsStillFetches() async {
+        remote.listed = [summary("2026-12-07")]
+        let library = library()
+        let pull = Task { await library.refresh() }
+        pull.cancel()
+        await pull.value
+        XCTAssertEqual(library.lessons.map(\.id), ["2026-12-07"])
+        XCTAssertFalse(library.couldNotRefresh)
+    }
+
+    func testAPullDuringARefreshWaitsForIt() async {
+        remote.listed = [summary("2026-12-07")]
+        let library = LessonLibrary(store: store, remote: remote, hasLogin: {
+            await Task.yield()
+            return true
+        }, defaults: defaults)
+        let arriving = Task { await library.refresh() }
+        await Task.yield()
+        await library.refresh()
+        XCTAssertEqual(library.lessons.map(\.id), ["2026-12-07"])
+        await arriving.value
     }
 
     func testALessonTheCoachRemovedLeavesTheDevice() async {

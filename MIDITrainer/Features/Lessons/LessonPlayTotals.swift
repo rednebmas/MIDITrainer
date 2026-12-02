@@ -8,6 +8,7 @@ final class LessonPlayTotals: ObservableObject {
 
     private let history: LessonHistoryRepository
     private let sync: LessonResultsSync
+    private let refreshing = SharedRun()
 
     init(history: LessonHistoryRepository, sync: LessonResultsSync) {
         self.history = history
@@ -22,8 +23,11 @@ final class LessonPlayTotals: ObservableObject {
     var played: Double { byLesson.values.map(\.played).reduce(0, +) }
 
     func refresh() async {
-        load()
-        if await sync.sync() { load() }
+        await refreshing.run { [weak self] in
+            guard let self else { return }
+            load()
+            if await sync.sync() { load() }
+        }
     }
 
     func load() {

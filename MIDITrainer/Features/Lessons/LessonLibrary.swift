@@ -18,6 +18,7 @@ final class LessonLibrary: ObservableObject {
     private let remote: LessonRemote
     private let hasLogin: () async -> Bool
     private let defaults: UserDefaults
+    private let refreshing = SharedRun()
 
     init(
         store: LessonStore = .live, remote: LessonRemote = MemoryFlashLessonRemote(),
@@ -35,8 +36,13 @@ final class LessonLibrary: ObservableObject {
         LessonShelf(lessons: lessons, today: PracticeDay.identifier())
     }
 
+    /// Asks Memory Flash what changed. A pull to refresh, the app coming to the front and a calendar link all
+    /// call this; a call made while a refresh runs waits for it.
     func refresh() async {
-        guard !isRefreshing else { return }
+        await refreshing.run { [weak self] in await self?.fetch() }
+    }
+
+    private func fetch() async {
         isRefreshing = true
         defer { isRefreshing = false }
         guard await hasLogin() else { return needsLogin = true }

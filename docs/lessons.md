@@ -9,7 +9,8 @@ The piano coach in the brain repo writes each lesson as a bundle: `lesson.pdf`, 
 Bundles reach the app through Memory Flash (`~/code/memoryflash/docs/lessons.md`):
 
 - `scripts/lesson-bundles.sh <email> <folder>` in the Memory Flash repo uploads bundles for an account, `--list` shows what is stored and `--remove <id>` deletes one.
-- `LessonLibrary` asks `GET /lessons` when the tab opens and when the app comes to the front, downloads any lesson whose hash changed, and drops lessons the server no longer lists. It asks nothing when no Memory Flash login is stored.
+- `LessonLibrary` asks `GET /lessons` when the tab opens, when the app comes to the front and on a pull to refresh, downloads any lesson whose hash changed, and drops lessons the server no longer lists. It asks nothing when no Memory Flash login is stored.
+- A refresh runs in a task of its own that every caller waits on (`SharedRun`), and so does the played-time sync. SwiftUI cancels a pull to refresh when the list redraws, and the refresh itself redraws it, so a request made in the pull's own task was cancelled before it left the device (URL error -999): on 2026-12-02 two pulls on the iPad asked the server nothing, and only relaunching the app fetched the changed lesson.
 - `LessonStore` keeps each lesson in `Application Support/Lessons/<id>/`, so lessons open with no network.
 
 ## The page
