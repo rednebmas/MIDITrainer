@@ -80,6 +80,7 @@ struct LessonAskView: View {
 
     private func send() {
         let context = model.questionContext
+        isTyping = false
         Task { await chat.send(about: context) }
     }
 }
