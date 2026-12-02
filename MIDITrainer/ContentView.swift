@@ -20,7 +20,7 @@ struct ContentView: View {
 
     var body: some View {
         TabView(selection: $tab) {
-            PracticeView(midiService: midiService, settingsStore: settingsStore, learningDeck: learningDeck)
+            PracticeView(midiService: midiService, settingsStore: settingsStore, learningDeck: learningDeck, isSelected: tab == .practice)
                 .tabItem {
                     Label("Practice", systemImage: "pianokeys")
                 }
