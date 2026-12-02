@@ -31,6 +31,8 @@ nonisolated struct LessonSection: Codable, Equatable, Identifiable, Sendable {
     let anchor: LessonAnchor
     let bars: [LessonBar]
     let notes: [LessonNote]
+    /// What is drawn with the notes and takes their color. A bundle written before they were marked has none.
+    let marks: [LessonMark]?
     /// Where each beat sits on the page. A bundle written before beats could be covered has none.
     let columns: [LessonColumn]?
     /// How many beats are covered while he plays, counting from the one the music is on, when the lesson
