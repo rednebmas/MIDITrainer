@@ -111,6 +111,7 @@ struct LessonChromeView: View {
                     .padding(.top, model.showsControls ? 76 : 30)
                     .padding(.trailing, 12)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                    .transition(.opacity)
             }
             if let card = model.card, !model.showsMetronome, !model.showsTime {
                 PassedCardView(model: model, card: card)
@@ -151,6 +152,7 @@ struct LessonChromeView: View {
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
         }
+        .animation(BarSelectionView.fade, value: model.selection == nil)
         .animation(.easeOut(duration: 0.35), value: model.card)
         .animation(.easeOut(duration: 0.35), value: model.offer)
         .animation(.easeOut(duration: 0.2), value: model.showsControls)
