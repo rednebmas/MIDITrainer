@@ -6,6 +6,7 @@ import SwiftUI
 /// while a streak of clean passes is shown.
 struct BarSelectionView: View {
     private static let dimming = 0.72
+    static let fade = Animation.easeOut(duration: 0.25)
 
     @ObservedObject var model: LessonPageModel
     let layout: LessonPageLayout
@@ -23,7 +24,7 @@ struct BarSelectionView: View {
             }
         }
         .allowsHitTesting(false)
-        .animation(.easeOut(duration: 0.25), value: model.selection == nil)
+        .animation(Self.fade, value: model.selection == nil)
         .animation(.easeInOut(duration: 0.3), value: streak)
         .showing(streakOf: model, in: $streak)
     }
