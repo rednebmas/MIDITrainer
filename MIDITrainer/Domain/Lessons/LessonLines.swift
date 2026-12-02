@@ -25,6 +25,15 @@ nonisolated extension LessonSection {
     /// How far before its first bar a line's own start line reaches, as a share of the page's width.
     var startLineReach: Double { Self.headsToTheStartLine * noteHeadWidth }
 
+    /// How far down its first line of music the section's button stands, as a share of that line's height:
+    /// level with the staves he plays. Nil when the button is not beside its own music, as for a step that
+    /// borrows a score's bars and has its button at its line of text.
+    var anchorLevel: Double? {
+        guard let line = bars.first, line.page == anchor.page else { return nil }
+        let level = (anchor.y - line.rect.y) / line.rect.height
+        return (0...1).contains(level) ? level : nil
+    }
+
     func lines(onPage page: Int) -> [LessonRect] {
         LessonRect.runs(of: bars.filter { $0.page == page }.map(\.rect))
     }

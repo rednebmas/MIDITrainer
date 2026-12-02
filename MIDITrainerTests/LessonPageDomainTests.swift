@@ -71,6 +71,28 @@ final class LessonPageDomainTests: XCTestCase {
         XCTAssertTrue(LessonPageLayout(container: CGSize(width: 1366, height: 1024), aspect: 792.0 / 612).scrolls)
     }
 
+    func testASectionsButtonStandsBesideTheFirstLineOfItsBarsOnRepeat() throws {
+        let comping = lesson.section("score-4")!
+        let anchor = { (from: Int, to: Int, page: Int) in
+            BarSelection(sectionId: comping.id, from: from, to: to).anchor(of: comping, onPage: page)
+        }
+        XCTAssertEqual(try XCTUnwrap(anchor(2, 3, 1)).y, comping.anchor.y, accuracy: 1e-9, "bars of its first line leave it where it is")
+        let line = try XCTUnwrap(comping.bar(numbered: 9)).rect
+        let moved = try XCTUnwrap(anchor(10, 14, 2))
+        XCTAssertEqual(moved, LessonAnchor(page: 2, x: comping.anchor.x, y: moved.y))
+        XCTAssertEqual((moved.y - line.y) / line.height, try XCTUnwrap(comping.anchorLevel), accuracy: 1e-9, "level with the staves he plays")
+        XCTAssertGreaterThan(moved.y, line.y + line.height / 2, "which are under the singer's")
+        XCTAssertEqual(try XCTUnwrap(anchor(3, 6, 2)).y, try XCTUnwrap(anchor(5, 5, 2)).y, "bars that came from the page before")
+        XCTAssertNil(anchor(10, 14, 1), "none of them on that page")
+        XCTAssertNil(BarSelection(sectionId: "score-5", from: 1, to: 2).anchor(of: comping, onPage: 1), "another section's bars")
+    }
+
+    func testAButtonAtALineOfTextStaysThereWhileBorrowedBarsRepeat() {
+        let step = borrowed.section("step-2")!
+        XCTAssertNil(step.anchorLevel)
+        XCTAssertNil(BarSelection(sectionId: step.id, from: 5, to: 8).anchor(of: step, onPage: 1), "the score's own button is beside that line")
+    }
+
     func testTimersOnAPageShareTheSizeThatFitsTheTightestOfThem() {
         let layout = LessonPageLayout(container: CGSize(width: 1024, height: 1366), aspect: 792.0 / 612)
         let lines = { (points: Double) in [0.2, 0.2 + points / 792, 0.5].map { LessonAnchor(page: 1, x: 0.07, y: $0) } }

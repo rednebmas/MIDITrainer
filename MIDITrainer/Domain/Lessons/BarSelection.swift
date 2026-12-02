@@ -37,6 +37,16 @@ nonisolated struct BarSelection: Equatable, Sendable {
         LessonRect.runs(of: bars(of: section).filter { $0.page == page }.map(\.rect))
     }
 
+    /// Where the section's button stands on `page` while these bars repeat: in the margin of the first line of
+    /// them there, as far down that line as its own anchor is down the section's first. Nil when none of them
+    /// are on the page, and for a section whose button is not beside its own music.
+    func anchor(of section: LessonSection, onPage page: Int) -> LessonAnchor? {
+        guard sectionId == section.id, let level = section.anchorLevel else { return nil }
+        return rects(of: section, onPage: page).first.map {
+            LessonAnchor(page: page, x: section.anchor.x, y: $0.y + level * $0.height)
+        }
+    }
+
     /// The part of `page` left bright while the bars are on repeat: each line's bars with their chord symbols
     /// and notes off the staff, and nothing of the next line, so the windows of adjacent lines join. Where the
     /// bars run on from one line to the next, what stands at those ends of the lines is lit too. At the two
