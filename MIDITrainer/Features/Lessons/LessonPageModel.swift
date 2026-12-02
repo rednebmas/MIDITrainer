@@ -78,8 +78,13 @@ final class LessonPageModel: ObservableObject {
 
     var runningSection: LessonSection? { player.run?.section }
 
+    /// Where a section's button stands on `page`: beside its bars on repeat when some are there, else at its anchor.
+    func anchor(of section: LessonSection, onPage page: Int) -> LessonAnchor {
+        selection?.anchor(of: section, onPage: page) ?? section.anchor
+    }
+
     func sections(onPage page: Int) -> [LessonSection] {
-        lesson.sections.filter { $0.anchor.page == page }
+        lesson.sections.filter { anchor(of: $0, onPage: page).page == page }
     }
 
     func timers(onPage page: Int) -> [LessonTimer] {
