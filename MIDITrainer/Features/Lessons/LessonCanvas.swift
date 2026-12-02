@@ -2,9 +2,9 @@ import SwiftUI
 import UIKit
 
 /// One page of the lesson, drawn from the PDF as vector at the screen's own resolution, with the notes he
-/// has played painted green over it, and a card over each beat he has to have read already. In the dark the
-/// sheet is inverted, white on black, and the green stays green. Taps and drags are reported as fractions of
-/// the page.
+/// has played painted green over it, their accidentals and stems with them, and a card over each beat he has
+/// to have read already. In the dark the sheet is inverted, white on black, and the green stays green. Taps
+/// and drags are reported as fractions of the page.
 struct LessonCanvas: UIViewRepresentable {
     @ObservedObject var model: LessonPageModel
 
@@ -16,9 +16,7 @@ struct LessonCanvas: UIViewRepresentable {
 
     func updateUIView(_ view: LessonCanvasView, context: Context) {
         view.show(page: model.page, of: model.pages)
-        view.green = model.lesson.sections.flatMap(\.notes)
-            .filter { $0.page == model.page && model.player.green.contains($0.id) }
-            .map(\.rect)
+        view.green = model.lesson.green(of: model.player.green, onPage: model.page)
         view.covered = LessonRect.runs(of: model.player.covered.filter { $0.page == model.page }.map(\.rect))
     }
 }
@@ -26,9 +24,12 @@ struct LessonCanvas: UIViewRepresentable {
 final class LessonCanvasView: UIView, UIGestureRecognizerDelegate {
     /// A note head's box is grown a little so the whole head changes color.
     private static let notePadding = 0.15
+    /// An accidental's or a stem's box is grown by this much, on a page 1024 points wide, to take in its soft
+    /// edge and the round ends of its lines.
+    private static let markPadding = 0.6
 
     weak var model: LessonPageModel?
-    var green: [LessonRect] = [] {
+    var green = LessonGreen() {
         didSet { if green != oldValue { layoutGreen() } }
     }
     var covered: [LessonRect] = [] {
@@ -96,11 +97,22 @@ final class LessonCanvasView: UIView, UIGestureRecognizerDelegate {
 
     private func layoutGreen() {
         let path = CGMutablePath()
-        for note in green {
-            let box = note.cgRect(in: bounds.size)
+        for head in green.heads {
+            let box = head.cgRect(in: bounds.size)
             path.addRect(box.insetBy(dx: -box.width * Self.notePadding, dy: -box.height * Self.notePadding))
         }
-        greenLayer.show(path)
+        let grown = -Self.markPadding * bounds.width / LessonPageLayout.designWidth
+        for mark in green.marks {
+            path.addRect(mark.cgRect(in: bounds.size).insetBy(dx: grown, dy: grown))
+        }
+        greenLayer.show(path.isEmpty ? path : path.subtracting(unturned))
+    }
+
+    /// A stem keeps its own color beside a green head until every note on it is green.
+    private var unturned: CGPath {
+        let path = CGMutablePath()
+        path.addRects(green.unturned.map { $0.cgRect(in: bounds.size) })
+        return path
     }
 
     private func layoutCovers() {
