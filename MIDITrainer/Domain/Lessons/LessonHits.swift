@@ -32,6 +32,11 @@ nonisolated struct LessonHits: Equatable, Sendable {
         !keys(from: pass, of: loop, window: window).isEmpty
     }
 
+    /// Whether he struck nothing from `start` up to `end`.
+    func isSilent(from start: TimeInterval, to end: TimeInterval) -> Bool {
+        !keys.contains { $0.time >= start && $0.time < end }
+    }
+
     mutating func forget(before pass: Int, of loop: LessonLoop) {
         let cutoff = loop.time(ofLoopBeat: Double(pass) * loop.length - loop.beatsPerBar)
         keys.removeAll { $0.time < cutoff }

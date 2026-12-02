@@ -22,7 +22,8 @@ final class LessonJudgeTests: XCTestCase {
     private func timed(_ notes: [LessonNote]) -> TimedJudge {
         var take = Fixtures.take(notes, [])
         take.bars = Set(notes.map(\.bar)).sorted().map { Fixtures.bar($0, beat: Double($0 - 1) * 4, beats: 4) }
-        let loop = LessonLoop(tempo: 60, beatsPerBar: 4, length: Double(take.bars.count) * 4, startingAt: 100)
+        let first = take.bars.first?.beat ?? 0
+        let loop = LessonLoop(tempo: 60, beatsPerBar: 4, firstBeat: first, length: Double(take.bars.count) * 4, startingAt: 100)
         return TimedJudge(loop: loop, take: take, verifier: WrittenNotesVerifier())
     }
 
@@ -369,6 +370,43 @@ final class LessonJudgeTests: XCTestCase {
         XCTAssertEqual(judge.green, ["d4", "g2", "d5", "e5"], "the low G is a wrong note in bar 3, and no more")
         XCTAssertEqual(try XCTUnwrap(judge.beat(at: 112.5)), 8.5, accuracy: 0.001)
         XCTAssertEqual(judge.strike(74, at: 113).map(\.leftAtBar), [nil], "and the pass ends on its last note")
+    }
+
+    /// Bars 1 to 3 of "Jingle Bells, the verse": bar 3 opens as bar 1 does. The first notes struck where they
+    /// are written again are bar 3, and so is every key after them.
+    func testAKeyAfterTheFirstNotesWhereTheyAreWrittenAgainNeverStartsTheMusicAgain() throws {
+        var judge = timed([
+            Fixtures.note("d4", 62, 0, 1), Fixtures.note("g2", 43, 0, 1), Fixtures.note("e4", 64, 4, 2),
+            Fixtures.note("d4b", 62, 8, 3), Fixtures.note("g2b", 43, 8, 3), Fixtures.note("b4", 71, 9, 3)
+        ])
+        play([(104, 62), (104.01, 43), (112, 62), (112.01, 43)], on: &judge)
+        XCTAssertEqual(judge.strike(71, at: 113).map(\.leftAtBar), [nil], "bar 3 to its last note, after sitting bar 2 out")
+        XCTAssertEqual(judge.green, ["d4", "g2", "d4b", "g2b", "b4"])
+        XCTAssertEqual(try XCTUnwrap(judge.beat(at: 113.5)), 9.5, accuracy: 0.001)
+    }
+
+    func testPastTheSecondBarTheStartAgainTakesABarOfSilenceFirst() throws {
+        var playing = timed(threeBars(third: 64))
+        _ = playing.strike(60, at: 104)
+        _ = playing.strike(61, at: 110)
+        XCTAssertEqual(playing.strike(60, at: 112), [], "he struck a key two beats before, so this is a wrong note in bar 3")
+        XCTAssertEqual(try XCTUnwrap(playing.beat(at: 112.5)), 8.5, accuracy: 0.001)
+
+        var rested = timed(threeBars(third: 64))
+        _ = rested.strike(60, at: 104)
+        _ = rested.strike(61, at: 107)
+        XCTAssertEqual(rested.strike(60, at: 112).map(\.leftAtBar), [3], "nothing for the whole of bar 2")
+    }
+
+    func testOnBarsOnRepeatTheSecondBarIsTheSecondOfThose() throws {
+        var judge = timed([Fixtures.note("a", 60, 16, 5), Fixtures.note("b", 62, 20, 6), Fixtures.note("c", 64, 24, 7)])
+        _ = judge.strike(61, at: 104)
+        _ = judge.strike(61, at: 107)
+        _ = judge.strike(60, at: 108)
+        XCTAssertEqual(judge.green, ["a"], "bar 6 is the second bar he is playing, so the start is followed at once")
+        _ = judge.strike(61, at: 115)
+        _ = judge.strike(60, at: 116)
+        XCTAssertEqual(try XCTUnwrap(judge.beat(at: 116.5)), 24.5, accuracy: 0.001, "bar 7 is the third, where a key a beat before makes it a wrong note")
     }
 
     /// Bars 1 and 2 of the 11-30 lesson on repeat at 60, with the keys Sam struck that night (MIDI capture,
