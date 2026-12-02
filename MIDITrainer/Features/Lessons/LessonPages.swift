@@ -7,13 +7,26 @@ nonisolated final class LessonPages {
     private nonisolated(unsafe) static let thumbnails = NSCache<NSString, UIImage>()
 
     let document: CGPDFDocument?
+    /// The PDF of each other voicing, by its name in the bundle.
+    private let voicings: [String: CGPDFDocument]
 
-    init(url: URL) {
+    init(url: URL, voicings: [String: URL] = [:]) {
         document = CGPDFDocument(url as CFURL)
+        self.voicings = voicings.compactMapValues { CGPDFDocument($0 as CFURL) }
+    }
+
+    /// The lesson's PDF and its voicings' PDFs, found with `file`.
+    convenience init(lesson: LessonBundle, file: (String) -> URL) {
+        self.init(url: file(lesson.pdf), voicings: Dictionary(uniqueKeysWithValues: lesson.voicingPDFs.map { ($0, file($0)) }))
     }
 
     func page(_ number: Int) -> CGPDFPage? {
         document?.page(at: number)
+    }
+
+    /// Page `number` of the voicing PDF named `pdf`.
+    func page(_ number: Int, of pdf: String) -> CGPDFPage? {
+        voicings[pdf]?.page(at: number)
     }
 
     static func thumbnail(of lesson: LessonSummary, page: Int, width: CGFloat, in store: LessonStore) -> UIImage? {
@@ -33,6 +46,21 @@ nonisolated final class LessonPages {
             UIColor.white.setFill()
             context.fill(CGRect(origin: .zero, size: size))
             LessonPages.draw(page, in: context.cgContext, size: size)
+        }
+    }
+
+    /// Draws each part of another voicing's PDF on clean paper over the same part of page `number`. The PDFs are
+    /// laid out alike, so only the notes there change.
+    func draw(_ overlays: [LessonOverlay], onPage number: Int, in context: CGContext, size: CGSize) {
+        for overlay in overlays {
+            guard let page = page(number, of: overlay.pdf) else { continue }
+            let box = overlay.rect.cgRect(in: size)
+            context.saveGState()
+            context.clip(to: box)
+            UIColor.white.setFill()
+            context.fill(box)
+            Self.draw(page, in: context, size: size)
+            context.restoreGState()
         }
     }
 

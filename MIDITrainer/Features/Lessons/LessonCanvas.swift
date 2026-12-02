@@ -1,8 +1,8 @@
 import SwiftUI
 import UIKit
 
-/// One page of the lesson, drawn from the PDF as vector at the screen's own resolution, with the notes he
-/// has played painted green over it, their accidentals and stems with them, and a card over each beat he has
+/// One page of the lesson, drawn from the PDF as vector at the screen's own resolution, each section in the voicing
+/// he picked drawn from that voicing's PDF over its part of the page, with the notes he has played painted green, their accidentals and stems with them, and a card over each beat he has
 /// to have read already. In the dark the sheet is inverted, white on black, and the green stays green. Taps
 /// and drags are reported as fractions of the page.
 struct LessonCanvas: UIViewRepresentable {
@@ -16,6 +16,7 @@ struct LessonCanvas: UIViewRepresentable {
 
     func updateUIView(_ view: LessonCanvasView, context: Context) {
         view.show(page: model.page, of: model.pages)
+        view.overlays = model.lesson.overlays(onPage: model.page)
         view.green = model.lesson.green(of: model.player.green, onPage: model.page)
         view.covered = LessonRect.runs(of: model.player.covered.filter { $0.page == model.page }.map(\.rect))
     }
@@ -35,7 +36,11 @@ final class LessonCanvasView: UIView, UIGestureRecognizerDelegate {
     var covered: [LessonRect] = [] {
         didSet { if covered != oldValue { layoutCovers() } }
     }
+    var overlays: [LessonOverlay] = [] {
+        didSet { if overlays != oldValue { setNeedsDisplay() } }
+    }
 
+    private var pages: LessonPages?
     private var shown: (number: Int, page: CGPDFPage?)?
     private let greenLayer = CAShapeLayer()
     private let coverLayer = CAShapeLayer()
@@ -62,7 +67,8 @@ final class LessonCanvasView: UIView, UIGestureRecognizerDelegate {
     required init?(coder: NSCoder) { nil }
 
     func show(page number: Int, of pages: LessonPages) {
-        guard shown?.number != number else { return }
+        guard shown?.number != number || self.pages !== pages else { return }
+        self.pages = pages
         shown = (number, pages.page(number))
         setNeedsDisplay()
     }
@@ -82,6 +88,7 @@ final class LessonCanvasView: UIView, UIGestureRecognizerDelegate {
         UIColor.white.setFill()
         context.fill(bounds)
         LessonPages.draw(page, in: context, size: bounds.size)
+        pages?.draw(overlays, onPage: shown?.number ?? 0, in: context, size: bounds.size)
         guard isDark else { return }
         context.setBlendMode(.difference)
         context.fill(bounds)

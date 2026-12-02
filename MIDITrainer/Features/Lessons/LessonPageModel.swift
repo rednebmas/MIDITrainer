@@ -11,6 +11,7 @@ final class LessonPageModel: ObservableObject {
         let typicalMs: Double?
         let seconds: Double
         var covered: Int? = nil
+        var voicing: String? = nil
     }
 
     static let tempoStep = 2
@@ -18,7 +19,6 @@ final class LessonPageModel: ObservableObject {
     static let edge = 120.0 / 1024
     private static let celebrationSeconds = 3.2
 
-    let lesson: LessonBundle
     let pages: LessonPages
     let book: LessonBook
     let player: SectionPlayer
@@ -56,12 +56,11 @@ final class LessonPageModel: ObservableObject {
     #endif
 
     init(
-        lesson: LessonBundle, pages: LessonPages, book: LessonBook, player: SectionPlayer, metronome: LessonMetronome,
+        pages: LessonPages, book: LessonBook, player: SectionPlayer, metronome: LessonMetronome,
         chat: LessonChat?, chimes: LessonChimePlayer = .shared, settingsStore: SettingsStore,
         connectedInputs: AnyPublisher<[MIDIEndpoint], Never>, notes: AnyPublisher<TimedNote, Never>,
         keys: AnyPublisher<LessonKey, Never>
     ) {
-        self.lesson = lesson
         self.pages = pages
         self.book = book
         self.player = player
@@ -75,6 +74,9 @@ final class LessonPageModel: ObservableObject {
         keys.sink { [weak self] in self?.pressed($0) }.store(in: &subscriptions)
         notes.sink { [weak self] in self?.heard($0) }.store(in: &subscriptions)
     }
+
+    /// The lesson as he has it, each section in the voicing he picked.
+    var lesson: LessonBundle { book.shown }
 
     var runningSection: LessonSection? { player.run?.section }
 
@@ -97,7 +99,9 @@ final class LessonPageModel: ObservableObject {
         if runningSection?.id == section.id { stop() } else { play(section) }
     }
 
-    func play(_ section: LessonSection) {
+    /// Plays the section as he has it now, whatever copy of it the caller held.
+    func play(_ given: LessonSection) {
+        let section = lesson.section(given.id) ?? given
         stop()
         closeCard()
         focus = section
@@ -219,12 +223,12 @@ final class LessonPageModel: ObservableObject {
         book.stop(section.id)
         player.light(green)
         offer = nil
-        let covered = book.covered(of: section)
-        let clean = book.passes(of: section).filter { $0.isClean(at: tempo, covered: covered) }
+        let (covered, voicing) = (book.covered(of: section), book.voicing(of: section))
+        let clean = book.passes(of: section).filter { $0.isClean(at: tempo, covered: covered, voicing: voicing) }
         card = PassedCard(
             section: section, next: lesson.section(after: section.id), passes: section.requirement.cleanPasses,
             tempo: tempo, typicalMs: ClickDistance.median(clean.compactMap(\.offMs)), seconds: book.seconds(on: section.id),
-            covered: covered
+            covered: covered, voicing: voicing
         )
         celebrating = section.id
         celebration = Task { [weak self] in

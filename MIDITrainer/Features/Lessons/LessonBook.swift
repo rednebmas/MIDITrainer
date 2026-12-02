@@ -15,11 +15,16 @@ final class LessonBook: ObservableObject {
     /// The stretch of the lesson being open.
     static let openId = "lesson"
 
+    /// The lesson as the coach engraved it, every section in the voicing its page shows.
     let lesson: LessonBundle
+    /// The lesson as he has it, each section in the voicing he picked.
+    @Published private(set) var shown: LessonBundle
     @Published private(set) var results: [LessonResult] = [] {
         didSet { sectionPasses = Self.passes(in: results) }
     }
-    @Published private(set) var states: [String: LessonHistoryRepository.SectionState] = [:]
+    @Published private(set) var states: [String: LessonHistoryRepository.SectionState] = [:] {
+        didSet { shown = lesson.voiced(voicing(of:)) }
+    }
     @Published private(set) var running: [String: Running] = [:]
 
     private let history: LessonHistoryRepository
@@ -32,6 +37,7 @@ final class LessonBook: ObservableObject {
 
     init(lesson: LessonBundle, history: LessonHistoryRepository, sync: LessonResultsSync, device: String = UIDevice.current.name) {
         self.lesson = lesson
+        shown = lesson
         self.history = history
         self.sync = sync
         self.device = device
@@ -43,8 +49,15 @@ final class LessonBook: ObservableObject {
     }
 
     /// Passes through the whole section, played to their end. Bars on repeat and runs he left are not among them.
+    /// One kept before the section offered voicings was played in the page's own.
     func passes(of section: LessonSection) -> [LessonPass] {
-        sectionPasses[section.id] ?? []
+        let passes = sectionPasses[section.id] ?? []
+        guard let pageVoicing = section.voicingNames.first else { return passes }
+        return passes.map { pass in
+            var pass = pass
+            pass.voicing = pass.voicing ?? pageVoicing
+            return pass
+        }
     }
 
     private static func passes(in results: [LessonResult]) -> [String: [LessonPass]] {
@@ -60,6 +73,12 @@ final class LessonBook: ObservableObject {
         states[section.id]?.clickOn ?? true
     }
 
+    /// The voicing he plays a section in: the one he picked, or the one its page shows. Nil when it offers one.
+    func voicing(of section: LessonSection) -> String? {
+        let names = section.voicingNames
+        return states[section.id]?.voicing.flatMap { names.contains($0) ? $0 : nil } ?? names.first
+    }
+
     /// How many beats are covered while he plays a section that has him read ahead: where he left the number,
     /// or where the lesson starts it. Nil for any other section.
     func covered(of section: LessonSection) -> Int? {
@@ -69,14 +88,15 @@ final class LessonBook: ObservableObject {
 
     func progress(of section: LessonSection) -> SectionProgress {
         SectionProgress(
-            passes: passes(of: section), tempo: tempo(of: section), covered: covered(of: section), requirement: section.requirement
+            passes: passes(of: section), tempo: tempo(of: section), covered: covered(of: section), voicing: voicing(of: section),
+            requirement: section.requirement
         )
     }
 
-    func set(tempo: Int? = nil, clickOn: Bool? = nil, covered: Int? = nil, for section: LessonSection) {
+    func set(tempo: Int? = nil, clickOn: Bool? = nil, covered: Int? = nil, voicing: String? = nil, for section: LessonSection) {
         let state = LessonHistoryRepository.SectionState(
             tempo: tempo ?? self.tempo(of: section), clickOn: clickOn ?? self.clickOn(of: section),
-            covered: covered ?? states[section.id]?.covered
+            covered: covered ?? states[section.id]?.covered, voicing: voicing ?? states[section.id]?.voicing
         )
         states[section.id] = state
         try? history.setState(state, lessonId: lesson.id, sectionId: section.id)

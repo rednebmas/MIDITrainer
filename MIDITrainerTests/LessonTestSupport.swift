@@ -23,7 +23,7 @@ enum LessonFixtures {
         let metronome = LessonMetronome(midiService: MockMIDIService(), settingsStore: settings)
         let player = SectionPlayer(notes: notes, metronome: metronome, verifier: { _ in WrittenNotesVerifier() })
         return LessonPageModel(
-            lesson: lesson, pages: LessonPages(url: URL(fileURLWithPath: "/no-such.pdf")),
+            pages: LessonPages(url: URL(fileURLWithPath: "/no-such.pdf")),
             book: LessonBook(lesson: lesson, history: history, sync: LessonResultsSync(history: history) { false }, device: "test"),
             player: player, metronome: metronome, chat: nil, settingsStore: settings, connectedInputs: Empty().eraseToAnyPublisher(),
             notes: notes, keys: keys

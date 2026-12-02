@@ -14,7 +14,7 @@ extension LessonPageModel {
             notes: notes, metronome: metronome, verifier: verifier, pageTurnLead: { Double(settingsStore.lessons.pageTurnLead) }
         )
         let model = LessonPageModel(
-            lesson: lesson, pages: LessonPages(url: store.file(lesson.pdf, ofLesson: lesson.id)), book: liveBook(for: lesson),
+            pages: LessonPages(lesson: lesson) { store.file($0, ofLesson: lesson.id) }, book: liveBook(for: lesson),
             player: player, metronome: metronome, chat: LessonChat(), settingsStore: settingsStore,
             connectedInputs: keyboard.connectedInputsPublisher, notes: notes,
             keys: keys.compactMap(action).eraseToAnyPublisher()

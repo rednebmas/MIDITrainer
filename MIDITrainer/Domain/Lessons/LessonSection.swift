@@ -30,14 +30,33 @@ nonisolated struct LessonSection: Codable, Equatable, Identifiable, Sendable {
     let window: Double?
     let anchor: LessonAnchor
     let bars: [LessonBar]
-    let notes: [LessonNote]
+    private(set) var notes: [LessonNote]
     /// What is drawn with the notes and takes their color. A bundle written before they were marked has none.
-    let marks: [LessonMark]?
+    private(set) var marks: [LessonMark]?
     /// Where each beat sits on the page. A bundle written before beats could be covered has none.
-    let columns: [LessonColumn]?
+    private(set) var columns: [LessonColumn]?
     /// How many beats are covered while he plays, counting from the one the music is on, when the lesson
     /// has him read ahead. It is where the number starts: he changes it himself (`LessonBook.covered`).
     let hide: Int?
+    /// The voicings he can pick between, the one the page shows first. Nil when the music has one.
+    let voicings: [LessonVoicing]?
+    /// The voicing after the first that this copy of the section shows, with its notes, marks and beats.
+    private(set) var shownVoicing: LessonVoicing? = nil
+
+    private enum CodingKeys: String, CodingKey {
+        case id, name, step, tempo, requirement, verifier, beatsPerBar, window, anchor, bars, notes, marks, columns, hide, voicings
+    }
+
+    /// The section as it is with the voicing named `name`: the page's own for the first, or for a name it lacks.
+    func voiced(_ name: String?) -> LessonSection {
+        guard let voicing = voicings?.dropFirst().first(where: { $0.name == name }) else { return self }
+        var voiced = self
+        voiced.notes = voicing.notes ?? notes
+        voiced.marks = voicing.marks ?? marks
+        voiced.columns = voicing.columns ?? columns
+        voiced.shownVoicing = voicing
+        return voiced
+    }
 
     var beats: Double {
         bars.last.map { $0.beat + $0.beats } ?? 0

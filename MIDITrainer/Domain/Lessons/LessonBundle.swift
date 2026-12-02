@@ -19,8 +19,15 @@ nonisolated struct LessonBundle: Codable, Equatable, Identifiable, Sendable {
     let minutes: Int
     let pdf: String
     let pages: [PageSize]
-    let sections: [LessonSection]
+    private(set) var sections: [LessonSection]
     let timers: [LessonTimer]
+
+    /// The lesson with each section in the voicing `choice` names for it.
+    func voiced(_ choice: (LessonSection) -> String?) -> LessonBundle {
+        var voiced = self
+        voiced.sections = sections.map { $0.voiced(choice($0)) }
+        return voiced
+    }
 
     func section(_ id: String) -> LessonSection? {
         sections.first { $0.id == id }

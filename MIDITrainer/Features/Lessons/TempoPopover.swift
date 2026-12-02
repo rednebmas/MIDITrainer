@@ -1,16 +1,18 @@
 import SwiftUI
 
-/// The small panel under a section's tempo: what it takes to pass, the tempo, how many beats are covered where
-/// he reads ahead, and whether the click runs.
+/// The small panel under a section's tempo: what it takes to pass, the tempo, the voicing where the music offers
+/// more than one, how many beats are covered where he reads ahead, and whether the click runs.
 struct TempoPopover: View {
     private static let width = 292.0
     private static let height = 232.0
     private static let coveredRowHeight = 54.0
+    private static let voicingRowHeight = 36.0
     private static let spacing = 12.0
 
     /// How big the panel is for `section`, for placing it on the page.
     static func size(for section: LessonSection) -> CGSize {
-        CGSize(width: width, height: height + (section.readsAhead ? coveredRowHeight + spacing : 0))
+        let rows = [section.readsAhead ? coveredRowHeight : nil, section.voicingNames.isEmpty ? nil : voicingRowHeight]
+        return CGSize(width: width, height: rows.compactMap { $0 }.reduce(height) { $0 + $1 + spacing })
     }
 
     @ObservedObject var model: LessonPageModel
@@ -31,6 +33,9 @@ struct TempoPopover: View {
                 Text("♩ \(tempo)").font(LessonInk.rounded(30)).monospacedDigit()
                 Spacer()
                 step("plus", by: LessonPageModel.tempoStep, label: "Faster")
+            }
+            if let voicing = model.book.voicing(of: section) {
+                voicingRow(voicing)
             }
             if let covered = model.book.covered(of: section) {
                 coveredRow(covered)
@@ -63,6 +68,31 @@ struct TempoPopover: View {
     private var requirement: String {
         let passes = section.requirement.cleanPasses
         return "To pass: \(passes) clean \(passes == 1 ? "pass" : "passes") at \(tempo)"
+    }
+
+    /// Which voicing he plays, picked from a menu of the ones the music offers.
+    private func voicingRow(_ voicing: String) -> some View {
+        HStack {
+            Text("Voicing").font(.system(size: 15, weight: .semibold))
+            Spacer()
+            Menu {
+                Picker("Voicing", selection: Binding(get: { voicing }, set: { model.pick(voicing: $0, for: section) })) {
+                    ForEach(section.voicingNames, id: \.self) { Text($0) }
+                }
+            } label: {
+                HStack(spacing: 6) {
+                    Text(voicing).lineLimit(1)
+                    Image(systemName: "chevron.up.chevron.down").font(.system(size: 11, weight: .bold))
+                }
+                .font(.system(size: 14, weight: .bold))
+                .foregroundStyle(LessonInk.ink)
+                .padding(.horizontal, 14)
+                .frame(height: Self.voicingRowHeight)
+                .background(LessonInk.switchedOff, in: Capsule())
+            }
+            .accessibilityLabel("Voicing, \(voicing)")
+        }
+        .frame(height: Self.voicingRowHeight)
     }
 
     /// How many beats are covered while he plays, counting from the one he is on: none, up to two full bars.

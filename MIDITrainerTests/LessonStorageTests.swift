@@ -46,7 +46,7 @@ final class LessonStorageTests: XCTestCase {
         XCTAssertEqual(try lessons.results(forLesson: "2026-11-29").count, 1)
         XCTAssertEqual(try lessons.cursor(), "")
         XCTAssertEqual(try upgraded.readWrite { try SQLStatement("SELECT COUNT(*) FROM sing_result;", $0).rows() }[0][0].integer, 1)
-        XCTAssertEqual(try upgraded.readWrite { try Database.userVersion(db: $0) }, 22)
+        XCTAssertEqual(try upgraded.readWrite { try Database.userVersion(db: $0) }, Database.defaultMigrations.map(\.version).max())
     }
 
     func testADatabaseFromBeforePlacesWereKeptGainsThem() throws {
@@ -77,6 +77,21 @@ final class LessonStorageTests: XCTestCase {
         XCTAssertEqual(try lessons.state(lessonId: "2026-11-29", sectionId: "score-1"), .init(tempo: 72, clickOn: false, covered: nil))
         try lessons.setState(.init(tempo: 72, clickOn: false, covered: 4), lessonId: "2026-11-29", sectionId: "score-1")
         XCTAssertEqual(try lessons.state(lessonId: "2026-11-29", sectionId: "score-1")?.covered, 4)
+    }
+
+    func testADatabaseFromBeforeVoicingsKeepsEachSectionsSettingsAndGainsAVoicing() throws {
+        let path = NSTemporaryDirectory() + "lessons_voicing_\(UUID().uuidString).sqlite"
+        do {
+            let older = try Database(path: path, migrations: Database.defaultMigrations.filter { $0.version < 23 })
+            try older.readWrite { handle in
+                let insert = "INSERT INTO lesson_section_state (lessonId, sectionId, tempo, clickOn, covered) VALUES ('2026-12-02', 'score-1', 64, 1, 2);"
+                try Database.execute(statement: insert, db: handle)
+            }
+        }
+        let lessons = LessonHistoryRepository(db: try Database(path: path))
+        XCTAssertEqual(try lessons.state(lessonId: "2026-12-02", sectionId: "score-1"), .init(tempo: 64, clickOn: true, covered: 2))
+        try lessons.setState(.init(tempo: 64, clickOn: true, covered: 2, voicing: "3rd and 5th"), lessonId: "2026-12-02", sectionId: "score-1")
+        XCTAssertEqual(try lessons.state(lessonId: "2026-12-02", sectionId: "score-1")?.voicing, "3rd and 5th")
     }
 
     func testAPassIsKeptWithItsNumbers() throws {

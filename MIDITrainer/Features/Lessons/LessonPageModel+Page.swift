@@ -32,6 +32,13 @@ extension LessonPageModel {
         restartIfPlaying(section)
     }
 
+    /// Plays the section in another of its voicings, from the start if it is playing.
+    func pick(voicing: String, for section: LessonSection) {
+        guard voicing != book.voicing(of: section), section.voicingNames.contains(voicing) else { return }
+        book.set(voicing: voicing, for: section)
+        restartIfPlaying(section)
+    }
+
     func toggleClick(of section: LessonSection) {
         book.set(clickOn: !book.clickOn(of: section), for: section)
         restartIfPlaying(section)

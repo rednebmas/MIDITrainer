@@ -29,9 +29,10 @@ struct RunPillView: View {
         .lessonGlass(in: Capsule())
     }
 
-    /// How he is playing it: the tempo, the click when it is off, and the beats covered when he reads ahead.
+    /// How he is playing it: the tempo, the click when it is off, the voicing where there is a choice, and the beats
+    /// covered when he reads ahead.
     private var setting: String {
-        (["♩ \(run.tempo)", run.clickOn ? nil : "no click", CoveredBeats.label(run.beatsCovered)] as [String?])
+        (["♩ \(run.tempo)", run.clickOn ? nil : "no click", run.section.voicing, CoveredBeats.label(run.beatsCovered)] as [String?])
             .compactMap { $0 }.joined(separator: " · ")
     }
 

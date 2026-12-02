@@ -8,6 +8,8 @@ nonisolated final class LessonHistoryRepository {
         var clickOn: Bool
         /// How many beats he has covered there, once he has changed the number the lesson starts on.
         var covered: Int? = nil
+        /// The voicing he picked there, once he has picked one.
+        var voicing: String? = nil
     }
 
     private static let columns = "id, kind, lessonId, targetId, at, device, body"
@@ -88,22 +90,22 @@ nonisolated final class LessonHistoryRepository {
 
     func state(lessonId: String, sectionId: String) throws -> SectionState? {
         try db.readWrite { handle in
-            let sql = "SELECT tempo, clickOn, covered FROM lesson_section_state WHERE lessonId = ?1 AND sectionId = ?2;"
+            let sql = "SELECT tempo, clickOn, covered, voicing FROM lesson_section_state WHERE lessonId = ?1 AND sectionId = ?2;"
             guard let row = try SQLStatement(sql, handle).rows([.text(lessonId), .text(sectionId)]).first,
                   let tempo = row[0].integer, let clickOn = row[1].integer else { return nil }
-            return SectionState(tempo: Int(tempo), clickOn: clickOn != 0, covered: row[2].integer.map(Int.init))
+            return SectionState(tempo: Int(tempo), clickOn: clickOn != 0, covered: row[2].integer.map(Int.init), voicing: row[3].text)
         }
     }
 
     func setState(_ state: SectionState, lessonId: String, sectionId: String) throws {
         try db.readWrite { handle in
             try SQLStatement("""
-            INSERT INTO lesson_section_state (lessonId, sectionId, tempo, clickOn, covered) VALUES (?1, ?2, ?3, ?4, ?5)
+            INSERT INTO lesson_section_state (lessonId, sectionId, tempo, clickOn, covered, voicing) VALUES (?1, ?2, ?3, ?4, ?5, ?6)
             ON CONFLICT(lessonId, sectionId) DO UPDATE
-            SET tempo = excluded.tempo, clickOn = excluded.clickOn, covered = excluded.covered;
+            SET tempo = excluded.tempo, clickOn = excluded.clickOn, covered = excluded.covered, voicing = excluded.voicing;
             """, handle).run([
                 .text(lessonId), .text(sectionId), .integer(Int64(state.tempo)), .integer(state.clickOn ? 1 : 0),
-                state.covered.map { .integer(Int64($0)) } ?? .null
+                state.covered.map { .integer(Int64($0)) } ?? .null, state.voicing.map { .text($0) } ?? .null
             ])
         }
     }

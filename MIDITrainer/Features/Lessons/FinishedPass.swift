@@ -11,7 +11,7 @@ extension SectionPlayer.Finished {
             clean: left == nil && verdict.share >= run.section.requirement.share,
             offMs: distance?.typicalMs, leadMs: distance?.leadMs,
             missedBars: verdict.missedBars.filter { $0 < left ?? .max },
-            metronome: click, covered: run.beatsCovered
+            metronome: click, covered: run.beatsCovered, voicing: run.section.voicing
         )
     }
 }

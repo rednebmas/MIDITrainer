@@ -37,9 +37,10 @@ struct PassedCardView: View {
         .lessonGlass(in: RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
 
-    /// Under the title: how many beats were covered, where he reads ahead, and what comes next.
+    /// Under the title: the voicing where there was a choice, how many beats were covered where he reads ahead, and
+    /// what comes next.
     private var detail: String {
-        [CoveredBeats.label(card.covered).map { "With \($0)" }, card.next.map { "Next: \($0.name)" }]
+        [card.voicing, CoveredBeats.label(card.covered).map { "With \($0)" }, card.next.map { "Next: \($0.name)" }]
             .compactMap { $0 }.joined(separator: " · ")
     }
 

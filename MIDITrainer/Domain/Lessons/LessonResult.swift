@@ -101,6 +101,9 @@ nonisolated struct LessonPass: Codable, Equatable, Sendable {
     let metronome: Click?
     /// How many beats were covered while he played, in a section that has him read ahead.
     var covered: Int? = nil
+    /// The voicing he played, in a section that offers more than one. Nil in a pass kept before there were voicings,
+    /// which was played in the voicing the page shows (`LessonBook.passes(of:)`).
+    var voicing: String? = nil
 }
 
 nonisolated struct LessonStretch: Codable, Equatable, Sendable {
