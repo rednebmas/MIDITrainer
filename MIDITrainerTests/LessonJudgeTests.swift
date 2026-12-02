@@ -347,6 +347,28 @@ final class LessonJudgeTests: XCTestCase {
         XCTAssertEqual(judge.green, ["low2"], "written in bar 2 as well, so by itself it is bar 2")
         _ = judge.strike(60, at: 108.01)
         XCTAssertEqual(judge.green, ["a", "low"])
+
+        var other = timed(opening + [Fixtures.note("b", 62, 4, 2), Fixtures.note("low2", 48, 4, 2)])
+        _ = other.strike(61, at: 104)
+        _ = other.strike(60, at: 108)
+        XCTAssertEqual(other.green, [], "half of the chord is a wrong note and no more")
+        _ = other.strike(48, at: 108.01)
+        XCTAssertEqual(other.green, ["a", "low"])
+    }
+
+    /// Bars 1, 14 and 15 of "Jingle Bells, the verse" (the 12-01 lesson), as Sam played 14 and 15 that night
+    /// (MIDI capture, 20:55:05 to 20:55:11): his left hand kept striking the low G of bar 1 where a D is
+    /// written, and on the One of bar 15 that one key sent him back to the top, two bars from the end.
+    func testOneKeyOfTheChordThatOpensTheSectionNeverStartsItAgain() throws {
+        var judge = timed([
+            Fixtures.note("d4", 62, 0, 1), Fixtures.note("g2", 43, 0, 1),
+            Fixtures.note("d5", 74, 4, 2), Fixtures.note("d3", 50, 4, 2),
+            Fixtures.note("e5", 76, 8, 3), Fixtures.note("d3b", 50, 8, 3), Fixtures.note("d5b", 74, 9, 3)
+        ])
+        play([(104, 62), (104.01, 43), (108, 74), (108.09, 43), (111.98, 76), (112.03, 43)], on: &judge)
+        XCTAssertEqual(judge.green, ["d4", "g2", "d5", "e5"], "the low G is a wrong note in bar 3, and no more")
+        XCTAssertEqual(try XCTUnwrap(judge.beat(at: 112.5)), 8.5, accuracy: 0.001)
+        XCTAssertEqual(judge.strike(74, at: 113).map(\.leftAtBar), [nil], "and the pass ends on its last note")
     }
 
     /// Bars 1 and 2 of the 11-30 lesson on repeat at 60, with the keys Sam struck that night (MIDI capture,

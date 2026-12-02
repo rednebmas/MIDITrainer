@@ -112,19 +112,28 @@ nonisolated struct TimedJudge: RunJudge {
         return Int(((loop.loopBeat(at: time) - due) / loop.beatsPerBar).rounded(.down))
     }
 
-    /// Playing the start again starts the music again. After a bar in which he missed a note, a key that counts
-    /// for nothing where the music is, and would be one of the first notes if the bar it falls in were the
-    /// first, makes that bar the first. The run he left is no pass, as with the click off, and is returned.
+    /// Playing the start again starts the music again. After a bar in which he missed a note, the key that
+    /// completes the first notes, struck as they would be if the bar they fall in were the first, makes that bar
+    /// the first, unless they are all written there too. One key of an opening chord is only a wrong note.
+    /// The run he left is no pass, as with the click off, and is returned.
     private mutating func startAgain(with midi: Int, at time: TimeInterval) -> [JudgedPass] {
         let bars = barsGoneBy(at: time)
         guard !isWaiting, base.bars.indices.contains(bars - 1), missed(base.bars[bars - 1]) else { return [] }
         let top = loop.delayed(byBars: bars)
-        let isWrongHere = lit(by: midi, at: time, on: loop).isEmpty
-        guard isWrongHere, !lit(by: midi, at: time, on: top).isDisjoint(with: opening.map(\.id)) else { return [] }
+        let isWrittenHere = opening.allSatisfy { !lit(by: $0.midi, at: time, on: loop).isEmpty }
+        guard !isWrittenHere, opens(top, with: midi, at: time) else { return [] }
         let run = left(at: base.bars.indices.contains(bars) ? base.bars[bars] : base.bars.last)
         loop = top
         reported = nil
         return run
+    }
+
+    /// Whether a key struck at `time` completes the first notes of the time through he would be on, on `loop`.
+    private func opens(_ loop: LessonLoop, with midi: Int, at time: TimeInterval) -> Bool {
+        var keys = hits
+        keys.strike(midi: midi, at: time)
+        let green = verifier.verify(base.with(played: keys.played(inPass: judged, of: loop, window: base.window))).green
+        return Set(green).isSuperset(of: opening.map(\.id))
     }
 
     /// The time through he is on, judged as far as he got, when he leaves it at `bar`. Nothing when it had
