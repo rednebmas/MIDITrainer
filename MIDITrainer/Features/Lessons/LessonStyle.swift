@@ -32,6 +32,9 @@ enum LessonInk {
     static let badge = Color(dynamic("1c1c1e", "f2f2f7", lightAlpha: 0.82, darkAlpha: 0.88))
     /// The card over a beat he has to have read already.
     static let cover = dynamic("dfe8f6", "232c3a")
+    /// What he writes with the Pencil, and its red. PencilKit is given the light value and makes its own dark one.
+    static let pencil = dynamic("1c1c1e", "f2f2f7")
+    static let redPencil = dynamic("d42b20", "ff6b62")
 
     static func rounded(_ size: CGFloat, _ weight: Font.Weight = .bold) -> Font {
         .system(size: size, weight: weight, design: .rounded)

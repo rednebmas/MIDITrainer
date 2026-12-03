@@ -4,9 +4,15 @@ import UIKit
 /// One page of the lesson, drawn from the PDF as vector at the screen's own resolution, each section in the voicing
 /// he picked drawn from that voicing's PDF over its part of the page, with the notes he has played painted green, their accidentals and stems with them, and a card over each beat he has
 /// to have read already. In the dark the sheet is inverted, white on black, and the green stays green. Taps
-/// and drags are reported as fractions of the page.
+/// and drags are reported as fractions of the page. What he wrote with the Pencil lies over the page, under the cards.
 struct LessonCanvas: UIViewRepresentable {
     @ObservedObject var model: LessonPageModel
+    @ObservedObject private var pencil: LessonPencil
+
+    init(model: LessonPageModel) {
+        self.model = model
+        pencil = model.pencil
+    }
 
     func makeUIView(context: Context) -> LessonCanvasView {
         let view = LessonCanvasView()
@@ -19,10 +25,13 @@ struct LessonCanvas: UIViewRepresentable {
         view.overlays = model.lesson.overlays(onPage: model.page)
         view.green = model.lesson.green(of: model.player.green, onPage: model.page)
         view.covered = LessonRect.runs(of: model.player.covered.filter { $0.page == model.page }.map(\.rect))
+        view.showInk(pencil.drawing(onPage: model.page), onPage: model.page)
+        view.ink.isHidden = pencil.isHidden
+        view.ink.use(pencil.ink, erasing: pencil.isErasing)
     }
 }
 
-final class LessonCanvasView: UIView, UIGestureRecognizerDelegate {
+final class LessonCanvasView: UIView, UIGestureRecognizerDelegate, UIPencilInteractionDelegate {
     /// A note head's box is grown a little so the whole head changes color.
     private static let notePadding = 0.15
     /// An accidental's or a stem's box is grown by this much, on a page 1024 points wide, to take in its soft
@@ -44,6 +53,9 @@ final class LessonCanvasView: UIView, UIGestureRecognizerDelegate {
     private var shown: (number: Int, page: CGPDFPage?)?
     private let greenLayer = CAShapeLayer()
     private let coverLayer = CAShapeLayer()
+    let ink = LessonInkView()
+    /// The page and the change of its ink the canvas shows.
+    private var inkShown: (page: Int, changedAt: Date?)?
     private lazy var drag = UIPanGestureRecognizer(target: self, action: #selector(dragged))
     private lazy var hold = UILongPressGestureRecognizer(target: self, action: #selector(held))
     private var isSelecting = false
@@ -54,14 +66,51 @@ final class LessonCanvasView: UIView, UIGestureRecognizerDelegate {
         backgroundColor = LessonInk.paperColor
         contentMode = .redraw
         layer.addSublayer(greenLayer)
+        addSubview(ink)
         layer.addSublayer(coverLayer)
         restyle()
         registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (view: LessonCanvasView, _) in view.restyle() }
-        addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped)))
+        let tap = UITapGestureRecognizer(target: self, action: #selector(tapped))
+        for gesture in [tap, drag, hold] {
+            gesture.allowedTouchTypes = Self.fingers
+            addGestureRecognizer(gesture)
+        }
         drag.delegate = self
-        addGestureRecognizer(drag)
         hold.delegate = self
-        addGestureRecognizer(hold)
+        listenToPencil()
+    }
+
+    /// The Pencil writes, so the page's taps, drags and scrolling are a finger's.
+    private static let fingers = [NSNumber(value: UITouch.TouchType.direct.rawValue)]
+
+    private func listenToPencil() {
+        ink.changed = { [weak self] drawing in self?.keepInk(drawing) }
+        ink.lifted = { [weak self] in self?.model?.pencil.lifted() }
+        addInteraction(UIPencilInteraction(delegate: self))
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        let scroller = sequence(first: superview, next: { $0?.superview }).lazy.compactMap { $0 as? UIScrollView }.first
+        scroller?.panGestureRecognizer.allowedTouchTypes = Self.fingers
+    }
+
+    func showInk(_ drawing: LessonInkPage?, onPage page: Int) {
+        guard inkShown?.page != page || inkShown?.changedAt != drawing?.changedAt else { return }
+        inkShown = (page, drawing?.changedAt)
+        ink.show(drawing?.drawing)
+    }
+
+    private func keepInk(_ drawing: Data) {
+        guard let pencil = model?.pencil, let page = shown?.number else { return }
+        pencil.keep(drawing, onPage: page)
+        inkShown = (page, pencil.drawing(onPage: page)?.changedAt)
+    }
+
+    /// A double tap on the Pencil picks up the eraser and puts it down, unless he has told iPadOS to ignore it.
+    func pencilInteraction(_ interaction: UIPencilInteraction, didReceiveTap tap: UIPencilInteraction.Tap) {
+        guard UIPencilInteraction.preferredTapAction != .ignore else { return }
+        model?.pencil.toggleEraser()
     }
 
     required init?(coder: NSCoder) { nil }
@@ -98,6 +147,8 @@ final class LessonCanvasView: UIView, UIGestureRecognizerDelegate {
         super.layoutSubviews()
         greenLayer.frame = bounds
         coverLayer.frame = bounds
+        ink.frame = bounds
+        ink.fit(width: bounds.width)
         layoutGreen()
         layoutCovers()
     }

@@ -113,6 +113,11 @@ struct LessonChromeView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
                     .transition(.opacity)
             }
+            if !model.showsControls {
+                InkPillView(model: model)
+                    .padding(.top, 30)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            }
             if let card = model.card, !model.showsMetronome, !model.showsTime {
                 PassedCardView(model: model, card: card)
                     .padding(.top, 82)

@@ -15,7 +15,7 @@ extension LessonPageModel {
         )
         let model = LessonPageModel(
             pages: LessonPages(lesson: lesson) { store.file($0, ofLesson: lesson.id) }, book: liveBook(for: lesson),
-            player: player, metronome: metronome, chat: LessonChat(), settingsStore: settingsStore,
+            player: player, metronome: metronome, chat: LessonChat(), settingsStore: settingsStore, pencil: livePencil(for: lesson),
             connectedInputs: keyboard.connectedInputsPublisher, notes: notes,
             keys: keys.compactMap(action).eraseToAnyPublisher()
         )
@@ -34,5 +34,14 @@ extension LessonPageModel {
         #endif
         let history = LessonHistoryRepository.live()
         return LessonBook(lesson: lesson, history: history, sync: LessonResultsSync(history: history))
+    }
+
+    /// What he writes on the lesson, sent on to his other device. A demo run keeps none of it.
+    private static func livePencil(for lesson: LessonBundle) -> LessonPencil {
+        #if DEBUG
+        if LessonDemo.isRequested { return LessonPencil(lessonId: lesson.id) }
+        #endif
+        let ink = LessonInkRepository.live()
+        return LessonPencil(lessonId: lesson.id, repository: ink, sync: LessonInkSync(ink: ink))
     }
 }

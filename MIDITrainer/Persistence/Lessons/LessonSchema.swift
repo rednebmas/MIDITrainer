@@ -10,7 +10,25 @@ import Foundation
 /// the lesson starts on, and `voicing` until he picks one.
 /// `lesson_place` holds where he left each lesson on this device: the page, how far down it he had scrolled,
 /// and the bars he had on repeat, which are NULL when he had none.
+/// `lesson_ink` holds what he wrote with the Pencil on each page, as PencilKit's drawing in base64, and travels to
+/// his other device through Memory Flash by itself (`LessonInkSync`); `isUploaded` is 0 for a change Memory Flash
+/// has not taken yet, and `lesson_sync.inkCursor` is how far down the account's ink this device has read.
 nonisolated enum LessonSchema {
+    static let ink = [
+        """
+        CREATE TABLE lesson_ink (
+            lessonId TEXT NOT NULL,
+            page INTEGER NOT NULL,
+            drawing TEXT NOT NULL,
+            changedAt REAL NOT NULL,
+            device TEXT NOT NULL,
+            isUploaded INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (lessonId, page)
+        );
+        """,
+        "ALTER TABLE lesson_sync ADD COLUMN inkCursor TEXT NOT NULL DEFAULT '';"
+    ]
+
     static let coveredBeats = ["ALTER TABLE lesson_section_state ADD COLUMN covered INTEGER;"]
     static let voicing = ["ALTER TABLE lesson_section_state ADD COLUMN voicing TEXT;"]
 

@@ -26,6 +26,7 @@ final class LessonPageModel: ObservableObject {
     let chat: LessonChat?
     let chimes: LessonChimePlayer
     let settingsStore: SettingsStore
+    let pencil: LessonPencil
 
     @Published var page = 1
     @Published var showsControls = false
@@ -57,7 +58,7 @@ final class LessonPageModel: ObservableObject {
 
     init(
         pages: LessonPages, book: LessonBook, player: SectionPlayer, metronome: LessonMetronome,
-        chat: LessonChat?, chimes: LessonChimePlayer = .shared, settingsStore: SettingsStore,
+        chat: LessonChat?, chimes: LessonChimePlayer = .shared, settingsStore: SettingsStore, pencil: LessonPencil = LessonPencil(),
         connectedInputs: AnyPublisher<[MIDIEndpoint], Never>, notes: AnyPublisher<TimedNote, Never>,
         keys: AnyPublisher<LessonKey, Never>
     ) {
@@ -68,6 +69,7 @@ final class LessonPageModel: ObservableObject {
         self.chat = chat
         self.chimes = chimes
         self.settingsStore = settingsStore
+        self.pencil = pencil
         openAtPlace()
         observe(connectedInputs)
         keepPlace()
@@ -136,18 +138,21 @@ final class LessonPageModel: ObservableObject {
 
     func arrive() {
         book.openLesson()
+        pencil.exchange()
     }
 
     /// The app went to the background: nothing plays, and the lesson is no longer open.
     func pause() {
         stop()
         book.closeLesson()
+        pencil.exchange()
     }
 
     func leave() {
         stop()
         metronome.stop()
         book.stopEverything()
+        pencil.exchange()
     }
 
     private func heard(_ key: TimedNote) {

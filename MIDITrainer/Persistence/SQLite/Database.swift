@@ -295,7 +295,8 @@ extension Database {
             SyncSchema.migration(version: 20, setup: LessonSchema.tables, tables: []),
             Migration(version: 21, statements: LessonSchema.coveredBeats),
             Migration(version: 22, statements: LessonSchema.place),
-            Migration(version: 23, statements: LessonSchema.voicing)
+            Migration(version: 23, statements: LessonSchema.voicing),
+            Migration(version: 24, statements: LessonSchema.ink)
         ]
     }()
 }
