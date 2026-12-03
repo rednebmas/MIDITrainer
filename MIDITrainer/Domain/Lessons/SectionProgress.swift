@@ -22,8 +22,9 @@ nonisolated struct SectionProgress: Equatable, Sendable {
 }
 
 nonisolated extension LessonPass {
-    /// Whether this pass counts toward passing at `tempo` with `covered` beats covered, in `voicing`.
+    /// Whether this pass counts toward passing at `tempo` with `covered` beats covered, in `voicing`. Only a pass
+    /// played to the click counts: with it off nothing held his notes to the tempo.
     func isClean(at tempo: Int, covered: Int?, voicing: String? = nil) -> Bool {
-        clean && self.tempo == tempo && self.covered == covered && self.voicing == voicing
+        clean && clickOn && self.tempo == tempo && self.covered == covered && self.voicing == voicing
     }
 }

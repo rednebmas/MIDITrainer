@@ -77,12 +77,13 @@ final class LessonPassKeepingTests: XCTestCase {
         model.play(section)
         await strike([62, 64, 67, 67, 69, 72, 69, 71, 74]) { self.model.book.passes(of: self.section).count == 1 }
         XCTAssertEqual(partials, [])
-        XCTAssertEqual(model.dots(of: section).done, 1)
+        XCTAssertEqual(model.book.passes(of: section).first?.clean, true)
+        XCTAssertEqual(model.dots(of: section).done, 0, "with the click off nothing held it to the tempo")
         model.selection = firstTwoBars
         model.play(section)
         await strike([62, 64, 67, 67, 69, 72]) { self.partials.count == 1 }
         model.stop()
         XCTAssertEqual(model.questionContext.lastPass?.pass, model.book.passes(of: section).first, "not the bars on repeat")
-        XCTAssertEqual(model.dots(of: section).done, 1)
+        XCTAssertEqual(model.book.passes(of: section).count, 1)
     }
 }

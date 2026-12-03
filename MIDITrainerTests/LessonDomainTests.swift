@@ -56,6 +56,14 @@ final class LessonDomainTests: XCTestCase {
         XCTAssertEqual(SectionProgress(passes: passes, tempo: 90, requirement: requirement).filled, 0)
     }
 
+    func testAPassWithTheClickOffFillsNoDotBecauseNothingHeldItToTheTempo() {
+        let passes = [pass(clean: true, tempo: 72), pass(clean: true, tempo: 72, clickOn: false), pass(clean: true, tempo: 72, clickOn: false)]
+        let requirement = LessonSection.Requirement(cleanPasses: 2, share: 0.9)
+        let progress = SectionProgress(passes: passes, tempo: 72, requirement: requirement)
+        XCTAssertEqual(progress.filled, 1)
+        XCTAssertFalse(progress.isPassed)
+    }
+
     func testWhereHeReadsAheadDotsCountCleanPassesWithAsManyBeatsCoveredAsHeHasSet() {
         let passes = [pass(clean: true, covered: 2), pass(clean: true, covered: 2), pass(clean: true, covered: 3), pass(clean: false, covered: 3)]
         let requirement = LessonSection.Requirement(cleanPasses: 2, share: 0.9)
