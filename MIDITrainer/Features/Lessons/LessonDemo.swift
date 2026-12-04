@@ -9,7 +9,7 @@ import Foundation
 /// `LESSON_DEMO_PLAY=<section id>` presses play once the lesson opens (see `LessonDemoPress` for what can go
 /// with it), `LESSON_DEMO_MUTE=1` keeps the click and the streak chime silent while everything else runs, and
 /// `LESSON_DEMO_KEYS=21,21,23` presses those keys a second apart once the lesson has opened, for checking the
-/// lesson keys.
+/// lesson keys. `LESSON_DEMO_PINCH` zooms the page (see `LessonDemoPinch`), with this player or without it.
 ///
 /// What the demo plays is not Sam's playing, so none of it may reach his records: its passes go to a scratch
 /// database that is never uploaded, and on a real device its keys are handed straight to the app instead of
@@ -59,6 +59,7 @@ final class LessonDemo {
 
     static func ifRequested(for model: LessonPageModel, keyboard: CoreMIDIAdapter) -> LessonDemo? {
         let environment = ProcessInfo.processInfo.environment
+        LessonDemoPinch(environment)?.make(on: model)
         guard let style = environment["LESSON_DEMO"].flatMap(Style.init(rawValue:)) else { return nil }
         let demo = LessonDemo(style: style, model: model, keyboard: keyboard)
         LessonDemoPress(environment, lesson: model.lesson)?.make(on: model)

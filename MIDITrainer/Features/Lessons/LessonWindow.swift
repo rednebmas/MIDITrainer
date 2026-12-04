@@ -12,6 +12,8 @@ struct LessonWindow: Equatable {
     static let worthwhile: CGFloat = 120
 
     var top: CGFloat = 0
+    /// How far across a page he has zoomed into the left edge is.
+    var left: CGFloat = 0
     var height: CGFloat = 0
     var pageHeight: CGFloat = 0
 
@@ -55,6 +57,7 @@ extension LessonWindow {
     init(_ geometry: ScrollGeometry) {
         let insets = geometry.contentInsets
         top = geometry.contentOffset.y + insets.top
+        left = geometry.contentOffset.x + insets.leading
         height = geometry.containerSize.height - insets.top - insets.bottom
         pageHeight = geometry.contentSize.height
     }

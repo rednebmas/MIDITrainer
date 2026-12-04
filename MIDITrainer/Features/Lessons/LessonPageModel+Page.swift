@@ -78,6 +78,23 @@ extension LessonPageModel {
         }
     }
 
+    // MARK: Zoom
+
+    func pinchBegan(at anchor: CGPoint) {
+        pinch.begin(at: anchor)
+    }
+
+    func pinched(by scale: Double) {
+        pinch.stretch(by: scale, on: zoom)
+    }
+
+    /// The page view keeps the point he pinched about where it was, because it knows what is on screen.
+    func pinchEnded() {
+        let old = zoom
+        zoom = pinch.end(on: old)
+        zooms.send((pinch.anchor, old))
+    }
+
     // MARK: Bars on repeat
 
     func hasBar(atX x: Double, y: Double) -> Bool {

@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 import UIKit
 
@@ -25,6 +26,7 @@ struct LessonCanvas: UIViewRepresentable {
         view.overlays = model.lesson.overlays(onPage: model.page)
         view.green = model.lesson.green(of: model.player.green, onPage: model.page)
         view.covered = LessonRect.runs(of: model.player.covered.filter { $0.page == model.page }.map(\.rect))
+        view.zoom = model.zoom
         view.showInk(pencil.drawing(onPage: model.page), onPage: model.page)
         view.ink.isHidden = pencil.isHidden
         view.ink.use(pencil.ink, erasing: pencil.isErasing)
@@ -38,7 +40,9 @@ final class LessonCanvasView: UIView, UIGestureRecognizerDelegate, UIPencilInter
     /// edge and the round ends of its lines.
     private static let markPadding = 0.6
 
-    weak var model: LessonPageModel?
+    weak var model: LessonPageModel? {
+        didSet { pinching = model?.pinch.$isOn.removeDuplicates().sink { [weak self] in self?.isPinched = $0 } }
+    }
     var green = LessonGreen() {
         didSet { if green != oldValue { layoutGreen() } }
     }
@@ -46,11 +50,17 @@ final class LessonCanvasView: UIView, UIGestureRecognizerDelegate, UIPencilInter
         didSet { if covered != oldValue { layoutCovers() } }
     }
     var overlays: [LessonOverlay] = [] {
-        didSet { if overlays != oldValue { setNeedsDisplay() } }
+        didSet { if overlays != oldValue { paint() } }
+    }
+    /// How many times the width of the screen the page is laid out at.
+    var zoom = 1.0 {
+        didSet { if zoom != oldValue { setNeedsLayout() } }
     }
 
     private var pages: LessonPages?
     private var shown: (number: Int, page: CGPDFPage?)?
+    private let paper = LessonPaperView()
+    private let tiles = LessonTileView()
     private let greenLayer = CAShapeLayer()
     private let coverLayer = CAShapeLayer()
     let ink = LessonInkView()
@@ -58,25 +68,34 @@ final class LessonCanvasView: UIView, UIGestureRecognizerDelegate, UIPencilInter
     private var inkShown: (page: Int, changedAt: Date?)?
     private lazy var drag = UIPanGestureRecognizer(target: self, action: #selector(dragged))
     private lazy var hold = UILongPressGestureRecognizer(target: self, action: #selector(held))
+    private lazy var pinch = UIPinchGestureRecognizer(target: self, action: #selector(pinched))
     private var isSelecting = false
+    private var pinching: AnyCancellable?
+    private var isPinched = false {
+        didSet { setNeedsLayout() }
+    }
+    private var watched: (view: UIScrollView, watch: NSKeyValueObservation)?
     private let tick = UISelectionFeedbackGenerator()
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         backgroundColor = LessonInk.paperColor
-        contentMode = .redraw
+        addSubview(paper)
+        addSubview(tiles)
         layer.addSublayer(greenLayer)
         addSubview(ink)
         layer.addSublayer(coverLayer)
         restyle()
         registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (view: LessonCanvasView, _) in view.restyle() }
         let tap = UITapGestureRecognizer(target: self, action: #selector(tapped))
-        for gesture in [tap, drag, hold] {
+        for gesture in [tap, drag, hold, pinch] {
             gesture.allowedTouchTypes = Self.fingers
             addGestureRecognizer(gesture)
         }
+        drag.maximumNumberOfTouches = 1
         drag.delegate = self
         hold.delegate = self
+        pinch.delegate = self
         listenToPencil()
     }
 
@@ -91,8 +110,31 @@ final class LessonCanvasView: UIView, UIGestureRecognizerDelegate, UIPencilInter
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
-        let scroller = sequence(first: superview, next: { $0?.superview }).lazy.compactMap { $0 as? UIScrollView }.first
-        scroller?.panGestureRecognizer.allowedTouchTypes = Self.fingers
+        watchScrolling()
+    }
+
+    /// The scroll view the page is in.
+    private var scroller: UIScrollView? {
+        sequence(first: superview, next: { $0?.superview }).lazy.compactMap { $0 as? UIScrollView }.first
+    }
+
+    /// The scroll view moves the page for a finger only, and the ink is told each time the page moves.
+    private func watchScrolling() {
+        guard let scroller, scroller !== watched?.view else { return }
+        scroller.panGestureRecognizer.allowedTouchTypes = Self.fingers
+        let watch = scroller.observe(\.contentOffset) { [weak self] _, _ in
+            MainActor.assumeIsolated { self?.layoutInk() }
+        }
+        watched = (scroller, watch)
+    }
+
+    /// The ink covers what the screen shows of the page. While he pinches a page he has zoomed into, it covers
+    /// all of it, as sharp as the page is unzoomed.
+    private func layoutInk() {
+        guard !isPinched || zoom == 1 else { return ink.show(bounds, ofPage: bounds.size, stretchedBy: zoom) }
+        let screen = scroller?.bounds.size ?? bounds.size
+        let seen = scroller.map { convert($0.bounds, from: $0) } ?? bounds
+        ink.show(LessonInkView.window(around: seen, ofPage: bounds.size, screen: screen), ofPage: bounds.size)
     }
 
     func showInk(_ drawing: LessonInkPage?, onPage page: Int) {
@@ -119,7 +161,7 @@ final class LessonCanvasView: UIView, UIGestureRecognizerDelegate, UIPencilInter
         guard shown?.number != number || self.pages !== pages else { return }
         self.pages = pages
         shown = (number, pages.page(number))
-        setNeedsDisplay()
+        paint()
     }
 
     private var isDark: Bool { traitCollection.userInterfaceStyle == .dark }
@@ -128,27 +170,33 @@ final class LessonCanvasView: UIView, UIGestureRecognizerDelegate, UIPencilInter
         greenLayer.fillColor = LessonInk.playedNote.resolvedColor(with: traitCollection).cgColor
         greenLayer.compositingFilter = isDark ? "multiplyBlendMode" : "screenBlendMode"
         coverLayer.fillColor = LessonInk.cover.resolvedColor(with: traitCollection).cgColor
-        setNeedsDisplay()
+        paint()
     }
 
-    /// The page is drawn black on white, then turned inside out for the dark.
-    override func draw(_ rect: CGRect) {
-        guard let context = UIGraphicsGetCurrentContext(), let page = shown?.page else { return }
-        UIColor.white.setFill()
-        context.fill(bounds)
-        LessonPages.draw(page, in: context, size: bounds.size)
-        pages?.draw(overlays, onPage: shown?.number ?? 0, in: context, size: bounds.size)
-        guard isDark else { return }
-        context.setBlendMode(.difference)
-        context.fill(bounds)
+    /// Hands the page to the two views that draw it.
+    private func paint() {
+        let art = LessonPageArt(page: shown?.page, pages: pages, number: shown?.number ?? 0, overlays: overlays, isDark: isDark)
+        paper.art = art
+        tiles.art = art
+    }
+
+    /// The paper keeps the size the page has unzoomed and is stretched to the page. Zoomed in, the tiles
+    /// cover it with the page drawn sharp.
+    private func layoutPage() {
+        paper.bounds = CGRect(x: 0, y: 0, width: bounds.width / zoom, height: bounds.height / zoom)
+        paper.center = CGPoint(x: bounds.midX, y: bounds.midY)
+        paper.transform = CGAffineTransform(scaleX: zoom, y: zoom)
+        tiles.frame = bounds
+        tiles.isHidden = zoom == 1
     }
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        layoutPage()
         greenLayer.frame = bounds
         coverLayer.frame = bounds
-        ink.frame = bounds
-        ink.fit(width: bounds.width)
+        watchScrolling()
+        layoutInk()
         layoutGreen()
         layoutCovers()
     }
@@ -181,12 +229,16 @@ final class LessonCanvasView: UIView, UIGestureRecognizerDelegate, UIPencilInter
         (point.x / max(bounds.width, 1), point.y / max(bounds.height, 1))
     }
 
+    /// A tap is at an edge of the screen or in its middle, wherever on a zoomed page that is.
     @objc private func tapped(_ tap: UITapGestureRecognizer) {
-        model?.tapped(atX: fraction(tap.location(in: self)).x)
+        guard let scroller else { return }
+        let across = tap.location(in: scroller).x - scroller.bounds.minX
+        model?.tapped(atX: across / max(scroller.bounds.width, 1))
     }
 
     /// Only a sideways drag is ours, so a tall page can still be scrolled up and down, and only a long press on a
-    /// bar. UIKit asks this of the scroll view's own drag too, which must always be let through.
+    /// bar. A page he has zoomed into is moved by every drag, so none is ours. UIKit asks this of the scroll
+    /// view's own drag too, which must always be let through.
     override func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
         if recognizer === hold {
             let here = fraction(hold.location(in: self))
@@ -194,7 +246,26 @@ final class LessonCanvasView: UIView, UIGestureRecognizerDelegate, UIPencilInter
         }
         guard recognizer === drag else { return true }
         let velocity = drag.velocity(in: self)
-        return abs(velocity.x) > abs(velocity.y)
+        return zoom == 1 && abs(velocity.x) > abs(velocity.y)
+    }
+
+    /// Two fingers zoom and move the page at once, so the pinch goes on beside the scroll view's drag.
+    func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+        recognizer === pinch
+    }
+
+    @objc private func pinched(_ pinch: UIPinchGestureRecognizer) {
+        switch pinch.state {
+        case .began:
+            let here = fraction(pinch.location(in: self))
+            model?.pinchBegan(at: CGPoint(x: here.x, y: here.y))
+        case .changed:
+            model?.pinched(by: pinch.scale)
+        case .ended, .cancelled:
+            model?.pinchEnded()
+        default:
+            break
+        }
     }
 
     @objc private func dragged(_ drag: UIPanGestureRecognizer) {
