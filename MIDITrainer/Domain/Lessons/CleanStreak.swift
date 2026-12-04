@@ -1,7 +1,7 @@
 import Foundation
 
-/// Clean passes in a row since he pressed play, bars on repeat included. A pass that falls short starts the
-/// count again.
+/// Clean passes in a row since he pressed play, bars on repeat included, each judged on the hands he played.
+/// A pass that falls short starts the count again, and one clean with other hands starts a row of its own.
 nonisolated struct CleanStreak: Equatable, Sendable {
     /// A streak that has just reached the number he set, or that many again on top: what the toast says.
     struct Mark: Equatable, Sendable {
@@ -16,12 +16,18 @@ nonisolated struct CleanStreak: Equatable, Sendable {
     }
 
     private(set) var count = 0
+    private var hands: HandsPlayed?
 
     /// Counts a pass that has ended, and returns the count when it is one to mark: every `goal` clean passes
-    /// in a row, and none when `goal` is 0.
-    mutating func take(clean: Bool, goal: Int) -> Int? {
-        count = clean ? count + 1 : 0
-        return goal > 0 && count > 0 && count.isMultiple(of: goal) ? count : nil
+    /// in a row, and none when `goal` is 0. Nil is a pass in which nothing he struck could be placed.
+    mutating func take(_ tried: EasierOffer.Try?, goal: Int) -> Int? {
+        guard let tried, tried.pass.clean else {
+            count = 0
+            return nil
+        }
+        count = tried.hands == hands ? count + 1 : 1
+        hands = tried.hands
+        return goal > 0 && count.isMultiple(of: goal) ? count : nil
     }
 
     /// The dots while bars repeat: one for each pass of `goal`, filling as the streak builds. A streak that

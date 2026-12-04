@@ -24,6 +24,21 @@ final class OrderedPassTrackerTests: XCTestCase {
         XCTAssertEqual(tracker.played, [])
     }
 
+    func testOneHandAlonesPassEndsWhenThatHandsLastNotesArePlayed() {
+        let hands = [
+            Fixtures.note("a", 60, 0, 1), Fixtures.note("low", 48, 0, 1, staff: 1),
+            Fixtures.note("low2", 50, 2, 1, staff: 1), Fixtures.note("b", 62, 3, 1)
+        ]
+        let green = { (keys: [Int]) in
+            Set(WrittenNotesVerifier().verify(Fixtures.take(hands, keys.map { ($0, nil) }, clickOn: false)).green)
+        }
+        var left = OrderedPassTracker(targets: hands)
+        XCTAssertEqual([48, 50].compactMap { left.strike($0, green: green) }, [.pass([48, 50])])
+        var both = OrderedPassTracker(targets: hands)
+        XCTAssertEqual([60, 48, 50].compactMap { both.strike($0, green: green) }, [], "the tune's last note is still to come")
+        XCTAssertEqual(both.strike(62, green: green), .pass([60, 48, 50, 62]))
+    }
+
     func testALastChordHeMissesPartOfStillEndsThePassOnTheNextKey() {
         var tracker = OrderedPassTracker(targets: notes)
         XCTAssertEqual(play([60, 62, 64, 65, 67], on: &tracker), [])

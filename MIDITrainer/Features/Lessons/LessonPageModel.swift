@@ -195,12 +195,14 @@ final class LessonPageModel: ObservableObject {
     // MARK: Passing
 
     /// Bars on repeat and a time through he left are kept and count for nothing. One he left is no pass at
-    /// all, so it leaves the streak as it was. Either is still a time through he fell short in.
+    /// all, so it leaves the streak as it was. Either is still a time through he fell short in. The streak and
+    /// the easier way weigh it on the hands he played; what is kept asks for the whole page.
     private func took(_ finished: SectionPlayer.Finished) {
         let (run, leftAtBar) = (finished.run, finished.pass.leftAtBar)
         let pass = finished.kept(click: click(of: run))
-        if leftAtBar == nil { mark(cleanPasses.take(clean: pass.clean, goal: settingsStore.lessons.streakGoal), in: run) }
-        if let tried = finished.tried(click: pass.metronome) { tries.append(tried) }
+        let tried = finished.tried(click: pass.metronome)
+        if leftAtBar == nil { mark(cleanPasses.take(tried, goal: settingsStore.lessons.streakGoal), in: run) }
+        if let tried { tries.append(tried) }
         if let partial = PartialPass(pass, bars: run.selection, leftAtBar: leftAtBar) {
             book.record(partial, for: run.section)
         } else {

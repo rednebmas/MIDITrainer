@@ -190,6 +190,21 @@ final class LessonDomainTests: XCTestCase {
         XCTAssertEqual(CleanStreak.Mark(count: 1, name: "Minor section").title, "Clean pass")
     }
 
+    func testAStreakCountsATimeThroughOnTheHandsHePlayedAndOtherHandsStartItAgain() {
+        let (clean, short) = (pass(clean: true, tempo: 56), pass(clean: false, tempo: 56))
+        let (both, left): (Set<Int>, Set<Int>) = ([0, 1], [1])
+        var streak = CleanStreak()
+        let marks = [(clean, left), (clean, left), (clean, left)].map { streak.take(tried($0.0, hands: $0.1), goal: 3) }
+        XCTAssertEqual(marks, [nil, nil, 3], "the left hand alone, clean three times")
+        var mixed = CleanStreak()
+        let mixedMarks = [(clean, left), (clean, left), (clean, both), (clean, both), (clean, both)]
+            .map { mixed.take(tried($0.0, hands: $0.1), goal: 3) }
+        XCTAssertEqual(mixedMarks, [nil, nil, nil, nil, 3], "both hands start a row of their own")
+        XCTAssertNil(mixed.take(tried(short, hands: left), goal: 1))
+        XCTAssertEqual(mixed.count, 0)
+        XCTAssertNil(mixed.take(nil, goal: 1), "nothing he struck could be placed")
+    }
+
     func testTheDotsOnRepeatFillWithTheStreakAndStayFullUntilTheNextCleanPass() {
         var streak = CleanStreak()
         var dots: [Int] = []

@@ -1,7 +1,7 @@
 import Foundation
 
 /// Follows him through a section with the click off, where nothing but the order of the keys says where a time
-/// through begins and ends. A pass is finished when he reaches the last written notes, and a run he abandons to
+/// through begins and ends. A pass is finished when he reaches the last written notes of the hands he is playing, and a run he abandons to
 /// start over is no pass: it is handed back as one he left.
 nonisolated struct OrderedPassTracker {
     /// The keys of a time through that is over: a pass, or a run he left before its end.
@@ -19,18 +19,17 @@ nonisolated struct OrderedPassTracker {
     private static let restartPatience = 6
     private static let openingNotes = 3
 
+    private let targets: [LessonNote]
     private let firstKeys: Set<Int>
-    private let lastNotes: Set<String>
     /// The opening notes that, played again with none skipped, show he has gone back to the top.
     private let opening: Set<String>
     private(set) var played: [Int] = []
     private var restart: [Int]?
 
     init(targets: [LessonNote]) {
+        self.targets = targets
         let firstBeat = targets.map(\.beat).min()
-        let lastBeat = targets.filter { !$0.grace }.map(\.beat).max()
         firstKeys = Set(targets.filter { $0.beat == firstBeat }.map(\.midi))
-        lastNotes = Set(targets.filter { $0.beat == lastBeat && !$0.grace }.map(\.id))
         opening = Set(targets.prefix(Self.openingNotes).map(\.id))
     }
 
@@ -43,6 +42,7 @@ nonisolated struct OrderedPassTracker {
             return .pass(played)
         }
         played.append(midi)
+        let lastNotes = lastNotes(green: after)
         if !lastNotes.isEmpty, lastNotes.isSubset(of: after) {
             defer { begin(with: []) }
             return .pass(played)
@@ -58,7 +58,11 @@ nonisolated struct OrderedPassTracker {
     }
 
     private func isEnding(_ green: Set<String>) -> Bool {
-        !green.isDisjoint(with: lastNotes)
+        !green.isDisjoint(with: lastNotes(green: green))
+    }
+
+    private func lastNotes(green: Set<String>) -> Set<String> {
+        Set(targets.closing(green: green).map(\.id))
     }
 
     private mutating func begin(with keys: [Int]) {

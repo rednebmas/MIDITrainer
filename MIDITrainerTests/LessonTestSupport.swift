@@ -66,3 +66,13 @@ enum LessonFixtures {
         )
     }
 }
+
+extension CleanStreak {
+    /// A time through with both hands.
+    mutating func take(clean: Bool, goal: Int) -> Int? {
+        let pass = LessonPass(
+            tempo: 60, clickOn: true, share: clean ? 1 : 0.5, clean: clean, offMs: nil, leadMs: nil, missedBars: [], metronome: nil
+        )
+        return take(EasierOffer.Try(hands: HandsPlayed(staves: [0, 1]), pass: pass), goal: goal)
+    }
+}
