@@ -107,23 +107,7 @@ struct LessonChromeView: View {
 
     var body: some View {
         ZStack {
-            if let run = model.player.run, !model.showsControls {
-                RunPillView(model: model, run: run)
-                    .padding(.top, 30)
-                    .padding(.trailing, 12)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-            } else if let selection = model.selection, let section = model.selectedSection, model.player.run == nil {
-                RepeatPillView(model: model, selection: selection, section: section)
-                    .padding(.top, model.showsControls ? 76 : 30)
-                    .padding(.trailing, 12)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-                    .transition(.opacity)
-            }
-            if !model.showsControls {
-                InkPillView(model: model)
-                    .padding(.top, 30)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            }
+            pills
             if let card = model.card, !model.showsMetronome, !model.showsTime {
                 PassedCardView(model: model, card: card)
                     .padding(.top, 82)
@@ -169,5 +153,29 @@ struct LessonChromeView: View {
         .animation(.easeOut(duration: 0.2), value: model.showsControls)
         .animation(.easeOut(duration: 0.25), value: model.showsMetronome)
         .animation(.easeOut(duration: 0.25), value: model.showsTime)
+    }
+
+    /// The pills at the top share one row, so the Pencil's is in the middle of what the one at the right
+    /// leaves and never under it.
+    private var pills: some View {
+        HStack(alignment: .top, spacing: 12) {
+            if !model.showsControls {
+                InkPillView(model: model)
+                    .padding(.top, 30)
+                    .padding(.horizontal, 12)
+                    .frame(maxWidth: .infinity)
+            }
+            if let run = model.player.run, !model.showsControls {
+                RunPillView(model: model, run: run)
+                    .padding(.top, 30)
+                    .padding(.trailing, 12)
+            } else if let selection = model.selection, let section = model.selectedSection, model.player.run == nil {
+                RepeatPillView(model: model, selection: selection, section: section)
+                    .padding(.top, model.showsControls ? 76 : 30)
+                    .padding(.trailing, 12)
+                    .transition(.opacity)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
     }
 }

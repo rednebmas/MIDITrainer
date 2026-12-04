@@ -5,9 +5,8 @@ import UIKit
 /// to his other device, the pen he writes with, and whether the ink shows. A drawing is PencilKit's data, which
 /// this never reads; empty data is a page with nothing on it.
 final class LessonPencil: ObservableObject {
-    enum Ink: Equatable {
-        case pencil
-        case red
+    enum Ink: String, CaseIterable {
+        case pencil, red, orange, green, blue, purple
     }
 
     @Published private(set) var pages: [Int: LessonInkPage] = [:]
@@ -64,8 +63,8 @@ final class LessonPencil: ObservableObject {
         touched()
     }
 
-    func toggleRed() {
-        ink = ink == .red ? .pencil : .red
+    func pick(_ ink: Ink) {
+        self.ink = ink
         isErasing = false
         touched()
     }

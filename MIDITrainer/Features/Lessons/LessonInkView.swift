@@ -49,13 +49,15 @@ final class LessonInkView: PKCanvasView {
         contentOffset = .zero
     }
 
+    /// PencilKit takes a drawing saved earlier for an older copy of the one it holds and merges the two at the
+    /// next stroke, which brought back a stroke he had undone. The same strokes in a new drawing are taken as they are.
     func show(_ data: Data?) {
-        drawing = data.flatMap { try? PKDrawing(data: $0) } ?? PKDrawing()
+        drawing = PKDrawing(strokes: data.flatMap { try? PKDrawing(data: $0) }?.strokes ?? [])
     }
 
     func use(_ ink: LessonPencil.Ink, erasing: Bool) {
-        let color = ink == .red ? LessonInk.redPencil : LessonInk.pencil
-        tool = erasing ? PKEraserTool(.vector) : PKInkingTool(.pen, color: color.resolvedColor(with: Self.light), width: Self.penWidth)
+        let color = LessonInk.pencil(ink).resolvedColor(with: Self.light)
+        tool = erasing ? PKEraserTool(.vector) : PKInkingTool(.pen, color: color, width: Self.penWidth)
     }
 
     /// PencilKit keeps an ink's light color and works out its dark one itself.

@@ -1,3 +1,4 @@
+import PencilKit
 import SwiftUI
 
 /// The colors of the lessons design, as Sam approved them in the mockup, each with the value it takes in the
@@ -32,9 +33,24 @@ enum LessonInk {
     static let badge = Color(dynamic("1c1c1e", "f2f2f7", lightAlpha: 0.82, darkAlpha: 0.88))
     /// The card over a beat he has to have read already.
     static let cover = dynamic("dfe8f6", "232c3a")
-    /// What he writes with the Pencil, and its red. PencilKit is given the light value and makes its own dark one.
-    static let pencil = dynamic("1c1c1e", "f2f2f7")
-    static let redPencil = dynamic("d42b20", "ff6b62")
+    /// A color he writes in with the Pencil. PencilKit is given the light value and makes its own dark one,
+    /// so the dark value here is the one PencilKit makes. It turns a light color dark, so each is picked to
+    /// show as a thin line on white and, as PencilKit turns it, on black.
+    static func pencil(_ ink: LessonPencil.Ink) -> UIColor {
+        let light = UIColor(Color(hex: onPaper(ink)))
+        return UIColor { $0.userInterfaceStyle == .dark ? PKInkingTool.convertColor(light, from: .light, to: .dark) : light }
+    }
+
+    private static func onPaper(_ ink: LessonPencil.Ink) -> String {
+        switch ink {
+        case .pencil: "1c1c1e"
+        case .red: "d42b20"
+        case .orange: "d2620a"
+        case .green: "228b3c"
+        case .blue: "1a73e8"
+        case .purple: "691fae"
+        }
+    }
 
     static func rounded(_ size: CGFloat, _ weight: Font.Weight = .bold) -> Font {
         .system(size: size, weight: weight, design: .rounded)

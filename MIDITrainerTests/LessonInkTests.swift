@@ -110,14 +110,15 @@ final class LessonInkTests: XCTestCase {
     }
 
     @MainActor
-    func testTheRedAndTheEraserAreOneAtATime() {
+    func testAColorAndTheEraserAreOneAtATime() {
         let pencil = LessonPencil()
         pencil.toggleEraser()
         XCTAssertTrue(pencil.isErasing)
-        pencil.toggleRed()
-        XCTAssertEqual(pencil.ink, .red)
-        XCTAssertFalse(pencil.isErasing, "picking a pen puts the eraser down")
-        pencil.toggleRed()
-        XCTAssertEqual(pencil.ink, .pencil)
+        pencil.pick(.blue)
+        XCTAssertEqual(pencil.ink, .blue)
+        XCTAssertFalse(pencil.isErasing, "picking a color puts the eraser down")
+        pencil.toggleEraser()
+        pencil.toggleEraser()
+        XCTAssertEqual(pencil.ink, .blue, "the eraser leaves the color as it was")
     }
 }
