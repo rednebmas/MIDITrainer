@@ -54,6 +54,59 @@ final class LessonZoomTests: XCTestCase {
         XCTAssertEqual(layout(portrait).corner(keeping: CGPoint(x: 1, y: 1), from: layout(portrait, zoom: 2), at: .zero), .zero)
     }
 
+    func testThePointBetweenHisFingersGoesWhereTheyCarryIt() {
+        let fitted = layout(landscape)
+        let zoomed = layout(landscape, zoom: 3)
+        let anchor = CGPoint(x: 0.5, y: 0.4)
+        let scrolled = CGPoint(x: 0, y: 300)
+        let travel = CGSize(width: -400, height: 150)
+        let corner = zoomed.corner(keeping: anchor, from: fitted, at: scrolled, moved: travel)
+        XCTAssertEqual(anchor.x * zoomed.pageSize.width - corner.x, anchor.x * fitted.pageSize.width - scrolled.x - 400, accuracy: 0.001)
+        XCTAssertEqual(anchor.y * zoomed.pageSize.height - corner.y, anchor.y * fitted.pageSize.height - scrolled.y + 150, accuracy: 0.001)
+        let shift = zoomed.shift(keeping: anchor, from: fitted, at: scrolled, moved: travel)
+        XCTAssertEqual(shift.width, travel.width, accuracy: 0.001, "the stretched page moves as far as his fingers")
+        XCTAssertEqual(shift.height, travel.height, accuracy: 0.001)
+    }
+
+    func testFromFullyZoomedOutHisFingersCarryThePageToItsEdgeAndNoFurther() {
+        let fitted = layout(landscape)
+        let zoomed = layout(landscape, zoom: 3)
+        let anchor = CGPoint(x: 0.5, y: 0.2)
+        let toTheRight = CGSize(width: 5000, height: 0)
+        XCTAssertEqual(zoomed.corner(keeping: anchor, from: fitted, at: .zero, moved: toTheRight).x, 0, "the left edge of the page")
+        let toTheLeft = CGSize(width: -5000, height: 0)
+        XCTAssertEqual(zoomed.corner(keeping: anchor, from: fitted, at: .zero, moved: toTheLeft).x, zoomed.pageSize.width - landscape.width, "the right edge of the page")
+
+        let stretchedLeftEdge = anchor.x * fitted.pageSize.width * (1 - 3)
+        XCTAssertEqual(stretchedLeftEdge + zoomed.shift(keeping: anchor, from: fitted, at: .zero, moved: toTheRight).width, 0, accuracy: 0.001, "the stretched page stops with its edge on the screen's")
+        XCTAssertEqual(fitted.shift(keeping: anchor, from: fitted, at: .zero, moved: toTheLeft).width, 0, "a page as wide as the screen has nowhere to go sideways")
+    }
+
+    func testWhereTheStretchedPageLiesIsWhereItIsLaidOutWhenHeLifts() {
+        let old = layout(portrait, zoom: 2)
+        let new = layout(portrait, zoom: 1.2)
+        let anchor = CGPoint(x: 0.9, y: 0.1)
+        let scrolled = CGPoint(x: 700, y: 40)
+        let travel = CGSize(width: 260, height: -900)
+        let shift = new.shift(keeping: anchor, from: old, at: scrolled, moved: travel)
+        let corner = new.corner(keeping: anchor, from: old, at: scrolled, moved: travel)
+        let stretch = new.zoom / old.zoom
+        let stretchedLeft = -scrolled.x + anchor.x * old.pageSize.width * (1 - stretch) + shift.width
+        let stretchedTop = -scrolled.y + anchor.y * old.pageSize.height * (1 - stretch) + shift.height
+        XCTAssertEqual(stretchedLeft, -corner.x, accuracy: 0.001)
+        XCTAssertEqual(stretchedTop, -corner.y, accuracy: 0.001)
+    }
+
+    @MainActor
+    func testAPinchKeepsHowFarHisFingersHaveCarriedThePageUntilTheyLift() {
+        let pinch = LessonPinch()
+        pinch.begin(at: CGPoint(x: 0.3, y: 0.2))
+        pinch.stretch(by: 2, moved: CGSize(width: -120, height: 40), on: 1)
+        XCTAssertEqual(pinch.travel, CGSize(width: -120, height: 40))
+        XCTAssertEqual(pinch.end(on: 1), 2)
+        XCTAssertEqual(pinch.travel, .zero, "the page is laid out where they left it, so nothing is left to move")
+    }
+
     @MainActor
     func testAPinchStretchesThePageBetweenTheWidthOfTheScreenAndThreeTimesIt() {
         let pinch = LessonPinch()

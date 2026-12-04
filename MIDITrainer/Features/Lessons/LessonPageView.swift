@@ -42,14 +42,14 @@ struct LessonPageView: View {
     /// zoomed into it. A page that fits is centered and stays put.
     private func page(_ layout: LessonPageLayout) -> some View {
         ScrollView(layout.zoom > 1 ? [.horizontal, .vertical] : .vertical) {
-            PinchedPage(pinch: model.pinch, page: LessonSheetView(model: model, layout: layout))
+            PinchedPage(pinch: model.pinch, layout: layout, seen: seen, page: LessonSheetView(model: model, layout: layout))
                 .frame(minHeight: layout.container.height)
         }
         .scrollDisabled(!layout.scrolls)
         .scrollPosition($scroll)
         .onScrollGeometryChange(for: LessonWindow.self) { LessonWindow($0) } action: { see(layout.scrolls ? $1 : nil) }
         .onReceive(model.steps) { step($0, layout) }
-        .onReceive(model.zooms) { hold($0.anchor, from: $0.from, layout) }
+        .onReceive(model.zooms) { hold($0.anchor, moved: $0.travel, from: $0.from, layout) }
         .onChange(of: model.player.musicBar?.rect.y) { follow(model.player.musicBar, layout) }
         .onChange(of: model.page) { old, _ in arrive(from: old, layout) }
         .onAppear { open(layout) }
@@ -59,12 +59,11 @@ struct LessonPageView: View {
         if layout.scrolls { move(to: model.top * layout.pageSize.height) } else { see(nil) }
     }
 
-    /// The page is laid out at a new size. The point he pinched about stays where it was on the screen.
-    private func hold(_ anchor: CGPoint, from zoom: Double, _ layout: LessonPageLayout) {
+    /// The page is laid out at a new size. The point he pinched about stays where his fingers left it on the screen.
+    private func hold(_ anchor: CGPoint, moved travel: CGSize, from zoom: Double, _ layout: LessonPageLayout) {
         let old = LessonPageLayout(container: layout.container, aspect: layout.aspect, zoom: zoom)
         let new = LessonPageLayout(container: layout.container, aspect: layout.aspect, zoom: model.zoom)
-        let window = window(old)
-        scroll.scrollTo(point: new.corner(keeping: anchor, from: old, at: CGPoint(x: window.left, y: window.top)))
+        scroll.scrollTo(point: new.corner(keeping: anchor, from: old, at: seen.corner, moved: travel))
     }
 
     /// What is showing changed. The model is told how far down the page it is, to open there the next time.
@@ -118,14 +117,25 @@ struct LessonPageView: View {
     }
 }
 
-/// The page as his two fingers stretch it. Only this is redrawn while they move: the page is laid out at its
-/// new size once they lift.
+/// The page as his two fingers stretch it and carry it. Only this is redrawn while they move: the page is laid
+/// out at its new size, where they left it, once they lift.
 private struct PinchedPage<Page: View>: View {
     @ObservedObject var pinch: LessonPinch
+    let layout: LessonPageLayout
+    let seen: LessonWindow.Seen
     let page: Page
 
     var body: some View {
         page.scaleEffect(pinch.stretch, anchor: UnitPoint(x: pinch.anchor.x, y: pinch.anchor.y))
+            .offset(shift)
+    }
+
+    /// The stretched page lies where it will be laid out, so it never goes past an edge his fingers carry it to.
+    private var shift: CGSize {
+        guard pinch.isOn else { return .zero }
+        var stretched = layout
+        stretched.zoom *= pinch.stretch
+        return stretched.shift(keeping: pinch.anchor, from: layout, at: seen.corner, moved: pinch.travel)
     }
 }
 

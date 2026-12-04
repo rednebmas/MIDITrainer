@@ -52,6 +52,8 @@ extension LessonWindow {
     /// What the scroll view last said is showing. A plain object, so that scrolling redraws nothing.
     final class Seen {
         var window: LessonWindow?
+        /// How far the scroll view has moved the page: nowhere, until it has said where it is.
+        var corner: CGPoint { CGPoint(x: window?.left ?? 0, y: window?.top ?? 0) }
     }
 
     init(_ geometry: ScrollGeometry) {

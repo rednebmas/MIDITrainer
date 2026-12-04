@@ -84,15 +84,16 @@ extension LessonPageModel {
         pinch.begin(at: anchor)
     }
 
-    func pinched(by scale: Double) {
-        pinch.stretch(by: scale, on: zoom)
+    func pinched(by scale: Double, moved travel: CGSize) {
+        pinch.stretch(by: scale, moved: travel, on: zoom)
     }
 
-    /// The page view keeps the point he pinched about where it was, because it knows what is on screen.
+    /// The page view keeps the point he pinched about where his fingers left it, because it knows what is on screen.
     func pinchEnded() {
         let old = zoom
+        let travel = pinch.travel
         zoom = pinch.end(on: old)
-        zooms.send((pinch.anchor, old))
+        zooms.send((pinch.anchor, travel, old))
     }
 
     // MARK: Bars on repeat
