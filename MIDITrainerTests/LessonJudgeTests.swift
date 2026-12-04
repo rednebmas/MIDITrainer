@@ -51,6 +51,33 @@ final class LessonJudgeTests: XCTestCase {
         return TimedJudge(loop: loop, take: take, verifier: WrittenNotesVerifier())
     }
 
+    /// Bars 1 to 4 of "Have Yourself a Merry Little Christmas" (the 12-05 lesson): the tune over chords in the
+    /// left hand, bar 3 written as bar 1 is. A note's id is its key and its beat.
+    private func merryLittleChristmas(bars count: Int, tempo: Double, firstOne: TimeInterval) -> TimedJudge {
+        let tune: [(Int, Double)] = [
+            (60, 0), (64, 1), (67, 2), (72, 3), (67, 4), (65, 4.5), (64, 5), (62, 5.5), (60, 6), (62, 7),
+            (60, 8), (64, 9), (67, 10), (72, 11), (67, 12)
+        ]
+        let chords: [([Int], Double)] = [
+            ([43, 48, 52], 0), ([45, 48, 52], 2), ([45, 48, 53], 4), ([43, 47, 53], 7),
+            ([43, 48, 52], 8), ([45, 48, 52], 10), ([45, 48, 53], 12), ([45, 48, 53], 13), ([43, 47, 53], 14)
+        ]
+        let left = chords.flatMap { chord in chord.0.map { (midi: $0, beat: chord.1, staff: 1) } }
+        let keys = tune.map { (midi: $0.0, beat: $0.1, staff: 0) } + left
+        let notes = keys.filter { $0.beat < Double(count) * 4 }.map {
+            Fixtures.note(id($0.midi, $0.beat), $0.midi, $0.beat, Int($0.beat / 4) + 1, staff: $0.staff)
+        }
+        var take = Fixtures.take(notes, [])
+        take.tempo = tempo
+        take.bars = (1...count).map { Fixtures.bar($0, beat: Double($0 - 1) * 4, beats: 4) }
+        let loop = LessonLoop(tempo: tempo, beatsPerBar: 4, length: Double(count) * 4, startingAt: firstOne - 240 / tempo)
+        return TimedJudge(loop: loop, take: take, verifier: WrittenNotesVerifier())
+    }
+
+    private func id(_ midi: Int, _ beat: Double) -> String {
+        "\(midi)@\(beat)"
+    }
+
     /// Strikes each key at its time, with the clock ticking between them as it does while a section plays.
     private func play(_ keys: [(time: TimeInterval, midi: Int)], on judge: inout TimedJudge) {
         for key in keys {
@@ -362,9 +389,9 @@ final class LessonJudgeTests: XCTestCase {
     /// written, and on the One of bar 15 that one key sent him back to the top, two bars from the end.
     func testOneKeyOfTheChordThatOpensTheSectionNeverStartsItAgain() throws {
         var judge = timed([
-            Fixtures.note("d4", 62, 0, 1), Fixtures.note("g2", 43, 0, 1),
-            Fixtures.note("d5", 74, 4, 2), Fixtures.note("d3", 50, 4, 2),
-            Fixtures.note("e5", 76, 8, 3), Fixtures.note("d3b", 50, 8, 3), Fixtures.note("d5b", 74, 9, 3)
+            Fixtures.note("d4", 62, 0, 1), Fixtures.note("g2", 43, 0, 1, staff: 1),
+            Fixtures.note("d5", 74, 4, 2), Fixtures.note("d3", 50, 4, 2, staff: 1),
+            Fixtures.note("e5", 76, 8, 3), Fixtures.note("d3b", 50, 8, 3, staff: 1), Fixtures.note("d5b", 74, 9, 3)
         ])
         play([(104, 62), (104.01, 43), (108, 74), (108.09, 43), (111.98, 76), (112.03, 43)], on: &judge)
         XCTAssertEqual(judge.green, ["d4", "g2", "d5", "e5"], "the low G is a wrong note in bar 3, and no more")
@@ -396,6 +423,95 @@ final class LessonJudgeTests: XCTestCase {
         _ = rested.strike(60, at: 104)
         _ = rested.strike(61, at: 107)
         XCTAssertEqual(rested.strike(60, at: 112).map(\.leftAtBar), [3], "nothing for the whole of bar 2")
+    }
+
+    func testARestCountsFromAfterTheFirstBeatOfTheBarBefore() throws {
+        let notes = threeBars(third: 64) + [Fixtures.note("b2", 65, 6, 2)]
+        var mistaken = timed(notes)
+        _ = mistaken.strike(60, at: 104)
+        _ = mistaken.strike(61, at: 108.05)
+        XCTAssertEqual(mistaken.strike(60, at: 112).map(\.leftAtBar), [3], "a wrong key on the One of bar 2, then nothing where a note is written")
+
+        var playing = timed(notes)
+        _ = playing.strike(60, at: 104)
+        _ = playing.strike(61, at: 109)
+        XCTAssertEqual(playing.strike(60, at: 112), [], "a key on the second beat of bar 2 is him still playing")
+        XCTAssertEqual(try XCTUnwrap(playing.beat(at: 112.5)), 8.5, accuracy: 0.001)
+    }
+
+    func testSilenceUnderANoteHeldForTheBarIsNoRest() throws {
+        var judge = timed(threeBars(third: 64))
+        _ = judge.strike(60, at: 104)
+        _ = judge.strike(61, at: 108)
+        XCTAssertEqual(judge.strike(60, at: 112), [], "bar 2 is one note: a wrong key for it and then the first note are two wrong notes")
+        XCTAssertEqual(try XCTUnwrap(judge.beat(at: 112.5)), 8.5, accuracy: 0.001)
+    }
+
+    func testAHandHeIsLeavingOutIsNotWaitedFor() throws {
+        let notes = [
+            Fixtures.note("a", 60, 0, 1), Fixtures.note("low", 48, 0, 1, staff: 1),
+            Fixtures.note("b", 62, 4, 2), Fixtures.note("low2", 50, 4, 2, staff: 1)
+        ]
+        var alone = timed(notes)
+        _ = alone.strike(48, at: 104)
+        _ = alone.strike(48, at: 108)
+        XCTAssertEqual(alone.green, ["low"], "the left hand alone: its first note where bar 2 is written is the start")
+        XCTAssertEqual(try XCTUnwrap(alone.beat(at: 108.5)), 0.5, accuracy: 0.001)
+
+        var together = timed(notes + [Fixtures.note("a2", 64, 1, 1)])
+        _ = together.strike(60, at: 104)
+        _ = together.strike(48, at: 104.01)
+        _ = together.strike(48, at: 108)
+        XCTAssertEqual(try XCTUnwrap(together.beat(at: 108.5)), 4.5, accuracy: 0.001, "both hands: one key of the first notes is only a wrong note")
+        _ = together.strike(60, at: 108.01)
+        XCTAssertEqual(together.green, ["a", "low"])
+        XCTAssertEqual(try XCTUnwrap(together.beat(at: 108.5)), 0.5, accuracy: 0.001)
+    }
+
+    func testTheHandHePlayedTheTimeThroughBeforeIsTheOneHeIsPlaying() throws {
+        var judge = timed([
+            Fixtures.note("a", 60, 0, 1), Fixtures.note("low", 48, 0, 1, staff: 1),
+            Fixtures.note("b", 62, 4, 2), Fixtures.note("low2", 50, 4, 2, staff: 1)
+        ])
+        play([(104, 48), (108, 50), (116, 48)], on: &judge)
+        XCTAssertEqual(judge.green, ["low"], "he sat bar 1 out the second time through, and the left hand's first note is the start")
+        XCTAssertEqual(try XCTUnwrap(judge.beat(at: 116.5)), 0.5, accuracy: 0.001)
+    }
+
+    /// The left hand alone on bars 1 and 2 at 60, with the keys Sam struck on 2026-12-03 (MIDI capture,
+    /// 22:00:43 to 22:00:57). He went over the last chord, rested, and played the first chord on the One of
+    /// bar 2. Nothing turned green: the first notes had the tune's C among them, which he was not playing.
+    func testSamsLeftHandAloneStartsTheMusicAgainOnItsFirstChord() throws {
+        var judge = merryLittleChristmas(bars: 2, tempo: 60, firstOne: 43.216)
+        play([(43.229, 43), (43.238, 52), (43.242, 48), (45.247, 45), (45.248, 48), (45.250, 52)], on: &judge)
+        play([(47.223, 45), (47.226, 53), (47.228, 48), (49.247, 47), (49.249, 53), (49.250, 43)], on: &judge)
+        play([(50.429, 47), (50.435, 43), (50.436, 53), (50.643, 43), (50.647, 53), (50.650, 47)], on: &judge)
+        play([(50.853, 43), (50.854, 53), (50.855, 47), (51.046, 53), (51.049, 47), (51.051, 43)], on: &judge)
+        play([(51.253, 47), (51.256, 53), (51.260, 43), (55.164, 43), (55.167, 48), (55.171, 52)], on: &judge)
+        _ = judge.advance(to: 55.3)
+        XCTAssertEqual(judge.green, [id(43, 0), id(48, 0), id(52, 0)], "his first chord on the One of bar 2 is the start")
+        XCTAssertEqual(try XCTUnwrap(judge.beat(at: 55.716)), 0.5, accuracy: 0.001)
+        play([(57.254, 52), (57.265, 45), (57.266, 48)], on: &judge)
+        XCTAssertEqual(judge.green.count, 6, "and the chord on 3 is the one after it")
+    }
+
+    /// Bars 1 to 4 at 50 with both hands, with the keys Sam struck on 2026-12-03 (MIDI capture, 23:16:48 to
+    /// 23:17:04). He played the wrong chord on the One of bar 3, stopped, and played the start on the One of
+    /// bar 4. It was not followed: the wrong chord was a key struck in the bar before.
+    func testSamsStartAfterAWrongChordOnTheOneAndARestToTheNextBarIsFollowed() throws {
+        var judge = merryLittleChristmas(bars: 4, tempo: 50, firstOne: 48.549)
+        play([(48.588, 43), (48.595, 52), (48.599, 60), (48.610, 48), (49.793, 64)], on: &judge)
+        play([(50.950, 48), (50.955, 52), (50.966, 45), (50.972, 67), (52.112, 72)], on: &judge)
+        play([(53.298, 53), (53.300, 48), (53.308, 67), (53.312, 45), (53.895, 65), (54.547, 64)], on: &judge)
+        play([(55.151, 62), (55.807, 60), (56.951, 47), (56.952, 53), (56.958, 43), (56.971, 62)], on: &judge)
+        play([(58.188, 53), (58.197, 48), (58.200, 60), (58.205, 45)], on: &judge)
+        XCTAssertEqual(try XCTUnwrap(judge.beat(at: 58.749)), 8.5, accuracy: 0.001, "the wrong chord is bar 3")
+        play([(62.999, 52), (63.004, 43), (63.005, 60)], on: &judge)
+        XCTAssertEqual(judge.strike(48, at: 63.006).map(\.leftAtBar), [4], "the key that completes the first notes, on the One of bar 4")
+        XCTAssertEqual(judge.green, [id(60, 0), id(43, 0), id(48, 0), id(52, 0)])
+        XCTAssertEqual(try XCTUnwrap(judge.beat(at: 63.549)), 0.5, accuracy: 0.001)
+        _ = judge.strike(64, at: 64.206)
+        XCTAssertTrue(judge.green.contains(id(64, 1)), "and the E on 2 is the tune's second note")
     }
 
     func testOnBarsOnRepeatTheSecondBarIsTheSecondOfThose() throws {

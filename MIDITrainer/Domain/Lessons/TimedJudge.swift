@@ -4,13 +4,17 @@ import Foundation
 /// notes are down, or with the loop when they are not.
 /// His first notes are the start: until he comes in, after the count-in or after a time through in which he
 /// played nothing, the loop waits a bar at a time. Once he is in it never waits, but he can start it again:
-/// after a bar in which he missed a note, the section's first notes make the bar he strikes them in the first.
+/// after a bar in which he missed a note, the first notes of the hands he is playing make the bar he strikes
+/// them in the first.
 /// A time through he leaves that way, or by stopping, is no pass: it is returned with the bar he left it at.
 nonisolated struct TimedJudge: RunJudge {
     /// The page scrolls to a new line this many beats before the music reaches it, so he can read ahead.
     private static let lineLeadBeats = 1.0
     /// Through this many bars of a time through, the start played again is followed at once.
     private static let barsStartedAgainAtOnce = 2
+    /// After them it takes a rest first. A key struck no later than this many beats into the bar before is
+    /// the mistake he stopped at, and does not break the rest.
+    private static let restFromBeat = 0.5
 
     private(set) var loop: LessonLoop
     /// The page turns this many beats before the music reaches the next one.
@@ -26,6 +30,8 @@ nonisolated struct TimedJudge: RunJudge {
     private var reported: Int?
     private var isWaiting = true
     private var shownPass = 1
+    /// The staves he got a note right on in the time through before the one he is on.
+    private var stavesBefore: Set<Int> = []
     private(set) var green: Set<String> = []
 
     init(loop: LessonLoop, take: LessonTake, verifier: LessonVerifier, pageLeadBeats: Double = 1) {
@@ -108,10 +114,14 @@ nonisolated struct TimedJudge: RunJudge {
         if isWaiting, bars >= 1 { loop = loop.delayed(byBars: bars) }
     }
 
+    /// The loop beat the first notes of the time through he is on are written on.
+    private var firstNote: Double {
+        Double(judged) * loop.length + (opening.first?.beat ?? loop.firstBeat) - loop.firstBeat
+    }
+
     /// The loop beat from which a key can be one of the first notes of the time through he is on.
     private var due: Double {
-        let firstNote = (opening.first?.beat ?? loop.firstBeat) - loop.firstBeat
-        return Double(judged) * loop.length + firstNote - LessonHits.graceLeadBeats - reach
+        firstNote - LessonHits.graceLeadBeats - reach
     }
 
     /// How many whole bars have gone by since his first note was due in the time through he is on.
@@ -122,40 +132,75 @@ nonisolated struct TimedJudge: RunJudge {
     /// Playing the start again starts the music again. After a bar in which he missed a note, the key that
     /// completes the first notes, struck as they would be if the bar they fall in were the first, makes that bar
     /// the first, unless they are all written there too. One key of an opening chord is only a wrong note.
-    /// Past the bars where that is followed at once, it takes a bar of silence first: the further in he is,
-    /// the more a start he did not mean costs him. The run he left is no pass, as with the click off, and is
-    /// returned.
+    /// Past the bars where that is followed at once, it takes a rest first: the further in he is, the more a
+    /// start he did not mean costs him. The run he left is no pass, as with the click off, and is returned.
     private mutating func startAgain(with midi: Int, at time: TimeInterval) -> [JudgedPass] {
         let bars = barsGoneBy(at: time)
         guard !isWaiting, base.bars.indices.contains(bars - 1), missed(base.bars[bars - 1]) else { return [] }
         let top = loop.delayed(byBars: bars)
-        let isWrittenHere = opening.allSatisfy { !lit(by: $0.midi, at: time, on: loop).isEmpty }
-        guard !isWrittenHere, hasRested(before: top, bars: bars), opens(top, with: midi, at: time) else { return [] }
+        let hands = hands(before: top.time(ofLoopBeat: due))
+        guard hasRested(before: top, bars: bars, hands: hands) else { return [] }
+        let isStart = starts(for: hands).contains { !isWritten($0, at: time) && opens(top, $0, with: midi, at: time) }
+        guard isStart else { return [] }
         let run = left(at: base.bars.indices.contains(bars) ? base.bars[bars] : base.bars.last)
         loop = top
         reported = nil
         return run
     }
 
+    /// The first notes that start the music again: all of them, or those of the hands he is playing, so a hand
+    /// he is leaving out is not waited for.
+    private func starts(for hands: Set<Int>) -> [[LessonNote]] {
+        let his = opening.filter { hands.contains($0.staff) }
+        return his.isEmpty || his.count == opening.count ? [opening] : [opening, his]
+    }
+
+    /// The hands he is playing: the staves he got a note right on with the keys struck before `time` in the
+    /// time through he is on or, when those got none right, in the one before. The keys of the start he is
+    /// striking now are left out, because one of them can be a right note of the bar the music is on.
+    private func hands(before time: TimeInterval) -> Set<Int> {
+        let played = hits.before(time).played(inPass: judged, of: loop, window: base.window)
+        let now = staves(of: verifier.verify(base.with(played: played)))
+        return now.isEmpty ? stavesBefore : now
+    }
+
+    private func staves(of verdict: LessonVerdict) -> Set<Int> {
+        let green = Set(verdict.green)
+        return Set(base.targets.filter { green.contains($0.id) }.map(\.staff))
+    }
+
     /// Whether he may start again in the bar that is the first on `top`, `bars` into the time through he is on:
-    /// at once in its first bars, and after them only if he struck nothing for the bar before.
-    private func hasRested(before top: LessonLoop, bars: Int) -> Bool {
+    /// at once in its first bars, and after them only when he has rested. A rest is the bar before with nothing
+    /// struck, or with nothing struck after its first beat where notes of `hands` are written: a key on that
+    /// beat is the mistake he stopped at. Silence under a note he holds for the bar is no rest.
+    private func hasRested(before top: LessonLoop, bars: Int, hands: Set<Int>) -> Bool {
         guard bars >= Self.barsStartedAgainAtOnce else { return true }
-        return hits.isSilent(from: top.time(ofLoopBeat: due - top.beatsPerBar), to: top.time(ofLoopBeat: due))
+        let bar = base.bars[bars - 1]
+        let leftOut = base.targets.contains {
+            $0.bar == bar.number && $0.beat >= bar.beat + Self.restFromBeat && (hands.isEmpty || hands.contains($0.staff))
+        }
+        let from = leftOut ? firstNote - top.beatsPerBar + Self.restFromBeat : due - top.beatsPerBar
+        return hits.isSilent(from: top.time(ofLoopBeat: from), to: top.time(ofLoopBeat: due))
     }
 
-    /// Whether a key struck at `time` completes the first notes of the time through he would be on, on `loop`:
-    /// they are all down with it and were not without it, so no later key of that bar is taken for the start.
-    private func opens(_ loop: LessonLoop, with midi: Int, at time: TimeInterval) -> Bool {
+    /// Whether `notes` are all written where a key struck at `time` falls, so that striking them is that bar.
+    private func isWritten(_ notes: [LessonNote], at time: TimeInterval) -> Bool {
+        notes.allSatisfy { !lit(by: $0.midi, at: time, on: loop).isEmpty }
+    }
+
+    /// Whether a key struck at `time` completes `first`, the first notes of the time through he would be on,
+    /// on `loop`: they are all down with it and were not without it, so no later key of that bar is taken
+    /// for the start.
+    private func opens(_ loop: LessonLoop, _ first: [LessonNote], with midi: Int, at time: TimeInterval) -> Bool {
         var keys = hits
-        let wasDown = isOpeningDown(keys, on: loop)
+        let wasDown = areDown(first, keys, on: loop)
         keys.strike(midi: midi, at: time)
-        return !wasDown && isOpeningDown(keys, on: loop)
+        return !wasDown && areDown(first, keys, on: loop)
     }
 
-    private func isOpeningDown(_ keys: LessonHits, on loop: LessonLoop) -> Bool {
+    private func areDown(_ notes: [LessonNote], _ keys: LessonHits, on loop: LessonLoop) -> Bool {
         let green = verifier.verify(base.with(played: keys.played(inPass: judged, of: loop, window: base.window))).green
-        return Set(green).isSuperset(of: opening.map(\.id))
+        return Set(green).isSuperset(of: notes.map(\.id))
     }
 
     /// The time through he is on, judged as far as he got, when he leaves it at `bar`. Nothing when it had
@@ -212,6 +257,7 @@ nonisolated struct TimedJudge: RunJudge {
         let take = take(judged)
         let verdict = verifier.verify(take)
         let wasReported = reported == judged
+        stavesBefore = staves(of: verdict)
         judged += 1
         hits.forget(before: judged, of: loop)
         guard hasPlayed(in: take, verdict) else {
