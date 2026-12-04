@@ -46,6 +46,23 @@ nonisolated struct LessonVerdict: Decodable, Equatable, Sendable {
     }
 }
 
+nonisolated extension LessonVerdict {
+    /// What counted among `wanted`, the notes asked of him: the share of them that are green, and each of
+    /// their bars, which is right when every one of its notes is.
+    init(green: [String], of wanted: [LessonNote]) {
+        let lit = Set(green)
+        var bars: [Int: Bool] = [:]
+        for note in wanted {
+            bars[note.bar] = (bars[note.bar] ?? true) && lit.contains(note.id)
+        }
+        self.init(
+            green: green,
+            share: wanted.isEmpty ? 0 : Double(wanted.count { lit.contains($0.id) }) / Double(wanted.count),
+            bars: bars.keys.sorted().map { Bar(number: $0, ok: bars[$0] ?? false) }
+        )
+    }
+}
+
 nonisolated protocol LessonVerifier {
     func verify(_ take: LessonTake) -> LessonVerdict
 }

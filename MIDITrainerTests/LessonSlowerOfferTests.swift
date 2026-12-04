@@ -98,21 +98,39 @@ final class LessonSlowerOfferTests: XCTestCase {
         XCTAssertNotNil(model.offer)
     }
 
-    func testOneHandAloneIsNeverOfferedALowerTempo() async {
+    func testOneHandAlonePlayedCleanIsNotOfferedALowerTempo() async {
         repeatFirstTwoBars(of: tune)
         await play(bars: 1...2, staves: [1])
         await play(bars: 1...2, staves: [1])
         await play(bars: 1...2, staves: [1])
-        XCTAssertNil(model.offer, "the left hand alone falls short of the page every time, at any tempo")
+        XCTAssertNil(model.offer, "the left hand alone is asked only for the left hand's notes")
     }
 
-    func testOneHandAloneBetweenTwoShortTimesThroughDoesNotStartTheCountAgain() async {
+    func testOneHandAloneFallingShortTwiceInARowIsOfferedALowerTempo() async {
+        repeatFirstTwoBars(of: tune)
+        await play(bars: 1...1, staves: [1])
+        XCTAssertNil(model.offer, "once is not twice")
+        await play(bars: 1...1, staves: [1])
+        XCTAssertEqual(model.offer?.slower, 53)
+        XCTAssertEqual(model.offer?.message, "Bar 2 keeps slipping at ♩ 60")
+        await play(bars: 1...2, staves: [1])
+        XCTAssertNil(model.offer, "a clean one with that hand takes it away")
+    }
+
+    func testOneHandCleanBetweenTwoShortTimesThroughWithBothDoesNotStartTheCountAgain() async {
         repeatFirstTwoBars(of: tune)
         await play(bars: 1...1)
         await play(bars: 1...2, staves: [1])
         XCTAssertNil(model.offer)
         await play(bars: 1...1)
-        XCTAssertEqual(model.offer?.slower, 53)
+        XCTAssertEqual(model.offer?.slower, 53, "the left hand clean says nothing of the two together")
+    }
+
+    func testOnceShortWithEachHandIsNotTwiceWithEither() async {
+        repeatFirstTwoBars(of: tune)
+        await play(bars: 1...1)
+        await play(bars: 1...1, staves: [1])
+        XCTAssertNil(model.offer)
     }
 
     func testATimeThroughHeLeftToStartAgainIsOneHeFellShortIn() async {

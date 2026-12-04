@@ -54,8 +54,8 @@ final class LessonPageModel: ObservableObject {
     var top = 0.0
     let scrolls = PassthroughSubject<Double, Never>()
 
-    /// The times through since he pressed play that he played with every hand, which a lower tempo is offered on.
-    private var tries: [LessonPass] = []
+    /// The times through since he pressed play, each judged on the hands he played, which a lower tempo is offered on.
+    private var tries: [SlowerTempoOffer.Try] = []
     @Published private(set) var cleanPasses = CleanStreak()
     private var keepsTempo = false
     /// On screen, between `arrive` and `leave`. A page that was left answers no key, even while something
@@ -200,7 +200,7 @@ final class LessonPageModel: ObservableObject {
         let (run, leftAtBar) = (finished.run, finished.pass.leftAtBar)
         let pass = finished.kept(click: click(of: run))
         if leftAtBar == nil { mark(cleanPasses.take(clean: pass.clean, goal: settingsStore.lessons.streakGoal), in: run) }
-        if finished.pass.hasEveryHand { tries.append(pass) }
+        if let tried = finished.tried(click: pass.metronome) { tries.append(tried) }
         if let partial = PartialPass(pass, bars: run.selection, leftAtBar: leftAtBar) {
             book.record(partial, for: run.section)
         } else {

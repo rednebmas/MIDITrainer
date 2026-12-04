@@ -10,13 +10,8 @@ nonisolated struct WrittenNotesVerifier: LessonVerifier {
     func verify(_ take: LessonTake) -> LessonVerdict {
         let wanted = take.notes.filter(\.isTarget)
         var green = take.clickOn ? Self.matchInTime(take, wanted) : Self.matchInOrder(take, wanted)
-        let hit = wanted.count { green.contains($0.id) }
         Self.carryTies(take.notes, &green)
-        return LessonVerdict(
-            green: green,
-            share: wanted.isEmpty ? 0 : Double(hit) / Double(wanted.count),
-            bars: Self.barResults(wanted, green)
-        )
+        return LessonVerdict(green: green, of: wanted)
     }
 
     private static func isInTime(_ take: LessonTake, _ note: LessonNote, _ hit: LessonTake.Hit) -> Bool {
@@ -55,13 +50,5 @@ nonisolated struct WrittenNotesVerifier: LessonVerifier {
             guard let from = notes[..<index].last(where: { $0.midi == note.midi && $0.staff == note.staff }) else { continue }
             if green.contains(from.id), !green.contains(note.id) { green.append(note.id) }
         }
-    }
-
-    private static func barResults(_ wanted: [LessonNote], _ green: [String]) -> [LessonVerdict.Bar] {
-        var bars: [Int: Bool] = [:]
-        for note in wanted {
-            bars[note.bar] = (bars[note.bar] ?? true) && green.contains(note.id)
-        }
-        return bars.keys.sorted().map { LessonVerdict.Bar(number: $0, ok: bars[$0] ?? false) }
     }
 }

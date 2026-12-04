@@ -6,12 +6,6 @@ nonisolated struct JudgedPass: Equatable, Sendable {
     let verdict: LessonVerdict
     /// The bar the music was on when he left this time through. Nil for a pass, which he played to its end.
     var leftAtBar: Int? = nil
-
-    /// Whether he got a note right on every staff written for him. With a hand left out, falling short says
-    /// nothing about the tempo.
-    var hasEveryHand: Bool {
-        take.staves(green: verdict.green) == Set(take.targets.map(\.staff))
-    }
 }
 
 /// Follows one run of a section: which notes are green now, each pass as it ends, and each time through

@@ -86,30 +86,76 @@ final class LessonDomainTests: XCTestCase {
     }
 
     func testFallingShortTwiceInARowOffersAnEighthSlower() {
+        func offer(_ passes: [LessonPass], at tempo: Int) -> SlowerTempoOffer? {
+            SlowerTempoOffer(recent: passes.map { tried($0, hands: [0, 1]) }, tempo: tempo)
+        }
         let short = [pass(clean: false, tempo: 62, missed: [3, 8]), pass(clean: false, tempo: 62, missed: [8, 12])]
-        let offer = SlowerTempoOffer(recent: [pass(clean: true, tempo: 62)] + short, tempo: 62)
-        XCTAssertEqual(offer?.slower, 54)
-        XCTAssertEqual(offer?.message, "Bar 8 keeps slipping at ♩ 62")
-        XCTAssertEqual(SlowerTempoOffer(recent: [pass(clean: false, tempo: 60), pass(clean: false, tempo: 60)], tempo: 60)?.slower, 53)
-        XCTAssertNil(SlowerTempoOffer(recent: Array(short.dropFirst()), tempo: 62), "once is not twice")
-        XCTAssertNil(SlowerTempoOffer(recent: short + [pass(clean: true, tempo: 62)], tempo: 62), "a clean one ends it")
-        XCTAssertNil(SlowerTempoOffer(recent: [pass(clean: false, tempo: 66), short[1]], tempo: 62), "not at this tempo")
-        XCTAssertNil(SlowerTempoOffer(recent: short.map { _ in pass(clean: false, tempo: 62, clickOn: false) }, tempo: 62))
+        let offered = offer([pass(clean: true, tempo: 62)] + short, at: 62)
+        XCTAssertEqual(offered?.slower, 54)
+        XCTAssertEqual(offered?.message, "Bar 8 keeps slipping at ♩ 62")
+        XCTAssertEqual(offer([pass(clean: false, tempo: 60), pass(clean: false, tempo: 60)], at: 60)?.slower, 53)
+        XCTAssertNil(offer(Array(short.dropFirst()), at: 62), "once is not twice")
+        XCTAssertNil(offer(short + [pass(clean: true, tempo: 62)], at: 62), "a clean one ends it")
+        XCTAssertNil(offer([pass(clean: false, tempo: 66), short[1]], at: 62), "not at this tempo")
+        XCTAssertNil(offer(short.map { _ in pass(clean: false, tempo: 62, clickOn: false) }, at: 62))
     }
 
-    func testATimeThroughWithAHandLeftOutIsNotOneWithEveryHand() {
+    func testTheOfferWeighsTheTriesWithTheHandsOfTheLastOne() {
+        let (short, clean) = (pass(clean: false, tempo: 60, missed: [2]), pass(clean: true, tempo: 60))
+        let (both, left): (Set<Int>, Set<Int>) = ([0, 1], [1])
+        func offer(_ tries: [(LessonPass, Set<Int>)]) -> SlowerTempoOffer? {
+            SlowerTempoOffer(recent: tries.map { tried($0.0, hands: $0.1) }, tempo: 60)
+        }
+        XCTAssertEqual(offer([(short, left), (short, left)])?.slower, 53, "the left hand alone, short twice")
+        XCTAssertNil(offer([(short, both), (short, left)]), "once with each is not twice with either")
+        XCTAssertEqual(offer([(short, both), (clean, left), (short, both)])?.slower, 53, "the left hand clean says nothing of both")
+        XCTAssertNil(offer([(short, both), (short, both), (clean, left)]), "and he is on the left hand now, which is clean")
+        XCTAssertNil(offer([(short, left), (short, left), (clean, both)]))
+    }
+
+    private func tried(_ pass: LessonPass, hands: Set<Int>) -> SlowerTempoOffer.Try {
+        SlowerTempoOffer.Try(hands: HandsPlayed(staves: hands), pass: pass)
+    }
+
+    func testTheHandsHePlayedAreWorkedOutFromTheKeysHeStruck() {
         let notes = [
             LessonFixtures.note("e", 64, 0, 1), LessonFixtures.note("g", 67, 1, 1), LessonFixtures.note("c", 48, 0, 1, staff: 1),
             LessonFixtures.note("sung", 72, 0, 1, played: false, staff: 2)
         ]
-        func judged(_ played: [(Int, Double?)]) -> JudgedPass {
-            let take = LessonFixtures.take(notes, played)
-            return JudgedPass(take: take, verdict: WrittenNotesVerifier().verify(take))
+        func hands(_ played: [(Int, Double?)]) -> Set<Int>? {
+            HandsPlayed(LessonFixtures.take(notes, played))?.staves
         }
-        XCTAssertTrue(judged([(64, 0), (48, 0)]).hasEveryHand, "a note short, with both hands in")
-        XCTAssertFalse(judged([(48, 0)]).hasEveryHand, "the left hand alone")
-        XCTAssertFalse(judged([(64, 0), (67, 1)]).hasEveryHand, "the right hand alone")
-        XCTAssertFalse(judged([(64, 0), (67, 1), (47, 0)]).hasEveryHand, "a hand with nothing right is not in")
+        XCTAssertEqual(hands([(64, 0), (48, 0)]), [0, 1], "a note short, with both hands in")
+        XCTAssertEqual(hands([(48, 0)]), [1], "the left hand alone")
+        XCTAssertEqual(hands([(64, 0), (67, 1)]), [0], "the right hand alone")
+        XCTAssertEqual(hands([(64, 0), (67, 1), (47, 0)]), [0, 1], "a hand that played and got nothing right is in")
+        XCTAssertNil(hands([]), "no key is no try")
+        XCTAssertNil(hands([(56, 0)]), "a key as near one hand as the other cannot be placed")
+    }
+
+    func testAStrayKeyDoesNotBringAHandIn() {
+        let right = (0..<6).map { LessonFixtures.note("r\($0)", 72 + $0, Double($0), 1) }
+        let left = (0..<6).map { LessonFixtures.note("l\($0)", 48 + $0, Double($0), 1, staff: 1) }
+        let played = right.map { ($0.midi, Optional($0.beat)) }
+        XCTAssertEqual(HandsPlayed(LessonFixtures.take(right + left, played + [(50, 3)]))?.staves, [0])
+        XCTAssertEqual(HandsPlayed(LessonFixtures.take(right + left, played + [(50, 2), (51, 3)]))?.staves, [0, 1])
+    }
+
+    func testATimeThroughIsAskedOnlyForTheHandsHePlayed() {
+        let notes = [
+            LessonFixtures.note("e", 64, 0, 1), LessonFixtures.note("g", 67, 4, 2),
+            LessonFixtures.note("c", 48, 0, 1, staff: 1), LessonFixtures.note("f", 53, 4, 2, staff: 1)
+        ]
+        func asked(_ played: [(Int, Double?)]) -> LessonVerdict? {
+            let take = LessonFixtures.take(notes, played)
+            let pass = JudgedPass(take: take, verdict: WrittenNotesVerifier().verify(take))
+            return HandsPlayed(take)?.verdict(of: pass)
+        }
+        XCTAssertEqual(asked([(48, 0), (53, 4)])?.share, 1, "the left hand alone, every note of it")
+        XCTAssertEqual(asked([(48, 0), (53, 4)])?.missedBars, [])
+        XCTAssertEqual(asked([(48, 0)])?.share, 0.5)
+        XCTAssertEqual(asked([(48, 0)])?.missedBars, [2])
+        XCTAssertEqual(asked([(64, 0), (48, 0), (53, 4)])?.share, 0.75, "both hands in, so every note is asked")
     }
 
     func testEveryNthCleanPassInARowIsMarkedAndAShortOneStartsAgain() {
