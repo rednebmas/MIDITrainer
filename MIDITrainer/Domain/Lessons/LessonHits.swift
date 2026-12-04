@@ -32,6 +32,13 @@ nonisolated struct LessonHits: Equatable, Sendable {
         !keys(from: pass, of: loop, window: window).isEmpty
     }
 
+    /// Only the keys struck before `time`.
+    func before(_ time: TimeInterval) -> LessonHits {
+        var earlier = self
+        earlier.keys.removeAll { $0.time >= time }
+        return earlier
+    }
+
     /// Whether he struck nothing from `start` up to `end`.
     func isSilent(from start: TimeInterval, to end: TimeInterval) -> Bool {
         !keys.contains { $0.time >= start && $0.time < end }
