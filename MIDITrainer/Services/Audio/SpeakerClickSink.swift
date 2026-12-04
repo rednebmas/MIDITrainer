@@ -11,13 +11,16 @@ nonisolated final class SpeakerClickSink: ClickSink, @unchecked Sendable {
     private let player = AVAudioPlayerNode()
     private let piano: PianoSamplePlayer
     private let log: AudioLog
+    /// Whose click this is, named on each line of the log.
+    private let owner: String
     private let outputDelay: TimeInterval
     private let tally = OSAllocatedUnfairLock(initialState: ClickTally())
 
     @MainActor
-    init(piano: PianoSamplePlayer = .shared, log: AudioLog = .shared) {
+    init(piano: PianoSamplePlayer = .shared, log: AudioLog = .shared, owner: String = "click") {
         self.piano = piano
         self.log = log
+        self.owner = owner
         if let format = Self.format { piano.attach(player, format: format) }
         piano.ensureRunning()
         outputDelay = AVAudioSession.sharedInstance().outputLatency
@@ -28,7 +31,7 @@ nonisolated final class SpeakerClickSink: ClickSink, @unchecked Sendable {
     @MainActor
     func wake() {
         piano.ensureRunning()
-        log.note("speaker click: the engine is \(piano.isRunning ? "running" : "NOT running"), \(AudioSessionMode.state)")
+        log.note("speaker click for \(owner): the engine is \(piano.isRunning ? "running" : "NOT running"), \(AudioSessionMode.state)")
     }
 
     func play(_ click: MetronomeClick) {
@@ -49,7 +52,7 @@ nonisolated final class SpeakerClickSink: ClickSink, @unchecked Sendable {
     }
 
     private func count(_ change: @Sendable (inout ClickTally) -> String?) {
-        if let line = tally.withLock(change) { log.note(line) }
+        if let line = tally.withLock(change) { log.note("\(line) (\(owner))") }
     }
 
     private static func pitch(of kind: MetronomeClick.Kind) -> Double {

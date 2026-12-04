@@ -1,13 +1,13 @@
 import Foundation
 
-/// Something drawn with notes that takes their color: an accidental, a stem or a flag.
+/// Something drawn with notes that takes their color: an accidental, a stem, a flag or a slice of a beam.
 nonisolated struct LessonMark: Codable, Equatable, Sendable {
     let notes: [String]
     let page: Int
     let rect: LessonRect
 
-    /// An accidental turns with the note it stands before, and a stem or a flag once every note on the stem
-    /// has, so a chord's stem says the whole chord was right.
+    /// An accidental turns with the note it stands before, a stem or a flag once every note on the stem has,
+    /// so a chord's stem says the whole chord was right, and a beam once every note it joins has.
     func turns(with green: Set<String>) -> Bool {
         !notes.isEmpty && green.isSuperset(of: notes)
     }

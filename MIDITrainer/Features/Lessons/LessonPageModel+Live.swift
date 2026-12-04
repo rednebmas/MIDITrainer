@@ -2,8 +2,12 @@ import Combine
 import Foundation
 
 extension LessonPageModel {
+    private static var opened = 0
+
     static func live(lesson: LessonBundle, store: LessonStore, keyboard: CoreMIDIAdapter, settingsStore: SettingsStore) -> LessonPageModel {
-        let metronome = LessonMetronome(midiService: keyboard, settingsStore: settingsStore)
+        opened += 1
+        let name = "lesson page \(opened) (\(lesson.id))"
+        let metronome = LessonMetronome(midiService: keyboard, settingsStore: settingsStore, owner: name)
         let keys = keyboard.timedNotes.receive(on: DispatchQueue.main).share()
         let action = { (key: TimedNote) in settingsStore.lessons.action(ofKey: Int(key.note)) }
         let notes = keys.filter { action($0) == nil }.eraseToAnyPublisher()
@@ -17,7 +21,7 @@ extension LessonPageModel {
             pages: LessonPages(lesson: lesson) { store.file($0, ofLesson: lesson.id) }, book: liveBook(for: lesson),
             player: player, metronome: metronome, chat: LessonChat(), settingsStore: settingsStore, pencil: livePencil(for: lesson),
             connectedInputs: keyboard.connectedInputsPublisher, notes: notes,
-            keys: keys.compactMap(action).eraseToAnyPublisher()
+            keys: keys.compactMap(action).eraseToAnyPublisher(), name: name
         )
         #if DEBUG
         model.demo = LessonDemo.ifRequested(for: model, keyboard: keyboard)
