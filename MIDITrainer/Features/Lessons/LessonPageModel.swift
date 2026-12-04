@@ -27,6 +27,8 @@ final class LessonPageModel: ObservableObject {
     let chimes: LessonChimePlayer
     let settingsStore: SettingsStore
     let pencil: LessonPencil
+    /// Who this page is in the audio log, so each click and lesson key there says which open page it came from.
+    let name: String
 
     @Published var page = 1
     @Published var showsControls = false
@@ -49,6 +51,9 @@ final class LessonPageModel: ObservableObject {
     private var runPasses: [LessonPass] = []
     @Published private(set) var cleanPasses = CleanStreak()
     private var keepsTempo = false
+    /// On screen, between `arrive` and `leave`. A page that was left answers no key, even while something
+    /// still holds it.
+    private(set) var isOpen = false
     var dragOrigin: (section: LessonSection, bar: Int)?
     private var celebration: Task<Void, Never>?
     var subscriptions: Set<AnyCancellable> = []
@@ -60,7 +65,7 @@ final class LessonPageModel: ObservableObject {
         pages: LessonPages, book: LessonBook, player: SectionPlayer, metronome: LessonMetronome,
         chat: LessonChat?, chimes: LessonChimePlayer = .shared, settingsStore: SettingsStore, pencil: LessonPencil = LessonPencil(),
         connectedInputs: AnyPublisher<[MIDIEndpoint], Never>, notes: AnyPublisher<TimedNote, Never>,
-        keys: AnyPublisher<LessonKey, Never>
+        keys: AnyPublisher<LessonKey, Never>, name: String = "lesson page"
     ) {
         self.pages = pages
         self.book = book
@@ -70,11 +75,17 @@ final class LessonPageModel: ObservableObject {
         self.chimes = chimes
         self.settingsStore = settingsStore
         self.pencil = pencil
+        self.name = name
+        AudioLog.shared.note("\(name) created")
         openAtPlace()
         observe(connectedInputs)
         keepPlace()
         keys.sink { [weak self] in self?.pressed($0) }.store(in: &subscriptions)
         notes.sink { [weak self] in self?.heard($0) }.store(in: &subscriptions)
+    }
+
+    deinit {
+        AudioLog.shared.note("\(name) released")
     }
 
     /// The lesson as he has it, each section in the voicing he picked.
@@ -137,18 +148,23 @@ final class LessonPageModel: ObservableObject {
     }
 
     func arrive() {
+        if !isOpen { AudioLog.shared.note("\(name) opened") }
+        isOpen = true
         book.openLesson()
         pencil.exchange()
     }
 
     /// The app went to the background: nothing plays, and the lesson is no longer open.
     func pause() {
+        AudioLog.shared.note("\(name) went to the background")
         stop()
         book.closeLesson()
         pencil.exchange()
     }
 
     func leave() {
+        noteLeaving()
+        isOpen = false
         stop()
         metronome.stop()
         book.stopEverything()
@@ -156,6 +172,7 @@ final class LessonPageModel: ObservableObject {
     }
 
     private func heard(_ key: TimedNote) {
+        guard isOpen else { return }
         let struck = Date(timeIntervalSinceNow: key.time - HostClock.now())
         book.played(at: struck, on: runningSection?.id ?? LessonPlayTime.freePlay)
     }
@@ -266,6 +283,8 @@ final class LessonPageModel: ObservableObject {
     }
 
     private func pressed(_ key: LessonKey) {
+        AudioLog.shared.note("\(name) \(isOpen ? "took" : "was left and ignored") the \(key) key")
+        guard isOpen else { return }
         switch key {
         case .faster: shiftTempo(by: Self.tempoStep)
         case .slower: shiftTempo(by: -Self.tempoStep)

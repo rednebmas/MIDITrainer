@@ -10,13 +10,15 @@ final class LessonMetronome: ObservableObject, SectionClick {
     private let engine = Metronome()
     private let midiService: MIDIService
     private let settingsStore: SettingsStore
-    private lazy var speaker = SpeakerClickSink()
+    private let owner: String
+    private lazy var speaker = SpeakerClickSink(owner: owner)
     private var playing: ((MetronomeSettings) -> ClickTrack)?
     private var subscriptions: Set<AnyCancellable> = []
 
-    init(midiService: MIDIService, settingsStore: SettingsStore) {
+    init(midiService: MIDIService, settingsStore: SettingsStore, owner: String = "lesson page") {
         self.midiService = midiService
         self.settingsStore = settingsStore
+        self.owner = owner
         midiService.selectedOutputPublisher
             .receive(on: DispatchQueue.main)
             .sink { [weak self] in self?.outputName = $0?.name }
@@ -52,7 +54,7 @@ final class LessonMetronome: ObservableObject, SectionClick {
     }
 
     func stop() {
-        if playing != nil { AudioLog.shared.note("click stopped") }
+        if playing != nil { AudioLog.shared.note("click stopped for \(owner)") }
         playing = nil
         isFreeRunning = false
         engine.stop()
@@ -82,7 +84,8 @@ final class LessonMetronome: ObservableObject, SectionClick {
 
     private func sound(_ track: ClickTrack, keepingTime: Bool) {
         let sink = self.sink
-        AudioLog.shared.note("click \(keepingTime ? "changed" : "started") through \(type(of: sink)): \(track)")
+        let how = isFreeRunning ? "by itself" : "for a section"
+        AudioLog.shared.note("click \(keepingTime ? "changed" : "started") \(how) for \(owner) through \(type(of: sink)): \(track)")
         sink.wake()
         engine.start(track, through: sink, keepingTime: keepingTime)
     }
