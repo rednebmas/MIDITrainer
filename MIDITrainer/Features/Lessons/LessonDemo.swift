@@ -4,8 +4,9 @@ import Foundation
 
 /// Plays a lesson's sections by itself, for checking the Lessons tab where nobody can play: the Simulator, or
 /// the iPad with no one at the piano. Launch with `LESSON_DEMO=clean` (every note in time), `sloppy` (it
-/// misses a bar, so passes fall short), `late` (it comes in two bars after the count-in ends) or `again` (it
-/// plays the first bar, leaves that run and starts again from the top).
+/// misses a bar, so passes fall short), `left` (the left hand alone: only the lowest staff), `late` (it comes
+/// in two bars after the count-in ends) or `again` (it plays the first bar, leaves that run and starts again
+/// from the top).
 /// `LESSON_DEMO_PLAY=<section id>` presses play once the lesson opens (see `LessonDemoPress` for what can go
 /// with it), `LESSON_DEMO_MUTE=1` keeps the click and the streak chime silent while everything else runs, and
 /// `LESSON_DEMO_KEYS=21,21,23` presses those keys a second apart once the lesson has opened, for checking the
@@ -19,6 +20,7 @@ final class LessonDemo {
     private enum Style: String {
         case clean
         case sloppy
+        case left
         case late
         case again
     }
@@ -100,7 +102,8 @@ final class LessonDemo {
         playing?.cancel()
         guard let player = model?.player, let run = player.run else { return }
         connect()
-        let notes = run.notes.filter(\.isTarget).filter(isPlayed)
+        let written = run.notes.filter(\.isTarget)
+        let notes = written.filter { isPlayed($0, lowestStaff: written.map(\.staff).max()) }
         let firstBar = style == .again ? notes.filter { $0.bar == run.bars.first?.number } : []
         playing = Task { [weak self] in
             if let loop = player.loop {
@@ -112,8 +115,12 @@ final class LessonDemo {
         }
     }
 
-    private func isPlayed(_ note: LessonNote) -> Bool {
-        style != .sloppy || note.bar != Self.missedBar
+    private func isPlayed(_ note: LessonNote, lowestStaff: Int?) -> Bool {
+        switch style {
+        case .sloppy: note.bar != Self.missedBar
+        case .left: note.staff == lowestStaff
+        default: true
+        }
     }
 
     /// Plays to the click: `firstBar` once where it is written, when there is a run to leave, then everything

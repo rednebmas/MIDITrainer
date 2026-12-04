@@ -4,16 +4,8 @@ import XCTest
 
 @MainActor
 final class SectionPlayerTests: XCTestCase {
-    private final class Click: SectionClick {
-        let lead = 0.5
-        var loops: [LessonLoop] = []
-        var stops = 0
-        func play(_ loop: LessonLoop) { loops.append(loop) }
-        func stop() { stops += 1 }
-    }
-
     private let keys = PassthroughSubject<TimedNote, Never>()
-    private let click = Click()
+    private let click = SilentClick()
     private var now = 100.0
     private var player: SectionPlayer!
     private var finished: [SectionPlayer.Finished] = []

@@ -54,7 +54,8 @@ final class LessonPageModel: ObservableObject {
     var top = 0.0
     let scrolls = PassthroughSubject<Double, Never>()
 
-    private var runPasses: [LessonPass] = []
+    /// The times through since he pressed play that he played with every hand, which a lower tempo is offered on.
+    private var tries: [LessonPass] = []
     @Published private(set) var cleanPasses = CleanStreak()
     private var keepsTempo = false
     /// On screen, between `arrive` and `leave`. A page that was left answers no key, even while something
@@ -125,7 +126,7 @@ final class LessonPageModel: ObservableObject {
         closeCard()
         focus = section
         popover = nil
-        runPasses = []
+        tries = []
         cleanPasses = CleanStreak()
         streak = nil
         keepsTempo = false
@@ -194,16 +195,24 @@ final class LessonPageModel: ObservableObject {
     // MARK: Passing
 
     /// Bars on repeat and a time through he left are kept and count for nothing. One he left is no pass at
-    /// all, so it leaves the streak as it was.
+    /// all, so it leaves the streak as it was. Either is still a time through he fell short in.
     private func took(_ finished: SectionPlayer.Finished) {
         let (run, leftAtBar) = (finished.run, finished.pass.leftAtBar)
         let pass = finished.kept(click: click(of: run))
         if leftAtBar == nil { mark(cleanPasses.take(clean: pass.clean, goal: settingsStore.lessons.streakGoal), in: run) }
+        if finished.pass.hasEveryHand { tries.append(pass) }
         if let partial = PartialPass(pass, bars: run.selection, leftAtBar: leftAtBar) {
             book.record(partial, for: run.section)
         } else {
             count(pass, from: finished)
         }
+        offerSlower(than: run.tempo)
+    }
+
+    /// While the run goes on, falling short twice in a row offers a lower tempo, unless he chose to keep this one.
+    private func offerSlower(than tempo: Int) {
+        guard !keepsTempo, runningSection != nil else { return }
+        offer = SlowerTempoOffer(recent: tries, tempo: tempo)
     }
 
     /// A section's dots: its clean passes, or while its bars repeat, the clean passes in a row toward the streak he set.
@@ -227,11 +236,8 @@ final class LessonPageModel: ObservableObject {
         let run = finished.run
         let hadPassed = book.progress(of: run.section).isPassed
         book.record(pass, for: run.section)
-        runPasses.append(pass)
         if !hadPassed, book.progress(of: run.section).isPassed {
             celebrate(run.section, tempo: run.tempo, green: Set(finished.pass.verdict.green))
-        } else if !keepsTempo, runningSection != nil {
-            offer = SlowerTempoOffer(recent: runPasses, tempo: run.tempo)
         }
     }
 

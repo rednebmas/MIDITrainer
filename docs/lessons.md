@@ -113,6 +113,18 @@ There is one chime: a rising run up a chord (root, third, fifth, octave). It is 
 
 The clips in `MIDITrainer/Resources/LessonChimes/`, one for each chord the run can be on, are synthesized by `scripts/lesson_chimes/generate.py` (run it with `scripts/venv-python.sh`; it needs ffmpeg), so nobody else's recording is in the repo. Changing the sound means changing that script and rendering them all again.
 
+## The lower tempo offer
+
+`LessonPageModel` keeps every time through since he pressed play that he played with every hand (`tries`): passes through the section, passes on bars on repeat and runs he left alike, each as the `LessonPass` it is kept as. After each one, while the run goes on, `SlowerTempoOffer` looks at the last two. When both fell short, to the click and at the tempo he is on, it offers seven eighths of that tempo, rounded, and never below 30, and names the bar he missed most in them. `SlowerTempoToast` shows it at the bottom of the page: "Bar 2 keeps slipping at ♩ 60", a "Try ♩ 53" button and a cross.
+
+- Taking it sets the section's tempo and starts the run again, on the same bars (`acceptSlower`). Falling short twice more at the new tempo offers the next step down.
+- The cross keeps the tempo for the rest of the run: no offer comes until he presses play again (`keepTempo`).
+- A clean time through takes the offer away, and the count starts again. Stopping takes it away too.
+- A time through with a hand left out is not one of the `tries` (`JudgedPass.hasEveryHand`): he got no note right on one of the staves written for him. The left hand alone falls short of a two-hand page every time and says nothing about the tempo, so it neither counts toward the offer nor starts the count again. The staves are worked out as the judge does for playing the start again (`LessonTake.staves(green:)`), so a hand that played and got nothing right is taken for a hand left out.
+- With the click off nothing is offered, because nothing holds him to a tempo.
+
+`LessonSlowerOfferTests` plays these to a silent click on a clock the test moves (`LessonFixtures.page(click:clock:)`). `LESSON_DEMO=sloppy` with `LESSON_DEMO_BARS` shows the toast in the app after two times through, and `LESSON_DEMO=left` shows that it never comes for one hand alone.
+
 ## Ask Claude
 
 The box in the controls posts to the Switchboard report server with the lesson key (`SWITCHBOARD_LESSON_KEY` in `~/.config/miditrainer/Secrets.xcconfig`), which files the message on the brain project's backlog. The text starts with `/piano`, then the lesson, the page, any bars on repeat and the last pass, then what he typed. Without the key the box is hidden.
@@ -127,7 +139,7 @@ Memory Flash also serves an `apple-app-site-association` file for that address, 
 
 Debug builds have a demo player (`LessonDemo`), set by environment variables at launch:
 
-- `LESSON_DEMO=clean` plays every note of whatever section is playing, in time. `sloppy` leaves out bar 2, so passes fall short. `late` comes in two bars after the count-in ends. `again` plays the first bar, leaves that run and starts again from the top: to the click it sits a bar out and plays the start where the third bar is, and with the click off it goes straight back to the first note. Give it music whose third bar does not open as its first does, such as bars 3 to 10 of the 11-30 lesson's left hand: where it does, the judge rightly takes the start for the third bar and nothing starts again.
+- `LESSON_DEMO=clean` plays every note of whatever section is playing, in time. `sloppy` leaves out bar 2, so passes fall short. `left` plays the left hand alone, the lowest staff only. `late` comes in two bars after the count-in ends. `again` plays the first bar, leaves that run and starts again from the top: to the click it sits a bar out and plays the start where the third bar is, and with the click off it goes straight back to the first note. Give it music whose third bar does not open as its first does, such as bars 3 to 10 of the 11-30 lesson's left hand: where it does, the judge rightly takes the start for the third bar and nothing starts again.
 - `LESSON_DEMO_PLAY=<section id>` presses play when the lesson opens. With it, `LESSON_DEMO_BARS=5-8` puts those bars on repeat first, `LESSON_DEMO_CLICK=off` turns the section's click off, and `LESSON_DEMO_STOP=20` presses stop that many seconds later.
 - `LESSON_DEMO_MUTE=1` keeps the click and the streak chime silent.
 - `LESSON_DEMO_KEYS=21,21,23` presses those keys a second apart once the lesson has opened, for checking the lesson keys.
