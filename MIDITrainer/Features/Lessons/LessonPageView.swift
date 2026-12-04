@@ -64,28 +64,34 @@ struct LessonPageView: View {
     /// A step shows the next part of a page too tall for the screen, and turns the page at its end. Until the
     /// scroll view has said where it is, it is at the top.
     private func step(_ direction: Int, _ layout: LessonPageLayout) {
-        let window = seen.window ?? LessonWindow(height: layout.container.height, pageHeight: layout.pageSize.height)
-        if let top = window.step(direction) { glide(to: top) } else { model.turn(by: direction) }
+        if let top = window(layout).step(direction) { glide(to: top) } else { model.turn(by: direction) }
+    }
+
+    private func window(_ layout: LessonPageLayout) -> LessonWindow {
+        seen.window ?? LessonWindow(height: layout.container.height, pageHeight: layout.pageSize.height)
     }
 
     private func glide(to top: CGFloat) {
         withAnimation(.easeInOut(duration: 0.3)) { scroll.scrollTo(y: top) }
     }
 
-    /// On a page too tall for the screen, the music being played is kept in view.
+    /// On a page too tall for the screen, the page moves only when the line about to be played is cut off.
     private func follow(_ bar: LessonBar?, _ layout: LessonPageLayout) {
         guard let bar, bar.page == model.page else { return }
-        let music = (model.player.run?.bars ?? []).filter { $0.page == bar.page }.map { layout.rect($0.rect) }
-        glide(to: LessonWindow.top(showing: layout.rect(bar.rect), of: music, height: layout.container.height))
+        if let top = window(layout).top(following: layout.rect(bar.rect), of: music(on: bar.page, layout)) { glide(to: top) }
     }
 
     /// A new page shows the line being played, or its top, or its end when he came back to it.
     private func arrive(from old: Int, _ layout: LessonPageLayout) {
         if let bar = model.player.musicBar, bar.page == model.page {
-            follow(bar, layout)
+            glide(to: LessonWindow.top(showing: layout.rect(bar.rect), of: music(on: bar.page, layout), height: layout.container.height))
         } else {
             scroll.scrollTo(edge: model.page < old ? .bottom : .top)
         }
+    }
+
+    private func music(on page: Int, _ layout: LessonPageLayout) -> [CGRect] {
+        (model.player.run?.bars ?? []).filter { $0.page == page }.map { layout.rect($0.rect) }
     }
 
     private func close() {

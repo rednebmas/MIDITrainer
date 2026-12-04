@@ -139,6 +139,24 @@ final class LessonPageDomainTests: XCTestCase {
         XCTAssertEqual(LessonWindow.top(showing: CGRect(x: 0, y: 40, width: 10, height: 46), of: [], height: 1024), 0)
     }
 
+    func testThePageMovesOnlyForALineThatIsCutOffAndNeverByANudge() {
+        let lines = (0..<8).map { CGRect(x: 100, y: 400 + CGFloat($0) * 130, width: 1000, height: 46) }
+        let atTheTop = LessonWindow(top: 0, height: 1024, pageHeight: 1700)
+        XCTAssertNil(atTheTop.top(following: lines[0], of: lines), "pressing play with the first line showing moves nothing")
+        XCTAssertNil(atTheTop.top(following: lines[3], of: lines))
+        XCTAssertEqual(atTheTop.top(following: lines[4], of: lines), 676, "no room under it, so a screen on, as far as the page goes")
+        XCTAssertEqual(atTheTop.top(following: lines[5], of: lines), 676, "off the screen")
+        let atTheEnd = LessonWindow(top: 676, height: 1024, pageHeight: 1700)
+        XCTAssertNil(atTheEnd.top(following: lines[7], of: lines))
+        XCTAssertEqual(atTheEnd.top(following: lines[0], of: lines), 280, "the loop came round to a line above")
+        let lowOnTheScreen = LessonWindow(top: 350, height: 1024, pageHeight: 1700)
+        XCTAssertEqual(lowOnTheScreen.top(following: lines[7], of: lines), 676)
+        let nearTheEnd = LessonWindow(top: 350, height: 1024, pageHeight: 1450)
+        XCTAssertNil(nearTheEnd.top(following: lines[7], of: lines), "its staves show, and 76 points more is a nudge")
+        XCTAssertNil(LessonWindow(top: 380, height: 1024, pageHeight: 1700).top(following: lines[0], of: lines), "nor for the chords over it")
+        XCTAssertEqual(LessonWindow(top: 420, height: 1024, pageHeight: 1700).top(following: lines[0], of: lines), 280, "its staves are cut off")
+    }
+
     func testAStaffIsMeasuredFromItsNoteHeads() {
         let single = lesson.section("score-1")!
         XCTAssertEqual(single.staffHeight, single.bars[0].rect.height, accuracy: 0.0003)
