@@ -12,6 +12,7 @@ final class LessonKeysTests: XCTestCase {
         let history = LessonHistoryRepository(db: try Database(path: NSTemporaryDirectory() + "keys_\(UUID().uuidString).sqlite"))
         let settings = SettingsStore(defaults: UserDefaults(suiteName: "LessonKeysTests-\(UUID().uuidString)")!)
         model = LessonFixtures.page(lesson, history: history, settings: settings, keys: keys.eraseToAnyPublisher())
+        model.arrive()
     }
 
     override func tearDown() async throws {
@@ -59,5 +60,13 @@ final class LessonKeysTests: XCTestCase {
         keys.send(.slower)
         keys.send(.slower)
         XCTAssertEqual(model.book.tempo(of: section), tempo - LessonPageModel.tempoStep)
+    }
+
+    func testAPageHeLeftAnswersNoKeyEvenWhileSomethingStillHoldsIt() throws {
+        model.play(try section("score-1"))
+        model.leave()
+        keys.send(.play)
+        XCTAssertNil(model.runningSection)
+        XCTAssertFalse(model.metronome.isFreeRunning, "on 2026-12-03 a page he had left started the click by itself beside the page he was on")
     }
 }
