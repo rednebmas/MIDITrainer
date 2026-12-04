@@ -131,6 +131,21 @@ final class LessonJudgeTests: XCTestCase {
         XCTAssertEqual(judge.advance(to: 112.2).map(\.verdict.share), [0.5])
     }
 
+    func testOneHandAlonesTimeThroughEndsWhenThatHandsLastNotesAreDown() {
+        let notes = [
+            Fixtures.note("a", 60, 0, 1), Fixtures.note("low", 48, 0, 1, staff: 1),
+            Fixtures.note("low2", 50, 5, 2, staff: 1), Fixtures.note("b", 62, 7, 2)
+        ]
+        var left = timed(notes)
+        _ = left.strike(48, at: 104)
+        XCTAssertEqual(left.strike(50, at: 109).count, 1, "the left hand alone is done on beat 2 of bar 2")
+        var both = timed(notes)
+        _ = both.strike(60, at: 104)
+        _ = both.strike(48, at: 104)
+        XCTAssertEqual(both.strike(50, at: 109), [], "with both hands the tune's last note is still to come")
+        XCTAssertEqual(both.strike(62, at: 111).map(\.verdict.share), [1])
+    }
+
     func testATimeThroughWithNothingPlayedIsNotAPass() {
         var judge = timed()
         XCTAssertEqual(judge.advance(to: 113), [])

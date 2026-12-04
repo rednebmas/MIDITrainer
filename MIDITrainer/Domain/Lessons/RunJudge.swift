@@ -41,10 +41,21 @@ nonisolated extension LessonTake {
     }
 
     var targets: [LessonNote] { notes.filter(\.isTarget) }
+}
 
+nonisolated extension Array where Element == LessonNote {
     /// The hands he is playing: the staves with a note among `green`.
-    func staves(green: [String]) -> Set<Int> {
+    func staves(green: some Sequence<String>) -> Set<Int> {
         let green = Set(green)
-        return Set(targets.filter { green.contains($0.id) }.map(\.staff))
+        return Set(filter { green.contains($0.id) }.map(\.staff))
+    }
+
+    /// The last notes of the hands he is playing, those with a note among `green`, so a hand played alone is done
+    /// at its own last notes. Every hand's, before he has a note right. A grace note is never one of them.
+    func closing(green: some Sequence<String>) -> [LessonNote] {
+        let hands = staves(green: green)
+        let his = filter { !$0.grace && (hands.isEmpty || hands.contains($0.staff)) }
+        let lastBeat = his.map(\.beat).max()
+        return his.filter { $0.beat == lastBeat }
     }
 }

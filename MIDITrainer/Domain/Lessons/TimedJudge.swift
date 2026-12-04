@@ -22,7 +22,6 @@ nonisolated struct TimedJudge: RunJudge {
     private let base: LessonTake
     /// The section's first notes, which are struck together. A grace note among them is left out: he may.
     private let opening: [LessonNote]
-    private let closing: [LessonNote]
     private let verifier: LessonVerifier
     private var hits = LessonHits()
     private var judged = 0
@@ -41,8 +40,6 @@ nonisolated struct TimedJudge: RunJudge {
         let firstBeat = take.targets.map(\.beat).min()
         let first = take.targets.filter { $0.beat == firstBeat }
         opening = first.contains { !$0.grace } ? first.filter { !$0.grace } : first
-        let lastBeat = take.targets.map(\.beat).max()
-        closing = take.targets.filter { $0.beat == lastBeat }
         self.verifier = verifier
     }
 
@@ -160,7 +157,7 @@ nonisolated struct TimedJudge: RunJudge {
     /// striking now are left out, because one of them can be a right note of the bar the music is on.
     private func hands(before time: TimeInterval) -> Set<Int> {
         let played = hits.before(time).played(inPass: judged, of: loop, window: base.window)
-        let now = base.staves(green: verifier.verify(base.with(played: played)).green)
+        let now = base.targets.staves(green: verifier.verify(base.with(played: played)).green)
         return now.isEmpty ? stavesBefore : now
     }
 
@@ -237,11 +234,12 @@ nonisolated struct TimedJudge: RunJudge {
         green = Set(verifier.verify(take(shownPass - 1)).green)
     }
 
-    /// The time through he is on ends for him the moment its last notes are down.
+    /// The time through he is on ends for him the moment its last notes are down: those of the hands he is playing.
     private mutating func reportIfClosed() -> [JudgedPass] {
         guard reported != judged else { return [] }
         let take = take(judged)
         let verdict = verifier.verify(take)
+        let closing = base.targets.closing(green: verdict.green)
         guard !closing.isEmpty, closing.allSatisfy({ verdict.green.contains($0.id) }) else { return [] }
         reported = judged
         return [JudgedPass(take: take, verdict: verdict)]
@@ -252,7 +250,7 @@ nonisolated struct TimedJudge: RunJudge {
         let take = take(judged)
         let verdict = verifier.verify(take)
         let wasReported = reported == judged
-        stavesBefore = base.staves(green: verdict.green)
+        stavesBefore = base.targets.staves(green: verdict.green)
         judged += 1
         hits.forget(before: judged, of: loop)
         guard hasPlayed(in: take, verdict) else {
