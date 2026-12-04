@@ -4,8 +4,8 @@ import Foundation
 
 /// Plays a lesson's sections by itself, for checking the Lessons tab where nobody can play: the Simulator, or
 /// the iPad with no one at the piano. Launch with `LESSON_DEMO=clean` (every note in time), `sloppy` (it
-/// misses a bar, so passes fall short), `left` (the left hand alone: only the lowest staff), `late` (it comes
-/// in two bars after the count-in ends) or `again` (it plays the first bar, leaves that run and starts again
+/// misses a bar, so passes fall short), `left` (the left hand alone: only the lowest staff), `left-sloppy` (the
+/// left hand alone, missing a bar), `late` (it comes in two bars after the count-in ends) or `again` (it plays the first bar, leaves that run and starts again
 /// from the top).
 /// `LESSON_DEMO_PLAY=<section id>` presses play once the lesson opens (see `LessonDemoPress` for what can go
 /// with it), `LESSON_DEMO_MUTE=1` keeps the click and the streak chime silent while everything else runs, and
@@ -21,6 +21,7 @@ final class LessonDemo {
         case clean
         case sloppy
         case left
+        case leftSloppy = "left-sloppy"
         case late
         case again
     }
@@ -119,6 +120,7 @@ final class LessonDemo {
         switch style {
         case .sloppy: note.bar != Self.missedBar
         case .left: note.staff == lowestStaff
+        case .leftSloppy: note.staff == lowestStaff && note.bar != Self.missedBar
         default: true
         }
     }
