@@ -85,14 +85,31 @@ final class LessonDomainTests: XCTestCase {
         XCTAssertNil(older.covered)
     }
 
-    func testThreeShortPassesInARowOfferAnEighthSlower() {
-        let short = [pass(clean: false, tempo: 62, missed: [8]), pass(clean: false, tempo: 62, missed: [8, 12]), pass(clean: false, tempo: 62, missed: [3, 8])]
-        let offer = SlowerTempoOffer(recent: short, tempo: 62)
+    func testFallingShortTwiceInARowOffersAnEighthSlower() {
+        let short = [pass(clean: false, tempo: 62, missed: [3, 8]), pass(clean: false, tempo: 62, missed: [8, 12])]
+        let offer = SlowerTempoOffer(recent: [pass(clean: true, tempo: 62)] + short, tempo: 62)
         XCTAssertEqual(offer?.slower, 54)
         XCTAssertEqual(offer?.message, "Bar 8 keeps slipping at ♩ 62")
-        XCTAssertNil(SlowerTempoOffer(recent: Array(short.dropFirst()), tempo: 62))
-        XCTAssertNil(SlowerTempoOffer(recent: short.dropLast() + [pass(clean: true, tempo: 62)], tempo: 62))
+        XCTAssertEqual(SlowerTempoOffer(recent: [pass(clean: false, tempo: 60), pass(clean: false, tempo: 60)], tempo: 60)?.slower, 53)
+        XCTAssertNil(SlowerTempoOffer(recent: Array(short.dropFirst()), tempo: 62), "once is not twice")
+        XCTAssertNil(SlowerTempoOffer(recent: short + [pass(clean: true, tempo: 62)], tempo: 62), "a clean one ends it")
+        XCTAssertNil(SlowerTempoOffer(recent: [pass(clean: false, tempo: 66), short[1]], tempo: 62), "not at this tempo")
         XCTAssertNil(SlowerTempoOffer(recent: short.map { _ in pass(clean: false, tempo: 62, clickOn: false) }, tempo: 62))
+    }
+
+    func testATimeThroughWithAHandLeftOutIsNotOneWithEveryHand() {
+        let notes = [
+            LessonFixtures.note("e", 64, 0, 1), LessonFixtures.note("g", 67, 1, 1), LessonFixtures.note("c", 48, 0, 1, staff: 1),
+            LessonFixtures.note("sung", 72, 0, 1, played: false, staff: 2)
+        ]
+        func judged(_ played: [(Int, Double?)]) -> JudgedPass {
+            let take = LessonFixtures.take(notes, played)
+            return JudgedPass(take: take, verdict: WrittenNotesVerifier().verify(take))
+        }
+        XCTAssertTrue(judged([(64, 0), (48, 0)]).hasEveryHand, "a note short, with both hands in")
+        XCTAssertFalse(judged([(48, 0)]).hasEveryHand, "the left hand alone")
+        XCTAssertFalse(judged([(64, 0), (67, 1)]).hasEveryHand, "the right hand alone")
+        XCTAssertFalse(judged([(64, 0), (67, 1), (47, 0)]).hasEveryHand, "a hand with nothing right is not in")
     }
 
     func testEveryNthCleanPassInARowIsMarkedAndAShortOneStartsAgain() {

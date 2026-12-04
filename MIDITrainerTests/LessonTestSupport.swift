@@ -2,6 +2,15 @@ import Combine
 import XCTest
 @testable import MIDITrainer
 
+/// A click that makes no sound and keeps the loops it was given.
+final class SilentClick: SectionClick {
+    let lead = 0.5
+    var loops: [LessonLoop] = []
+    var stops = 0
+    func play(_ loop: LessonLoop) { loops.append(loop) }
+    func stop() { stops += 1 }
+}
+
 enum LessonFixtures {
     static func script(_ name: String) -> String {
         let url = Bundle(for: LessonVerifierTests.self).url(forResource: name, withExtension: "js")!
@@ -13,15 +22,19 @@ enum LessonFixtures {
         return try! JSONDecoder().decode(LessonBundle.self, from: Data(contentsOf: url))
     }
 
-    /// A lesson opened afresh, as after he went back to the list or the app was closed.
+    /// A lesson opened afresh, as after he went back to the list or the app was closed. A test that plays to
+    /// the click gives a `click` that makes no sound and a `clock` it moves itself.
     @MainActor
     static func page(
         _ lesson: LessonBundle, history: LessonHistoryRepository, settings: SettingsStore,
         keys: AnyPublisher<LessonKey, Never> = Empty().eraseToAnyPublisher(),
-        notes: AnyPublisher<TimedNote, Never> = Empty().eraseToAnyPublisher()
+        notes: AnyPublisher<TimedNote, Never> = Empty().eraseToAnyPublisher(),
+        click: SectionClick? = nil, clock: @escaping () -> TimeInterval = HostClock.now
     ) -> LessonPageModel {
         let metronome = LessonMetronome(midiService: MockMIDIService(), settingsStore: settings)
-        let player = SectionPlayer(notes: notes, metronome: metronome, verifier: { _ in WrittenNotesVerifier() })
+        let player = SectionPlayer(
+            notes: notes, metronome: click ?? metronome, verifier: { _ in WrittenNotesVerifier() }, clock: clock
+        )
         return LessonPageModel(
             pages: LessonPages(url: URL(fileURLWithPath: "/no-such.pdf")),
             book: LessonBook(lesson: lesson, history: history, sync: LessonResultsSync(history: history) { false }, device: "test"),

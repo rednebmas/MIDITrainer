@@ -1,19 +1,20 @@
 import Foundation
 
-/// The toast that offers a lower tempo once he has fallen short several passes in a row.
+/// The toast that offers a lower tempo once he has fallen short two times through in a row.
 nonisolated struct SlowerTempoOffer: Equatable, Sendable {
-    static let shortPassesInARow = 3
+    static let shortInARow = 2
     static let slowest = 30
 
     let tempo: Int
     let slower: Int
-    /// The bar he missed most often in those passes.
+    /// The bar he missed most often in those times through.
     let bar: Int?
 
-    init?(recent passes: [LessonPass], tempo: Int) {
-        let last = passes.suffix(Self.shortPassesInARow)
+    /// `tries` are the times through since he pressed play that he played with every hand, oldest first.
+    init?(recent tries: [LessonPass], tempo: Int) {
+        let last = tries.suffix(Self.shortInARow)
         let slower = max(Int((Double(tempo) * 7 / 8).rounded()), Self.slowest)
-        guard last.count == Self.shortPassesInARow, last.allSatisfy({ !$0.clean && $0.clickOn && $0.tempo == tempo }),
+        guard last.count == Self.shortInARow, last.allSatisfy({ !$0.clean && $0.clickOn && $0.tempo == tempo }),
               slower < tempo else { return nil }
         self.tempo = tempo
         self.slower = slower

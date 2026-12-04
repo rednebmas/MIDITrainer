@@ -160,13 +160,8 @@ nonisolated struct TimedJudge: RunJudge {
     /// striking now are left out, because one of them can be a right note of the bar the music is on.
     private func hands(before time: TimeInterval) -> Set<Int> {
         let played = hits.before(time).played(inPass: judged, of: loop, window: base.window)
-        let now = staves(of: verifier.verify(base.with(played: played)))
+        let now = base.staves(green: verifier.verify(base.with(played: played)).green)
         return now.isEmpty ? stavesBefore : now
-    }
-
-    private func staves(of verdict: LessonVerdict) -> Set<Int> {
-        let green = Set(verdict.green)
-        return Set(base.targets.filter { green.contains($0.id) }.map(\.staff))
     }
 
     /// Whether he may start again in the bar that is the first on `top`, `bars` into the time through he is on:
@@ -257,7 +252,7 @@ nonisolated struct TimedJudge: RunJudge {
         let take = take(judged)
         let verdict = verifier.verify(take)
         let wasReported = reported == judged
-        stavesBefore = staves(of: verdict)
+        stavesBefore = base.staves(green: verdict.green)
         judged += 1
         hits.forget(before: judged, of: loop)
         guard hasPlayed(in: take, verdict) else {
