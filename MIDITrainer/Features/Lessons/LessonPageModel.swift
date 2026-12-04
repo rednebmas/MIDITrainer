@@ -47,8 +47,9 @@ final class LessonPageModel: ObservableObject {
     /// How many times the width of the screen the page is laid out at: 1 until he pinches it.
     @Published var zoom = 1.0
     let pinch = LessonPinch()
-    /// A pinch ended: the point of the page it was about, as fractions of the page, and the zoom it began at.
-    let zooms = PassthroughSubject<(anchor: CGPoint, from: Double), Never>()
+    /// A pinch ended: the point of the page it was about, as fractions of the page, how far his fingers
+    /// carried it across the screen, and the zoom it began at.
+    let zooms = PassthroughSubject<(anchor: CGPoint, travel: CGSize, from: Double), Never>()
     /// How far down the page he has scrolled, as a share of its height, once the page has come to rest.
     var top = 0.0
     let scrolls = PassthroughSubject<Double, Never>()

@@ -68,7 +68,7 @@ final class LessonCanvasView: UIView, UIGestureRecognizerDelegate, UIPencilInter
     private var inkShown: (page: Int, changedAt: Date?)?
     private lazy var drag = UIPanGestureRecognizer(target: self, action: #selector(dragged))
     private lazy var hold = UILongPressGestureRecognizer(target: self, action: #selector(held))
-    private lazy var pinch = UIPinchGestureRecognizer(target: self, action: #selector(pinched))
+    private lazy var pinch = LessonPinchRecognizer(target: self, action: #selector(pinched))
     private var isSelecting = false
     private var pinching: AnyCancellable?
     private var isPinched = false {
@@ -128,10 +128,10 @@ final class LessonCanvasView: UIView, UIGestureRecognizerDelegate, UIPencilInter
         watched = (scroller, watch)
     }
 
-    /// The ink covers what the screen shows of the page. While he pinches a page he has zoomed into, it covers
-    /// all of it, as sharp as the page is unzoomed.
+    /// The ink covers what the screen shows of the page. While he pinches the page, any of it may come on
+    /// screen, so it covers all of it, as sharp as the page is unzoomed.
     private func layoutInk() {
-        guard !isPinched || zoom == 1 else { return ink.show(bounds, ofPage: bounds.size, stretchedBy: zoom) }
+        guard !isPinched else { return ink.show(bounds, ofPage: bounds.size, stretchedBy: zoom) }
         let screen = scroller?.bounds.size ?? bounds.size
         let seen = scroller.map { convert($0.bounds, from: $0) } ?? bounds
         ink.show(LessonInkView.window(around: seen, ofPage: bounds.size, screen: screen), ofPage: bounds.size)
@@ -249,23 +249,38 @@ final class LessonCanvasView: UIView, UIGestureRecognizerDelegate, UIPencilInter
         return zoom == 1 && abs(velocity.x) > abs(velocity.y)
     }
 
-    /// Two fingers zoom and move the page at once, so the pinch goes on beside the scroll view's drag.
+    /// Two fingers that set off the scroll view's drag can still become a pinch, which then takes the page over.
     func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
         recognizer === pinch
     }
 
-    @objc private func pinched(_ pinch: UIPinchGestureRecognizer) {
+    /// The page goes where his two fingers go, as it stretches.
+    @objc private func pinched(_ pinch: LessonPinchRecognizer) {
         switch pinch.state {
         case .began:
             let here = fraction(pinch.location(in: self))
             model?.pinchBegan(at: CGPoint(x: here.x, y: here.y))
+            carry(pinch)
         case .changed:
-            model?.pinched(by: pinch.scale)
+            carry(pinch)
         case .ended, .cancelled:
             model?.pinchEnded()
         default:
             break
         }
+    }
+
+    private func carry(_ pinch: LessonPinchRecognizer) {
+        endScrolling()
+        model?.pinched(by: pinch.scale, moved: pinch.travel)
+    }
+
+    /// The pinch moves the page by itself. A drag of the scroll view that is going on, or that a finger put
+    /// back sets off, would move it as well, and only as far as the page went before it was stretched.
+    private func endScrolling() {
+        guard let drag = scroller?.panGestureRecognizer, drag.state == .began || drag.state == .changed else { return }
+        drag.isEnabled = false
+        drag.isEnabled = true
     }
 
     @objc private func dragged(_ drag: UIPanGestureRecognizer) {

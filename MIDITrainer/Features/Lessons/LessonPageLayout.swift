@@ -25,11 +25,26 @@ struct LessonPageLayout: Equatable {
     var scale: Double { pageSize.width / Self.designWidth }
 
     /// Where the scroll view's corner goes when this layout takes over from `old`, whose corner was at `corner`,
-    /// so that `anchor`, a point of the page as fractions of it, stays where it was on the screen.
-    func corner(keeping anchor: CGPoint, from old: LessonPageLayout, at corner: CGPoint) -> CGPoint {
-        let x = corner.x + anchor.x * (pageSize.width - old.pageSize.width)
-        let y = corner.y + anchor.y * (pageSize.height - old.pageSize.height) + margin - old.margin
+    /// so that `anchor`, a point of the page as fractions of it, is `travel` from where it was on the screen:
+    /// where his fingers carried it, or as near to there as the page's edges allow.
+    func corner(keeping anchor: CGPoint, from old: LessonPageLayout, at corner: CGPoint, moved travel: CGSize = .zero) -> CGPoint {
+        let was = old.spot(of: anchor, at: corner)
+        let x = anchor.x * pageSize.width - was.x - travel.width
+        let y = anchor.y * pageSize.height + margin - was.y - travel.height
         return CGPoint(x: min(max(x, 0), pageSize.width - container.width), y: min(max(y, 0), max(pageSize.height - container.height, 0)))
+    }
+
+    /// How far the page, laid out as `old` and stretched to this size about `anchor`, is moved to lie where
+    /// this layout will put it once his fingers lift.
+    func shift(keeping anchor: CGPoint, from old: LessonPageLayout, at corner: CGPoint, moved travel: CGSize) -> CGSize {
+        let was = old.spot(of: anchor, at: corner)
+        let next = spot(of: anchor, at: self.corner(keeping: anchor, from: old, at: corner, moved: travel))
+        return CGSize(width: next.x - was.x, height: next.y - was.y)
+    }
+
+    /// Where on the screen `anchor` is with the scroll view's corner at `corner`.
+    private func spot(of anchor: CGPoint, at corner: CGPoint) -> CGPoint {
+        CGPoint(x: anchor.x * pageSize.width - corner.x, y: anchor.y * pageSize.height + margin - corner.y)
     }
 
     /// How far down what the scroll view holds the page begins: a page shorter than the screen is centered.
