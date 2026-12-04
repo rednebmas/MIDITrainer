@@ -38,7 +38,7 @@ final class LessonPageModel: ObservableObject {
     @Published var selection: BarSelection?
     @Published private(set) var card: PassedCard?
     @Published private(set) var celebrating: String?
-    @Published private(set) var offer: SlowerTempoOffer?
+    @Published private(set) var offer: EasierOffer?
     /// The streak the pass that just ended reached, when it is one to mark.
     @Published private(set) var streak: CleanStreak.Mark?
     @Published private(set) var hasKeyboard = false
@@ -54,8 +54,8 @@ final class LessonPageModel: ObservableObject {
     var top = 0.0
     let scrolls = PassthroughSubject<Double, Never>()
 
-    /// The times through since he pressed play, each judged on the hands he played, which a lower tempo is offered on.
-    private var tries: [SlowerTempoOffer.Try] = []
+    /// The times through since he pressed play, each judged on the hands he played, which an easier way is offered on.
+    private var tries: [EasierOffer.Try] = []
     @Published private(set) var cleanPasses = CleanStreak()
     private var keepsTempo = false
     /// On screen, between `arrive` and `leave`. A page that was left answers no key, even while something
@@ -206,13 +206,13 @@ final class LessonPageModel: ObservableObject {
         } else {
             count(pass, from: finished)
         }
-        offerSlower(than: run.tempo)
+        offerEasier(at: run.tempo)
     }
 
-    /// While the run goes on, falling short twice in a row offers a lower tempo, unless he chose to keep this one.
-    private func offerSlower(than tempo: Int) {
+    /// While the run goes on, falling short twice in a row offers an easier way, unless he turned the offer away.
+    private func offerEasier(at tempo: Int) {
         guard !keepsTempo, runningSection != nil else { return }
-        offer = SlowerTempoOffer(recent: tries, tempo: tempo)
+        offer = EasierOffer(recent: tries, tempo: tempo)
     }
 
     /// A section's dots: its clean passes, or while its bars repeat, the clean passes in a row toward the streak he set.
@@ -283,9 +283,14 @@ final class LessonPageModel: ObservableObject {
         endCelebration()
     }
 
-    func acceptSlower() {
+    /// The One clicking again or the lower tempo, and the bars start again. One hand alone has nothing to take.
+    func takeOffer() {
         guard let offer, let section = runningSection else { return }
-        book.set(tempo: offer.slower, for: section)
+        switch offer.way {
+        case .clickTheOne: clickTheOne()
+        case .slower(let tempo): book.set(tempo: tempo, for: section)
+        case .oneHand: return
+        }
         play(section)
     }
 

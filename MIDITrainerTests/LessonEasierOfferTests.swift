@@ -2,15 +2,16 @@ import Combine
 import XCTest
 @testable import MIDITrainer
 
-/// When the page offers a lower tempo. Bars 1 and 2 are on repeat at 60, where a beat is a second, to a click
-/// that makes no sound, on a clock the test moves.
+/// When the page offers an easier way. Bars 1 and 2 are on repeat, at 60 unless a test says, to a click that
+/// makes no sound, on a clock the test moves.
 @MainActor
-final class LessonSlowerOfferTests: XCTestCase {
+final class LessonEasierOfferTests: XCTestCase {
     private let lesson = LessonFixtures.bundle("2026-11-29")
     private let keys = PassthroughSubject<TimedNote, Never>()
     private var now = 100.0
     private var timesThrough = 0
     private var model: LessonPageModel!
+    private var settings: SettingsStore!
 
     /// One staff: a slip into a chord on the One of each bar.
     private var slips: LessonSection { lesson.section("score-1")! }
@@ -19,7 +20,7 @@ final class LessonSlowerOfferTests: XCTestCase {
 
     override func setUp() async throws {
         let history = LessonHistoryRepository(db: try Database(path: NSTemporaryDirectory() + "offer_\(UUID().uuidString).sqlite"))
-        let settings = SettingsStore(defaults: UserDefaults(suiteName: "LessonSlowerOfferTests-\(UUID().uuidString)")!)
+        settings = SettingsStore(defaults: UserDefaults(suiteName: "LessonEasierOfferTests-\(UUID().uuidString)")!)
         model = LessonFixtures.page(
             lesson, history: history, settings: settings, notes: keys.eraseToAnyPublisher(), click: SilentClick(),
             clock: { self.now }
@@ -30,8 +31,8 @@ final class LessonSlowerOfferTests: XCTestCase {
         model.leave()
     }
 
-    private func repeatFirstTwoBars(of section: LessonSection) {
-        model.book.set(tempo: 60, clickOn: true, for: section)
+    private func repeatFirstTwoBars(of section: LessonSection, at tempo: Int = 60) {
+        model.book.set(tempo: tempo, clickOn: true, for: section)
         model.selection = BarSelection(sectionId: section.id, from: 1, to: 2)
         model.play(section)
         timesThrough = 0
@@ -42,15 +43,15 @@ final class LessonSlowerOfferTests: XCTestCase {
     /// the next tick.
     private func play(bars: ClosedRange<Int>, staves: Set<Int> = [0, 1]) async {
         guard let run = model.player.run, let loop = model.player.loop, let first = run.bars.first else { return XCTFail("nothing plays") }
-        let top = loop.firstOne + Double(timesThrough) * loop.length
+        let top = loop.firstOne + Double(timesThrough) * loop.length * loop.secondsPerBeat
         let his = run.notes.filter { $0.isTarget && bars.contains($0.bar) && staves.contains($0.staff) }
         for note in his {
-            keys.send(TimedNote(note: UInt8(note.midi), velocity: 80, time: top + note.beat - first.beat + 0.01))
+            keys.send(TimedNote(note: UInt8(note.midi), velocity: 80, time: top + (note.beat - first.beat) * loop.secondsPerBeat + 0.01))
         }
         for _ in 0..<1000 where model.player.green.count != his.count { await Task.yield() }
         XCTAssertEqual(model.player.green.sorted(), his.map(\.id).sorted(), "time through \(timesThrough + 1)")
         timesThrough += 1
-        now = top + loop.length + 0.2
+        now = top + loop.length * loop.secondsPerBeat + 0.2
         model.player.tick()
     }
 
@@ -59,7 +60,7 @@ final class LessonSlowerOfferTests: XCTestCase {
         await play(bars: 1...1)
         XCTAssertNil(model.offer, "once is not twice")
         await play(bars: 1...1)
-        XCTAssertEqual(model.offer?.slower, 53)
+        XCTAssertEqual(model.offer?.way, .slower(53))
         XCTAssertEqual(model.offer?.message, "Bar 2 keeps slipping at ♩ 60")
         XCTAssertEqual(model.book.passes(of: slips), [], "bars on repeat still count for nothing else")
     }
@@ -78,7 +79,7 @@ final class LessonSlowerOfferTests: XCTestCase {
         repeatFirstTwoBars(of: slips)
         await play(bars: 1...1)
         await play(bars: 1...1)
-        model.acceptSlower()
+        model.takeOffer()
         XCTAssertEqual(model.book.tempo(of: slips), 53)
         XCTAssertEqual(model.player.run?.tempo, 53)
         XCTAssertEqual(model.player.run?.selection, BarSelection(sectionId: slips.id, from: 1, to: 2))
@@ -98,6 +99,41 @@ final class LessonSlowerOfferTests: XCTestCase {
         XCTAssertNotNil(model.offer)
     }
 
+    func testWithTheOneSilentTheOfferIsToClickItFirst() async {
+        settings.lessons.metronome.patterns[4] = [false, true, true, true]
+        repeatFirstTwoBars(of: slips)
+        await play(bars: 1...1)
+        await play(bars: 1...1)
+        XCTAssertEqual(model.offer?.way, .clickTheOne)
+        XCTAssertEqual(model.offer?.message, "Bar 2 keeps slipping without the One")
+        model.takeOffer()
+        XCTAssertEqual(model.clickPattern, [true, true, true, true])
+        XCTAssertEqual(model.player.run?.tempo, 60, "the tempo stays")
+        XCTAssertEqual(model.player.run?.selection, BarSelection(sectionId: slips.id, from: 1, to: 2))
+        XCTAssertNil(model.offer)
+        await play(bars: 1...1)
+        await play(bars: 1...1)
+        XCTAssertEqual(model.offer?.way, .slower(53), "with the One clicking, short twice more brings a lower tempo")
+    }
+
+    func testAtTheSlowestTheOfferIsOneHandAloneWithNothingToTake() async {
+        repeatFirstTwoBars(of: tune, at: 50)
+        await play(bars: 1...1)
+        await play(bars: 1...1)
+        XCTAssertEqual(model.offer?.way, .oneHand)
+        XCTAssertEqual(model.offer?.message, "Bar 2 keeps slipping at ♩ 50")
+        model.takeOffer()
+        XCTAssertEqual(model.player.run?.tempo, 50)
+        XCTAssertEqual(model.offer?.way, .oneHand)
+    }
+
+    func testOneHandAloneAtTheSlowestIsOfferedNothing() async {
+        repeatFirstTwoBars(of: tune, at: 50)
+        await play(bars: 1...1, staves: [1])
+        await play(bars: 1...1, staves: [1])
+        XCTAssertNil(model.offer)
+    }
+
     func testOneHandAlonePlayedCleanIsNotOfferedALowerTempo() async {
         repeatFirstTwoBars(of: tune)
         await play(bars: 1...2, staves: [1])
@@ -111,7 +147,7 @@ final class LessonSlowerOfferTests: XCTestCase {
         await play(bars: 1...1, staves: [1])
         XCTAssertNil(model.offer, "once is not twice")
         await play(bars: 1...1, staves: [1])
-        XCTAssertEqual(model.offer?.slower, 53)
+        XCTAssertEqual(model.offer?.way, .slower(53))
         XCTAssertEqual(model.offer?.message, "Bar 2 keeps slipping at ♩ 60")
         await play(bars: 1...2, staves: [1])
         XCTAssertNil(model.offer, "a clean one with that hand takes it away")
@@ -123,7 +159,7 @@ final class LessonSlowerOfferTests: XCTestCase {
         await play(bars: 1...2, staves: [1])
         XCTAssertNil(model.offer)
         await play(bars: 1...1)
-        XCTAssertEqual(model.offer?.slower, 53, "the left hand clean says nothing of the two together")
+        XCTAssertEqual(model.offer?.way, .slower(53), "the left hand clean says nothing of the two together")
     }
 
     func testOnceShortWithEachHandIsNotTwiceWithEither() async {
@@ -146,6 +182,6 @@ final class LessonSlowerOfferTests: XCTestCase {
         now = loop.firstOne + 12.2
         model.player.tick()
         XCTAssertEqual(model.book.results.compactMap(\.partial).map(\.leftAtBar), [2, nil])
-        XCTAssertEqual(model.offer?.slower, 53, "then bar 2 of the start he played again went by unplayed")
+        XCTAssertEqual(model.offer?.way, .slower(53), "then bar 2 of the start he played again went by unplayed")
     }
 }

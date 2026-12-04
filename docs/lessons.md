@@ -113,19 +113,22 @@ There is one chime: a rising run up a chord (root, third, fifth, octave). It is 
 
 The clips in `MIDITrainer/Resources/LessonChimes/`, one for each chord the run can be on, are synthesized by `scripts/lesson_chimes/generate.py` (run it with `scripts/venv-python.sh`; it needs ffmpeg), so nobody else's recording is in the repo. Changing the sound means changing that script and rendering them all again.
 
-## The lower tempo offer
+## The easier-way offer
 
-`LessonPageModel` keeps every time through since he pressed play (`tries`): passes through the section, passes on bars on repeat and runs he left alike, each with the hands he played it with and judged on those hands alone (`SlowerTempoOffer.Try`). After each one, while the run goes on, `SlowerTempoOffer` looks at the last two played with the hands of that one. When both fell short, to the click and at the tempo he is on, it offers seven eighths of that tempo, rounded, and never below 30, and names the bar he missed most in them. `SlowerTempoToast` shows it at the bottom of the page: "Bar 2 keeps slipping at ♩ 60", a "Try ♩ 53" button and a cross.
+`LessonPageModel` keeps every time through since he pressed play (`tries`): passes through the section, passes on bars on repeat and runs he left alike, each with the hands he played it with and judged on those hands alone (`EasierOffer.Try`). After each one, while the run goes on, `EasierOffer` looks at the last two played with the hands of that one. When both fell short, to the click and at the tempo he is on, it offers the easier way, first of these that applies (Sam, 2026-12-04):
 
-- Taking it sets the section's tempo and starts the run again, on the same bars (`acceptSlower`). Falling short twice more at the new tempo offers the next step down.
-- The cross keeps the tempo for the rest of the run: no offer comes until he presses play again (`keepTempo`).
-- A clean time through with the same hands takes the offer away, and the count starts again. Stopping takes it away too.
+1. **The One.** When the click had beat 1 silent in the last of them: "Bar 5 keeps slipping without the One" and a "Click the One" button, which makes beat 1 click again for that length of bar (`clickTheOne`, the same setting as the metronome panel's beats) and starts the same bars again at the same tempo. He silences it again in the panel when he wants. A silent beat 1 doubles the gap the click leaves across the bar line, to 2.1 seconds at 56; that morning ten tries with it silent fell short, and two of five came clean once he put it back.
+2. **A lower tempo,** above 50: seven eighths of the tempo, rounded, and never below 50 (`EasierOffer.slowest`). "Bar 2 keeps slipping at ♩ 60" and "Try ♩ 53". Taking it sets the section's tempo and starts the same bars again. Slower than 50 the clicks are more than 1.2 seconds apart, where keeping time to a click grows hardest (Bååth and Madison 2012), and Sam found the 49 the offer used to give harder than 56.
+3. **One hand alone,** at 50 or below with both hands: "Bar 2 keeps slipping at ♩ 50" and the words "Try one hand alone", with nothing to tap, since the app works out the hands from his keys. One hand alone at 50 or below is offered nothing.
+
+- The cross ("Not now") ends the offers for the rest of the run: none comes until he presses play again (`keepTempo`).
+- A clean time through with the same hands takes the offer away, and the count starts again. Stopping takes it away too, and pressing play starts the count again, so the One clicking again or a new tempo gets two tries of its own.
 - One hand alone is asked only for that hand's notes (Sam, 2026-12-04: the app can work out that he is playing one hand, so the offer should work there too). `HandsPlayed` reads the hands from the keys he struck: each key goes to the staff whose written notes it is nearest, and a hand is in when its share of the keys is a third or more of its share of the written notes, the rule the coach's `hands.py` measured on his recordings. `HandsPlayed.verdict(of:)` then counts the share and the missed bars over those staves only, and `Finished.tried(click:)` makes the `LessonPass` the offer weighs. A hand that played and got nothing right is in, so that time through falls short with both hands.
 - Tries are weighed with others of the same hands. The left hand alone played clean says nothing of the two together, so it does not start their count again: both short, left hand clean, both short brings the offer. Once short with each is not twice with either. The dots and the clean streak still ask for the whole page.
 - A time through in which he struck nothing that can be placed is no try.
 - With the click off nothing is offered, because nothing holds him to a tempo.
 
-`LessonSlowerOfferTests` plays these to a silent click on a clock the test moves (`LessonFixtures.page(click:clock:)`). `LESSON_DEMO=sloppy` with `LESSON_DEMO_BARS` shows the toast in the app after two times through, `LESSON_DEMO=left-sloppy` shows it for the left hand alone, and `LESSON_DEMO=left` shows that the left hand played clean brings nothing.
+`LessonEasierOfferTests` plays these to a silent click on a clock the test moves (`LessonFixtures.page(click:clock:)`), at any tempo. `LESSON_DEMO=sloppy` with `LESSON_DEMO_BARS` shows the toast in the app after two times through (silence beat 1 in the metronome panel first to see the One offered), `LESSON_DEMO=left-sloppy` shows it for the left hand alone, and `LESSON_DEMO=left` shows that the left hand played clean brings nothing.
 
 ## Ask Claude
 

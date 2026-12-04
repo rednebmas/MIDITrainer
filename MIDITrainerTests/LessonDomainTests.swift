@@ -2,10 +2,13 @@ import XCTest
 @testable import MIDITrainer
 
 final class LessonDomainTests: XCTestCase {
-    private func pass(clean: Bool, tempo: Int = 80, clickOn: Bool = true, missed: [Int] = [], covered: Int? = nil) -> LessonPass {
+    private func pass(
+        clean: Bool, tempo: Int = 80, clickOn: Bool = true, missed: [Int] = [], covered: Int? = nil, muted: [Int] = []
+    ) -> LessonPass {
         LessonPass(
             tempo: tempo, clickOn: clickOn, share: clean ? 1 : 0.5, clean: clean, offMs: nil, leadMs: nil, missedBars: missed,
-            metronome: nil, covered: covered
+            metronome: muted.isEmpty ? nil : LessonPass.Click(sound: .speaker, mutedBeats: muted, clicksPerBeat: 1, test: .none),
+            covered: covered
         )
     }
 
@@ -86,35 +89,52 @@ final class LessonDomainTests: XCTestCase {
     }
 
     func testFallingShortTwiceInARowOffersAnEighthSlower() {
-        func offer(_ passes: [LessonPass], at tempo: Int) -> SlowerTempoOffer? {
-            SlowerTempoOffer(recent: passes.map { tried($0, hands: [0, 1]) }, tempo: tempo)
+        func offer(_ passes: [LessonPass], at tempo: Int) -> EasierOffer? {
+            EasierOffer(recent: passes.map { tried($0, hands: [0, 1]) }, tempo: tempo)
         }
         let short = [pass(clean: false, tempo: 62, missed: [3, 8]), pass(clean: false, tempo: 62, missed: [8, 12])]
         let offered = offer([pass(clean: true, tempo: 62)] + short, at: 62)
-        XCTAssertEqual(offered?.slower, 54)
+        XCTAssertEqual(offered?.way, .slower(54))
         XCTAssertEqual(offered?.message, "Bar 8 keeps slipping at ♩ 62")
-        XCTAssertEqual(offer([pass(clean: false, tempo: 60), pass(clean: false, tempo: 60)], at: 60)?.slower, 53)
+        XCTAssertEqual(offer([pass(clean: false, tempo: 60), pass(clean: false, tempo: 60)], at: 60)?.way, .slower(53))
         XCTAssertNil(offer(Array(short.dropFirst()), at: 62), "once is not twice")
         XCTAssertNil(offer(short + [pass(clean: true, tempo: 62)], at: 62), "a clean one ends it")
         XCTAssertNil(offer([pass(clean: false, tempo: 66), short[1]], at: 62), "not at this tempo")
         XCTAssertNil(offer(short.map { _ in pass(clean: false, tempo: 62, clickOn: false) }, at: 62))
     }
 
+    func testTheOfferIsTheOneFirstThenSlowerDownTo50ThenOneHandAlone() {
+        func offer(at tempo: Int, muted: [Int] = [], hands: Set<Int> = [0, 1]) -> EasierOffer? {
+            let short = pass(clean: false, tempo: tempo, missed: [5], muted: muted)
+            return EasierOffer(recent: [tried(short, hands: hands), tried(short, hands: hands)], tempo: tempo)
+        }
+        XCTAssertEqual(offer(at: 64, muted: [1])?.way, .clickTheOne)
+        XCTAssertEqual(offer(at: 64, muted: [1])?.message, "Bar 5 keeps slipping without the One")
+        XCTAssertEqual(offer(at: 50, muted: [1])?.way, .clickTheOne, "the One comes first at any tempo")
+        XCTAssertEqual(offer(at: 64, muted: [3])?.way, .slower(56), "another beat silent is his to put back")
+        XCTAssertEqual(offer(at: 56)?.way, .slower(50), "an eighth below 56 is 49, under the slowest")
+        XCTAssertEqual(offer(at: 54)?.way, .slower(50))
+        XCTAssertEqual(offer(at: 50)?.way, .oneHand)
+        XCTAssertEqual(offer(at: 50)?.message, "Bar 5 keeps slipping at ♩ 50")
+        XCTAssertEqual(offer(at: 44)?.way, .oneHand, "a lesson that opens under the slowest goes no lower")
+        XCTAssertNil(offer(at: 50, hands: [1]), "one hand alone already")
+    }
+
     func testTheOfferWeighsTheTriesWithTheHandsOfTheLastOne() {
         let (short, clean) = (pass(clean: false, tempo: 60, missed: [2]), pass(clean: true, tempo: 60))
         let (both, left): (Set<Int>, Set<Int>) = ([0, 1], [1])
-        func offer(_ tries: [(LessonPass, Set<Int>)]) -> SlowerTempoOffer? {
-            SlowerTempoOffer(recent: tries.map { tried($0.0, hands: $0.1) }, tempo: 60)
+        func offer(_ tries: [(LessonPass, Set<Int>)]) -> EasierOffer? {
+            EasierOffer(recent: tries.map { tried($0.0, hands: $0.1) }, tempo: 60)
         }
-        XCTAssertEqual(offer([(short, left), (short, left)])?.slower, 53, "the left hand alone, short twice")
+        XCTAssertEqual(offer([(short, left), (short, left)])?.way, .slower(53), "the left hand alone, short twice")
         XCTAssertNil(offer([(short, both), (short, left)]), "once with each is not twice with either")
-        XCTAssertEqual(offer([(short, both), (clean, left), (short, both)])?.slower, 53, "the left hand clean says nothing of both")
+        XCTAssertEqual(offer([(short, both), (clean, left), (short, both)])?.way, .slower(53), "the left hand clean says nothing of both")
         XCTAssertNil(offer([(short, both), (short, both), (clean, left)]), "and he is on the left hand now, which is clean")
         XCTAssertNil(offer([(short, left), (short, left), (clean, both)]))
     }
 
-    private func tried(_ pass: LessonPass, hands: Set<Int>) -> SlowerTempoOffer.Try {
-        SlowerTempoOffer.Try(hands: HandsPlayed(staves: hands), pass: pass)
+    private func tried(_ pass: LessonPass, hands: Set<Int>) -> EasierOffer.Try {
+        EasierOffer.Try(hands: HandsPlayed(staves: hands), pass: pass)
     }
 
     func testTheHandsHePlayedAreWorkedOutFromTheKeysHeStruck() {
