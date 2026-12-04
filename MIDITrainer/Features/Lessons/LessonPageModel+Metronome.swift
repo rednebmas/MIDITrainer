@@ -26,6 +26,12 @@ extension LessonPageModel {
         settingsStore.lessons.metronome.patterns[barBeats] = pattern
     }
 
+    func clickTheOne() {
+        var pattern = clickPattern
+        pattern[0] = true
+        settingsStore.lessons.metronome.patterns[barBeats] = pattern
+    }
+
     func changeBeatCount(by amount: Int) {
         let count = min(max(clickPattern.count + amount, MetronomeSettings.beatCounts.lowerBound), MetronomeSettings.beatCounts.upperBound)
         guard tuned != nil else {

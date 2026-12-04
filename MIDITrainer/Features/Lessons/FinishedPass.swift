@@ -15,11 +15,11 @@ extension SectionPlayer.Finished {
         )
     }
 
-    /// The time through as the lower-tempo offer weighs it: asked only for the hands he played. Nil when he
+    /// The time through as the easier-way offer weighs it: asked only for the hands he played. Nil when he
     /// struck nothing that can be placed.
-    func tried(click: LessonPass.Click?) -> SlowerTempoOffer.Try? {
+    func tried(click: LessonPass.Click?) -> EasierOffer.Try? {
         guard let hands = HandsPlayed(pass.take) else { return nil }
         let his = JudgedPass(take: pass.take, verdict: hands.verdict(of: pass), leftAtBar: pass.leftAtBar)
-        return SlowerTempoOffer.Try(hands: hands, pass: Self(run: run, pass: his).kept(click: click))
+        return EasierOffer.Try(hands: hands, pass: Self(run: run, pass: his).kept(click: click))
     }
 }

@@ -155,7 +155,7 @@ struct LessonChromeView: View {
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
             if let offer = model.offer, !model.showsControls, !model.showsMetronome, !model.showsTime {
-                SlowerTempoToast(model: model, offer: offer)
+                EasierOfferToast(model: model, offer: offer)
                     .padding(.bottom, 26)
                     .padding(.horizontal, 16)
                     .frame(maxHeight: .infinity, alignment: .bottom)
