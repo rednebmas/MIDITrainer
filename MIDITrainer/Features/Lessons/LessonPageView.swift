@@ -16,7 +16,7 @@ struct LessonPageView: View {
         ZStack {
             LessonInk.paper.ignoresSafeArea()
             GeometryReader { proxy in
-                page(LessonPageLayout(container: proxy.size, aspect: model.lesson.pages[model.page - 1].aspect))
+                page(LessonPageLayout(container: proxy.size, aspect: model.lesson.pages[model.page - 1].aspect, zoom: model.zoom))
             }
             .ignoresSafeArea(.container, edges: .vertical)
             .ignoresSafeArea(.keyboard)
@@ -38,21 +38,33 @@ struct LessonPageView: View {
         }
     }
 
-    @ViewBuilder
+    /// The page in a scroll view: it scrolls where it is taller than the screen, and every way once he has
+    /// zoomed into it. A page that fits is centered and stays put.
     private func page(_ layout: LessonPageLayout) -> some View {
-        if layout.scrolls {
-            ScrollView(.vertical) { LessonSheetView(model: model, layout: layout) }
-                .scrollPosition($scroll)
-                .onScrollGeometryChange(for: LessonWindow.self) { LessonWindow($0) } action: { see($1) }
-                .onReceive(model.steps) { step($0, layout) }
-                .onChange(of: model.player.musicBar?.rect.y) { follow(model.player.musicBar, layout) }
-                .onChange(of: model.page) { old, _ in arrive(from: old, layout) }
-                .onAppear { scroll.scrollTo(y: model.top * layout.pageSize.height) }
-        } else {
-            LessonSheetView(model: model, layout: layout).frame(maxWidth: .infinity, maxHeight: .infinity)
-                .onAppear { see(nil) }
-                .onReceive(model.steps, perform: model.turn)
+        ScrollView(layout.zoom > 1 ? [.horizontal, .vertical] : .vertical) {
+            PinchedPage(pinch: model.pinch, page: LessonSheetView(model: model, layout: layout))
+                .frame(minHeight: layout.container.height)
         }
+        .scrollDisabled(!layout.scrolls)
+        .scrollPosition($scroll)
+        .onScrollGeometryChange(for: LessonWindow.self) { LessonWindow($0) } action: { see(layout.scrolls ? $1 : nil) }
+        .onReceive(model.steps) { step($0, layout) }
+        .onReceive(model.zooms) { hold($0.anchor, from: $0.from, layout) }
+        .onChange(of: model.player.musicBar?.rect.y) { follow(model.player.musicBar, layout) }
+        .onChange(of: model.page) { old, _ in arrive(from: old, layout) }
+        .onAppear { open(layout) }
+    }
+
+    private func open(_ layout: LessonPageLayout) {
+        if layout.scrolls { move(to: model.top * layout.pageSize.height) } else { see(nil) }
+    }
+
+    /// The page is laid out at a new size. The point he pinched about stays where it was on the screen.
+    private func hold(_ anchor: CGPoint, from zoom: Double, _ layout: LessonPageLayout) {
+        let old = LessonPageLayout(container: layout.container, aspect: layout.aspect, zoom: zoom)
+        let new = LessonPageLayout(container: layout.container, aspect: layout.aspect, zoom: model.zoom)
+        let window = window(old)
+        scroll.scrollTo(point: new.corner(keeping: anchor, from: old, at: CGPoint(x: window.left, y: window.top)))
     }
 
     /// What is showing changed. The model is told how far down the page it is, to open there the next time.
@@ -72,21 +84,27 @@ struct LessonPageView: View {
     }
 
     private func glide(to top: CGFloat) {
-        withAnimation(.easeInOut(duration: 0.3)) { scroll.scrollTo(y: top) }
+        withAnimation(.easeInOut(duration: 0.3)) { move(to: top) }
+    }
+
+    /// The page moves up or down. One he has zoomed into stays as far across as it was.
+    private func move(to top: CGFloat) {
+        scroll.scrollTo(point: CGPoint(x: seen.window?.left ?? 0, y: top))
     }
 
     /// On a page too tall for the screen, the page moves only when the line about to be played is cut off.
     private func follow(_ bar: LessonBar?, _ layout: LessonPageLayout) {
-        guard let bar, bar.page == model.page else { return }
+        guard let bar, bar.page == model.page, layout.scrolls else { return }
         if let top = window(layout).top(following: layout.rect(bar.rect), of: music(on: bar.page, layout)) { glide(to: top) }
     }
 
     /// A new page shows the line being played, or its top, or its end when he came back to it.
     private func arrive(from old: Int, _ layout: LessonPageLayout) {
+        guard layout.scrolls else { return }
         if let bar = model.player.musicBar, bar.page == model.page {
             glide(to: LessonWindow.top(showing: layout.rect(bar.rect), of: music(on: bar.page, layout), height: layout.container.height))
         } else {
-            scroll.scrollTo(edge: model.page < old ? .bottom : .top)
+            move(to: model.page < old ? max(layout.pageSize.height - window(layout).height, 0) : 0)
         }
     }
 
@@ -97,6 +115,17 @@ struct LessonPageView: View {
     private func close() {
         model.leave()
         library.showing = nil
+    }
+}
+
+/// The page as his two fingers stretch it. Only this is redrawn while they move: the page is laid out at its
+/// new size once they lift.
+private struct PinchedPage<Page: View>: View {
+    @ObservedObject var pinch: LessonPinch
+    let page: Page
+
+    var body: some View {
+        page.scaleEffect(pinch.stretch, anchor: UnitPoint(x: pinch.anchor.x, y: pinch.anchor.y))
     }
 }
 

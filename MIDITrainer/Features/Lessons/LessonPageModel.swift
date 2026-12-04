@@ -44,6 +44,11 @@ final class LessonPageModel: ObservableObject {
     @Published private(set) var hasKeyboard = false
     var focus: LessonSection?
     let steps = PassthroughSubject<Int, Never>()
+    /// How many times the width of the screen the page is laid out at: 1 until he pinches it.
+    @Published var zoom = 1.0
+    let pinch = LessonPinch()
+    /// A pinch ended: the point of the page it was about, as fractions of the page, and the zoom it began at.
+    let zooms = PassthroughSubject<(anchor: CGPoint, from: Double), Never>()
     /// How far down the page he has scrolled, as a share of its height, once the page has come to rest.
     var top = 0.0
     let scrolls = PassthroughSubject<Double, Never>()

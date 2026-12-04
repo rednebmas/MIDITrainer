@@ -13,14 +13,27 @@ struct LessonPageLayout: Equatable {
 
     let container: CGSize
     let aspect: Double
+    /// How many times the width of the screen the page is laid out at: 1 until he pinches it.
+    var zoom = 1.0
 
     var pageSize: CGSize {
-        CGSize(width: container.width, height: container.width * aspect)
+        CGSize(width: container.width * zoom, height: container.width * zoom * aspect)
     }
 
-    /// A page taller than the screen scrolls; one that fits is centered.
-    var scrolls: Bool { pageSize.height > container.height + 1 }
-    var scale: Double { container.width / Self.designWidth }
+    /// A page taller or wider than the screen scrolls; one that fits is centered.
+    var scrolls: Bool { pageSize.height > container.height + 1 || pageSize.width > container.width + 1 }
+    var scale: Double { pageSize.width / Self.designWidth }
+
+    /// Where the scroll view's corner goes when this layout takes over from `old`, whose corner was at `corner`,
+    /// so that `anchor`, a point of the page as fractions of it, stays where it was on the screen.
+    func corner(keeping anchor: CGPoint, from old: LessonPageLayout, at corner: CGPoint) -> CGPoint {
+        let x = corner.x + anchor.x * (pageSize.width - old.pageSize.width)
+        let y = corner.y + anchor.y * (pageSize.height - old.pageSize.height) + margin - old.margin
+        return CGPoint(x: min(max(x, 0), pageSize.width - container.width), y: min(max(y, 0), max(pageSize.height - container.height, 0)))
+    }
+
+    /// How far down what the scroll view holds the page begins: a page shorter than the screen is centered.
+    private var margin: CGFloat { max((container.height - pageSize.height) / 2, 0) }
     var controlScale: Double { max(scale, Self.smallestControls) }
 
     func point(_ anchor: LessonAnchor) -> CGPoint {

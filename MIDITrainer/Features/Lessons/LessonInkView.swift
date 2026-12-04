@@ -2,7 +2,10 @@ import PencilKit
 import UIKit
 
 /// What he has written on the page, laid over it: PencilKit's canvas, zoomed to the page's size from a drawing kept
-/// in the page's own coordinates, so the ink stays on its notes at any size. Only the Pencil writes. A finger goes
+/// in the page's own coordinates, so the ink stays on its notes at any size. PencilKit draws the whole of a canvas
+/// at once, so the canvas is never more of the page than the screen holds, and follows the page as it moves:
+/// a canvas as big as a page he had zoomed into could not be drawn at all. While he pinches such a page, any
+/// of it may come on screen, so the canvas is stretched over all of it. Only the Pencil writes. A finger goes
 /// on to the page beneath, which keeps its taps, drags and scrolling, and on a device with no Pencil the ink is
 /// only shown. PencilKit turns the ink light in the dark, as the sheet is.
 final class LessonInkView: PKCanvasView {
@@ -14,6 +17,7 @@ final class LessonInkView: PKCanvasView {
     var changed: ((Data) -> Void)?
     var lifted: (() -> Void)?
     private var touches = 0
+    private var fitted: CGFloat = 0
     /// PencilKit calls on into its delegate, so a canvas that is its own delegate calls itself without end.
     private lazy var watcher = Watcher(view: self)
 
@@ -38,15 +42,32 @@ final class LessonInkView: PKCanvasView {
 
     required init?(coder: NSCoder) { nil }
 
-    /// Zooms the page's own coordinates to `width` points.
-    func fit(width: CGFloat) {
-        let scale = width / LessonPageLayout.designWidth
-        guard scale > 0 else { return }
+    /// The part of a page `page` big that the canvas covers: as much as the screen holds, around what is `seen`.
+    static func window(around seen: CGRect, ofPage page: CGSize, screen: CGSize) -> CGRect {
+        let size = CGSize(width: min(screen.width, page.width), height: min(screen.height, page.height))
+        let left = min(max(seen.midX - size.width / 2, 0), page.width - size.width)
+        let top = min(max(seen.midY - size.height / 2, 0), page.height - size.height)
+        return CGRect(origin: CGPoint(x: left.rounded(), y: top.rounded()), size: size)
+    }
+
+    /// Covers the part `window` of a page laid out `page` big, with the page's own coordinates zoomed to that size.
+    /// A canvas `stretch` times smaller than the part it covers is stretched over it, and its ink is that much softer.
+    func show(_ window: CGRect, ofPage page: CGSize, stretchedBy stretch: CGFloat = 1) {
+        let size = CGSize(width: window.width / stretch, height: window.height / stretch)
+        if bounds.size != size { bounds.size = size }
+        center = CGPoint(x: window.midX, y: window.midY)
+        transform = CGAffineTransform(scaleX: stretch, y: stretch)
+        zoom(to: page.width / LessonPageLayout.designWidth / stretch)
+        contentSize = CGSize(width: page.width / stretch, height: page.height / stretch)
+        contentOffset = CGPoint(x: window.minX / stretch, y: window.minY / stretch)
+    }
+
+    private func zoom(to scale: CGFloat) {
+        guard scale > 0, scale != fitted else { return }
+        fitted = scale
         minimumZoomScale = scale
         maximumZoomScale = scale
         zoomScale = scale
-        contentSize = bounds.size
-        contentOffset = .zero
     }
 
     /// PencilKit takes a drawing saved earlier for an older copy of the one it holds and merges the two at the
