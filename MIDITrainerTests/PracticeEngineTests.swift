@@ -14,8 +14,10 @@ final class MockMIDIService: MIDIService {
     var availableOutputsPublisher: AnyPublisher<[MIDIEndpoint], Never> {
         Just([]).eraseToAnyPublisher()
     }
+    /// The keyboard the app sends to. None until a test gives it one.
+    let output = CurrentValueSubject<MIDIEndpoint?, Never>(nil)
     var selectedOutputPublisher: AnyPublisher<MIDIEndpoint?, Never> {
-        Just(nil).eraseToAnyPublisher()
+        output.eraseToAnyPublisher()
     }
     var isScanningPublisher: AnyPublisher<Bool, Never> {
         Just(false).eraseToAnyPublisher()
@@ -35,10 +37,14 @@ final class MockMIDIService: MIDIService {
     func connectInput(_ endpoint: MIDIEndpoint) {}
     func disconnectInput(_ endpoint: MIDIEndpoint) {}
     func selectOutput(_ endpoint: MIDIEndpoint?) {}
-    private(set) var sent: [String] = []
-    func send(noteOn noteNumber: UInt8, velocity: UInt8, channel: Int) { sent.append("on \(noteNumber) \(velocity) ch\(channel)") }
-    func send(noteOff noteNumber: UInt8, channel: Int) { sent.append("off \(noteNumber) ch\(channel)") }
-    func send(pitchBend value: UInt16, channel: Int) { sent.append("bend \(value) ch\(channel)") }
+    /// Notes are sent from the queues that keep time, so what was sent is kept under a lock.
+    private let lock = NSLock()
+    private var kept: [String] = []
+    var sent: [String] { lock.withLock { kept } }
+    private func keep(_ message: String) { lock.withLock { kept.append(message) } }
+    func send(noteOn noteNumber: UInt8, velocity: UInt8, channel: Int) { keep("on \(noteNumber) \(velocity) ch\(channel)") }
+    func send(noteOff noteNumber: UInt8, channel: Int) { keep("off \(noteNumber) ch\(channel)") }
+    func send(pitchBend value: UInt16, channel: Int) { keep("bend \(value) ch\(channel)") }
     func injectNoteEvent(_ event: MIDINoteEvent) {
         noteSubject.send(event)
     }
