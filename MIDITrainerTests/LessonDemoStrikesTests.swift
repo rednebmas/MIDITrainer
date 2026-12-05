@@ -40,6 +40,10 @@ final class LessonDemoStrikesTests: XCTestCase {
         XCTAssertEqual(Set(ids).count, 3)
     }
 
+    func testAListWrittenByHandMayPutEachOnALineOfItsOwn() {
+        XCTAssertEqual(places(notes("0:40 1:68\n4.5:35\n")), ["40@0.0 bar 1", "68@1.0 bar 1", "35@4.5 bar 2"])
+    }
+
     func testWhatIsNotAKeyOnABeatIsLeftOut() {
         XCTAssertEqual(places(notes("0:40,x:68,2,3:300,:35, 1:71 ")), ["40@0.0 bar 1", "71@1.0 bar 1"])
     }
