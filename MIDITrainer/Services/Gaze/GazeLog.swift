@@ -12,8 +12,10 @@ final class GazeLog {
         var page: Int?
         var face: Bool?
         var orientation: String?
-        /// Where on the screen, in points.
+        /// Where on the screen, in points, as drawn.
         var screen: [Int]?
+        /// The camera's calibrated guess before smoothing, for tuning the smoothing.
+        var raw: [Int]?
         /// Where on the page, as fractions of its width and height; left out when off the page.
         var onPage: [Double]?
         /// The bar under his eyes, when they are on one.

@@ -28,7 +28,7 @@ final class LessonGaze: ObservableObject {
     private weak var model: LessonPageModel?
     private var source: GazeSource?
     private var filter = GazeFilter()
-    private var haloFilter = GazeFilter(steadyCutoff: 0.35, speedGain: 0.0015)
+    private var haloFilter = GazeFilter(steadyCutoff: 0.15, speedGain: 0.00002)
     private var calibration: (run: GazeCalibrationRun, started: Double)?
     private var lastLogged = 0.0
     private var cached: (key: String, value: GazeCalibration?)?
@@ -89,7 +89,7 @@ final class LessonGaze: ObservableObject {
         let seen = (saved ?? .identity).apply(raw)
         point = filter.filter(seen, at: now)
         halo = haloFilter.filter(seen, at: now)
-        log(at: now)
+        log(at: now, raw: seen)
     }
 
     private func lost(at now: Double) {
@@ -142,10 +142,10 @@ final class LessonGaze: ObservableObject {
         "gaze.calibration.\(GazeScene.current?.orientation.rawValue ?? "portrait")"
     }
 
-    private func log(at now: Double) {
+    private func log(at now: Double, raw: CGPoint? = nil) {
         guard now - lastLogged >= Self.logEvery, let model else { return }
         lastLogged = now
-        GazeLog.shared.write(GazeReading(model: model, point: point, sheet: sheetFrame).line)
+        GazeLog.shared.write(GazeReading(model: model, point: point, raw: raw, sheet: sheetFrame).line)
     }
 }
 #endif

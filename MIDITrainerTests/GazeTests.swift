@@ -13,23 +13,32 @@ final class GazeTests: XCTestCase {
         XCTAssertEqual(last.y, 300, accuracy: 0.001)
     }
 
-    func testTheFilterCalmsTheCamerasJitter() {
+    func testTheFilterCalmsJitterAsBigAsTheCamerasOnSamsIPad() {
         var filter = GazeFilter()
         var generator = SeededGenerator(seed: 7)
         var spread = 0.0
-        for frame in 0..<240 {
-            let noisy = CGPoint(x: 500 + Double.random(in: -60...60, using: &generator), y: 300)
-            let smoothed = filter.filter(noisy, at: Double(frame) / 60)
-            if frame > 60 { spread = max(spread, abs(smoothed.x - 500)) }
+        for frame in 0..<600 {
+            let wobble = Double.random(in: -300...300, using: &generator)
+            let spike = frame % 23 == 0 ? 3000.0 : 0
+            let smoothed = filter.filter(CGPoint(x: 500 + wobble + spike, y: 300), at: Double(frame) / 60)
+            if frame > 180 { spread = max(spread, abs(smoothed.x - 500)) }
         }
-        XCTAssertLessThan(spread, 30, "the blob may sway, but much less than the camera's guesses do")
+        XCTAssertLessThan(spread, 80, "on Sam's iPad the camera's guesses moved 200 points a tenth of a second while he looked at one place")
     }
 
-    func testTheFilterFollowsAJumpAcrossThePageWithinAQuarterSecond() {
+    func testOneWildFrameBarelyMovesTheLight() {
+        var filter = GazeFilter()
+        for frame in 0..<60 { _ = filter.filter(CGPoint(x: 400, y: 300), at: Double(frame) / 60) }
+        let after = filter.filter(CGPoint(x: 3400, y: -2000), at: 1)
+        XCTAssertEqual(after.x, 400, accuracy: 1)
+        XCTAssertEqual(after.y, 300, accuracy: 1)
+    }
+
+    func testTheFilterFollowsAJumpAcrossThePageWithinHalfASecond() {
         var filter = GazeFilter()
         for frame in 0..<60 { _ = filter.filter(CGPoint(x: 100, y: 100), at: Double(frame) / 60) }
         var last = CGPoint.zero
-        for frame in 60..<75 { last = filter.filter(CGPoint(x: 1100, y: 800), at: Double(frame) / 60) }
+        for frame in 60..<90 { last = filter.filter(CGPoint(x: 1100, y: 800), at: Double(frame) / 60) }
         XCTAssertGreaterThan(last.x, 900)
         XCTAssertGreaterThan(last.y, 660)
     }

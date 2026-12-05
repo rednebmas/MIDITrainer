@@ -1,22 +1,29 @@
 import CoreGraphics
 import Foundation
 
-/// Smooths gaze points: steady while the eyes rest on a spot, quick to follow when they jump. This is the
-/// 1€ filter (Casiez, Roussel and Vogel, 2012): the faster the point moves, the less it is smoothed.
+/// Smooths gaze points: steady while the eyes rest on a spot, quick enough to follow when they jump. Each
+/// point is first the median of the last five, so one wild frame (a blink) moves nothing, then goes through
+/// the 1€ filter (Casiez, Roussel and Vogel, 2012): the faster the point moves, the less it is smoothed. On
+/// Sam's iPad the camera's guesses moved 200 points a tenth of a second while he looked at one place, so the
+/// speed counts for little: that jitter reads as speed.
 nonisolated struct GazeFilter {
+    private static let window = 5
     /// Hz while the point is still. Lower is steadier and slower.
     var steadyCutoff: Double
     /// How much the cutoff rises for each point per second the point moves.
     var speedGain: Double
     private let speedCutoff = 1.0
     private var last: (point: CGPoint, velocity: CGVector, time: Double)?
+    private var recent: [CGPoint] = []
 
-    init(steadyCutoff: Double = 0.6, speedGain: Double = 0.002) {
+    init(steadyCutoff: Double = 0.3, speedGain: Double = 0.00003) {
         self.steadyCutoff = steadyCutoff
         self.speedGain = speedGain
     }
 
-    mutating func filter(_ point: CGPoint, at time: Double) -> CGPoint {
+    mutating func filter(_ seen: CGPoint, at time: Double) -> CGPoint {
+        recent = Array((recent + [seen]).suffix(Self.window))
+        let point = Self.median(recent)
         guard let last, time > last.time else {
             last = (point, .zero, time)
             return point
@@ -32,6 +39,13 @@ nonisolated struct GazeFilter {
 
     mutating func reset() {
         last = nil
+        recent = []
+    }
+
+    private static func median(_ points: [CGPoint]) -> CGPoint {
+        let xs = points.map(\.x).sorted()
+        let ys = points.map(\.y).sorted()
+        return CGPoint(x: xs[xs.count / 2], y: ys[ys.count / 2])
     }
 
     private static func weight(_ cutoff: Double, _ seconds: Double) -> Double {

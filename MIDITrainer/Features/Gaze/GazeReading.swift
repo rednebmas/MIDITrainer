@@ -6,6 +6,7 @@ import Foundation
 struct GazeReading {
     let model: LessonPageModel
     let point: CGPoint?
+    let raw: CGPoint?
     let sheet: CGRect
 
     var line: GazeLog.Line {
@@ -13,6 +14,7 @@ struct GazeReading {
         line.playing = model.runningSection?.id
         line.musicBar = model.player.musicBar?.number
         line.repeating = model.selection?.label
+        line.raw = raw.map { [Int($0.x.rounded()), Int($0.y.rounded())] }
         guard let point else { return line }
         line.screen = [Int(point.x.rounded()), Int(point.y.rounded())]
         guard let fraction = onPage(point) else { return line }
