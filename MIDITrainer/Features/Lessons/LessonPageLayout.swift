@@ -47,6 +47,12 @@ struct LessonPageLayout: Equatable {
         CGPoint(x: anchor.x * pageSize.width - corner.x, y: anchor.y * pageSize.height + margin - corner.y)
     }
 
+    /// How far down the screen a place on the page is, `y` a share of the page's height, with the page
+    /// scrolled `top` of its height down.
+    func screenY(of y: Double, scrolledTo top: Double) -> CGFloat {
+        (y - top) * pageSize.height + margin
+    }
+
     /// How far down what the scroll view holds the page begins: a page shorter than the screen is centered.
     private var margin: CGFloat { max((container.height - pageSize.height) / 2, 0) }
     var controlScale: Double { max(scale, Self.smallestControls) }

@@ -2,7 +2,7 @@ import Foundation
 
 /// What a verifier is handed for one pass, exactly as `lesson-bundle.md` describes it.
 nonisolated struct LessonTake: Encodable, Equatable, Sendable {
-    struct Hit: Encodable, Equatable, Sendable {
+    struct Hit: Encodable, Hashable, Sendable {
         let midi: Int
         /// Counted from the pass's first One; nil when the click is off.
         let beat: Double?

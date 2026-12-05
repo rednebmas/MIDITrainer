@@ -36,9 +36,16 @@ nonisolated struct TimedJudge: RunJudge {
     /// The staves he got a note right on in the time through before the one he is on.
     private var stavesBefore: Set<Int> = []
     private(set) var green: Set<String> = []
+    private(set) var timings: [String: Double] = [:]
+    /// Reads his timing on each note, when it is shown.
+    private var probe: TimingProbe?
 
-    init(loop: LessonLoop, take: LessonTake, verifier: LessonVerifier, pageLeadBeats: Double = 1, waits: Bool = true) {
+    init(
+        loop: LessonLoop, take: LessonTake, verifier: LessonVerifier, pageLeadBeats: Double = 1, waits: Bool = true,
+        showsTiming: Bool = false
+    ) {
         self.loop = loop
+        probe = showsTiming ? TimingProbe() : nil
         self.pageLeadBeats = pageLeadBeats
         self.waits = waits
         isWaiting = waits
@@ -89,6 +96,7 @@ nonisolated struct TimedJudge: RunJudge {
         hits.move(from: loop, to: retimed)
         loop = retimed
         base.tempo = tempo
+        probe?.forget()
         refresh(at: time)
         return ended + left
     }
@@ -251,8 +259,13 @@ nonisolated struct TimedJudge: RunJudge {
     }
 
     private mutating func refresh(at time: TimeInterval) {
+        if shownPass != passNumber(at: time) { probe?.forget() }
         shownPass = passNumber(at: time)
-        green = Set(verifier.verify(take(shownPass - 1)).green)
+        let take = take(shownPass - 1)
+        green = Set(verifier.verify(take).green)
+        var reading = probe
+        timings = reading?.timings(in: take, by: verifier) ?? [:]
+        probe = reading
     }
 
     /// The time through he is on ends for him the moment its last notes are down: those of the hands he is playing.

@@ -132,7 +132,7 @@ final class LessonPageModel: ObservableObject {
         let bars = selection?.sectionId == section.id ? selection : nil
         player.start(
             section, tempo: book.tempo(of: section), clickOn: book.clickOn(of: section), selection: bars,
-            covered: book.covered(of: section), playAlong: playsAlong(section)
+            covered: book.covered(of: section), playAlong: playsAlong(section), timing: book.timing(of: section)
         )
         book.start(section.id, kind: .section)
         page = (bars?.bars(of: section).first ?? section.bars.first)?.page ?? section.anchor.page

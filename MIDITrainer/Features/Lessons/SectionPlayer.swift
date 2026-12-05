@@ -20,6 +20,9 @@ final class SectionPlayer: ObservableObject {
     @Published private(set) var musicPage: Int?
     /// The beats covered now, in a section that has him read ahead: he must have read them already.
     @Published private(set) var covered: [LessonColumn] = []
+    /// His timing on each note of the run that shows it. It stays after the run ends, for him to read, until
+    /// another run starts.
+    @Published private(set) var timed: TimedNotes?
     let finished = PassthroughSubject<Finished, Never>()
     /// The grid of the run now playing to the click.
     var loop: LessonLoop? { (judge as? TimedJudge)?.loop }
@@ -47,20 +50,22 @@ final class SectionPlayer: ObservableObject {
     }
 
     /// With `playAlong` the keyboard plays the notes of the run for him to hear, on the grid of the click:
-    /// with the click off there is no beat to play them on.
+    /// with the click off there is no beat to play them on, and none to hold his `timing` to.
     func start(
-        _ section: LessonSection, tempo: Int, clickOn: Bool, selection: BarSelection?, covered: Int? = nil, playAlong: Bool = false
+        _ section: LessonSection, tempo: Int, clickOn: Bool, selection: BarSelection?, covered: Int? = nil, playAlong: Bool = false,
+        timing: Bool = false
     ) {
         stop()
         let run = Run(
             section: section, tempo: tempo, clickOn: clickOn, selection: selection, beatsCovered: covered,
-            playAlong: playAlong && clickOn
+            playAlong: playAlong && clickOn, showsTiming: timing && clickOn
         )
         let take = LessonTake(
             tempo: Double(tempo), clickOn: clickOn, window: section.timingWindow, beatsPerBar: section.beatsPerBar,
             params: section.verifier.params, notes: run.notes, bars: run.bars, played: []
         )
         judge = clickOn ? timedJudge(take, run) : OrderedJudge(take: take, verifier: verifier(section))
+        timed = run.showsTiming ? TimedNotes(section: section, notes: run.notes) : nil
         self.run = run
         listen()
         tick()
@@ -118,7 +123,8 @@ final class SectionPlayer: ObservableObject {
         )
         metronome.play(loop)
         return TimedJudge(
-            loop: loop, take: take, verifier: verifier(run.section), pageLeadBeats: pageTurnLead(), waits: !run.playAlong
+            loop: loop, take: take, verifier: verifier(run.section), pageLeadBeats: pageTurnLead(), waits: !run.playAlong,
+            showsTiming: run.showsTiming
         )
     }
 
@@ -142,6 +148,7 @@ final class SectionPlayer: ObservableObject {
         accompanist.follow(run, on: loop)
         let now = clock()
         let pass = judge.passNumber(at: now)
+        keepTiming(judge.timings, isNewPass: run.pass != pass)
         if run.pass != pass { self.run?.pass = pass }
         if green != judge.green { green = judge.green }
         let bar = judge.bar(at: now)
@@ -150,6 +157,14 @@ final class SectionPlayer: ObservableObject {
         if musicPage != page { musicPage = page }
         let covered = run.covered(atBeat: judge.beat(at: now))
         if self.covered != covered { self.covered = covered }
+    }
+
+    /// A new time through starts with no timing of its own, and the last one's stays until he plays over it.
+    private func keepTiming(_ timings: [String: Double], isNewPass: Bool) {
+        guard var kept = timed else { return }
+        if isNewPass { kept.timing.before = kept.timing.now }
+        kept.timing.now = timings
+        if kept != timed { timed = kept }
     }
 
     private func report(_ ended: [JudgedPass], of run: Run) {

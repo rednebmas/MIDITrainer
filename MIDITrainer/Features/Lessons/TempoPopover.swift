@@ -1,8 +1,9 @@
 import SwiftUI
 
 /// The small panel under a section's tempo: what it takes to pass, the tempo, the voicing where the music offers
-/// more than one, how many beats are covered where he reads ahead, whether the click runs, and whether the
-/// keyboard plays the notes for him to hear.
+/// more than one, how many beats are covered where he reads ahead, whether the click runs, whether the
+/// keyboard plays the notes for him to hear, and whether his timing is drawn under the notes, where the page
+/// has room for it.
 struct TempoPopover: View {
     private static let width = 292.0
     private static let height = 232.0 + TempoSwitchRow.height + spacing
@@ -12,7 +13,10 @@ struct TempoPopover: View {
 
     /// How big the panel is for `section`, for placing it on the page.
     static func size(for section: LessonSection) -> CGSize {
-        let rows = [section.readsAhead ? coveredRowHeight : nil, section.voicingNames.isEmpty ? nil : voicingRowHeight]
+        let rows = [
+            section.readsAhead ? coveredRowHeight : nil, section.voicingNames.isEmpty ? nil : voicingRowHeight,
+            section.offersTiming ? TempoSwitchRow.height : nil
+        ]
         return CGSize(width: width, height: rows.compactMap { $0 }.reduce(height) { $0 + $1 + spacing })
     }
 
@@ -45,6 +49,11 @@ struct TempoPopover: View {
             TempoSwitchRow(
                 title: "Hear it on my keyboard", caption: model.playAlongCaption(of: section), isOn: model.book.playAlong(of: section)
             ) { model.togglePlayAlong(of: section) }
+            if section.offersTiming {
+                TempoSwitchRow(title: "Show my timing", caption: model.timingCaption(of: section), isOn: model.book.timing(of: section)) {
+                    model.toggleTiming(of: section)
+                }
+            }
             HStack(spacing: 8) {
                 Button(action: model.openMetronome) { Text("Metronome").frame(maxWidth: .infinity, minHeight: 44) }
                     .buttonStyle(WellButtonStyle())

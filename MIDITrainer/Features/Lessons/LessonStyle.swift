@@ -29,6 +29,12 @@ enum LessonInk {
     /// What a played note head turns. On white paper it is painted with a screen blend, which leaves the white
     /// alone; on the dark sheet with a multiply blend, which leaves the black alone.
     static let playedNote = dynamic("128749", "3ddc84")
+    /// His timing under a note: violet when early and amber when late, pale for a little and strong at the
+    /// edge of the window. Each shows as a small dot on white paper and on the black sheet.
+    static let early = (slight: dynamic("a48cf0", "8f7ad6"), strong: dynamic("6a3de0", "b59bff"))
+    static let late = (slight: dynamic("e8a13a", "c98a3a"), strong: dynamic("d2620a", "ffab3d"))
+    /// The short line under a note that stands for the click, and the letter that names a row of them.
+    static let tickMark = dynamic("4a4a50", "aeaeb2")
     /// The pill of time played over a page picture, with `paper` for its text.
     static let badge = Color(dynamic("1c1c1e", "f2f2f7", lightAlpha: 0.82, darkAlpha: 0.88))
     /// The card over a beat he has to have read already.

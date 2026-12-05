@@ -19,7 +19,7 @@ struct BarSelectionView: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             if let selection = model.selection, let section = model.selectedSection {
-                spotlight(selection.spotlight(of: section, onPage: model.page))
+                spotlight(selection.spotlight(of: section, onPage: model.page, withTicks: model.showsTiming(section)))
                 signs(of: selection, in: section)
             }
         }

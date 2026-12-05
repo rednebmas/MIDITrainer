@@ -26,6 +26,7 @@ struct LessonCanvas: UIViewRepresentable {
         view.overlays = model.lesson.overlays(onPage: model.page)
         view.green = model.lesson.green(of: model.player.green, onPage: model.page)
         view.covered = LessonRect.runs(of: model.player.covered.filter { $0.page == model.page }.map(\.rect))
+        view.ticks = model.ticks(onPage: model.page)
         view.zoom = model.zoom
         view.showInk(pencil.drawing(onPage: model.page), onPage: model.page)
         view.ink.isHidden = pencil.isHidden
@@ -49,6 +50,9 @@ final class LessonCanvasView: UIView, UIGestureRecognizerDelegate, UIPencilInter
     var covered: [LessonRect] = [] {
         didSet { if covered != oldValue { layoutCovers() } }
     }
+    var ticks = LessonTickSheet() {
+        didSet { if ticks != oldValue { layoutTicks() } }
+    }
     var overlays: [LessonOverlay] = [] {
         didSet { if overlays != oldValue { paint() } }
     }
@@ -62,6 +66,7 @@ final class LessonCanvasView: UIView, UIGestureRecognizerDelegate, UIPencilInter
     private let paper = LessonPaperView()
     private let tiles = LessonTileView()
     private let greenLayer = CAShapeLayer()
+    private let tickLayer = LessonTickLayer()
     private let coverLayer = CAShapeLayer()
     let ink = LessonInkView()
     /// The page and the change of its ink the canvas shows.
@@ -83,6 +88,7 @@ final class LessonCanvasView: UIView, UIGestureRecognizerDelegate, UIPencilInter
         addSubview(paper)
         addSubview(tiles)
         layer.addSublayer(greenLayer)
+        layer.addSublayer(tickLayer)
         addSubview(ink)
         layer.addSublayer(coverLayer)
         restyle()
@@ -170,6 +176,7 @@ final class LessonCanvasView: UIView, UIGestureRecognizerDelegate, UIPencilInter
         greenLayer.fillColor = LessonInk.playedNote.resolvedColor(with: traitCollection).cgColor
         greenLayer.compositingFilter = isDark ? "multiplyBlendMode" : "screenBlendMode"
         coverLayer.fillColor = LessonInk.cover.resolvedColor(with: traitCollection).cgColor
+        layoutTicks()
         paint()
     }
 
@@ -194,11 +201,17 @@ final class LessonCanvasView: UIView, UIGestureRecognizerDelegate, UIPencilInter
         super.layoutSubviews()
         layoutPage()
         greenLayer.frame = bounds
+        tickLayer.frame = bounds
         coverLayer.frame = bounds
         watchScrolling()
         layoutInk()
         layoutGreen()
+        layoutTicks()
         layoutCovers()
+    }
+
+    private func layoutTicks() {
+        tickLayer.show(ticks.ticks, labels: ticks.labels, in: bounds.size, traits: traitCollection)
     }
 
     private func layoutGreen() {

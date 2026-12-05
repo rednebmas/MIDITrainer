@@ -12,6 +12,9 @@ nonisolated struct JudgedPass: Equatable, Sendable {
 /// he leaves before its end.
 nonisolated protocol RunJudge {
     var green: Set<String> { get }
+    /// Seconds from its beat for each written note he struck a key for in the time through he is on, negative
+    /// when early. Empty when his timing is not shown, and with the click off, where there is no beat.
+    var timings: [String: Double] { get }
     mutating func strike(_ midi: Int, at time: TimeInterval) -> [JudgedPass]
     mutating func advance(to time: TimeInterval) -> [JudgedPass]
     /// The run is being stopped: a pass whose last notes are already down still counts, and a time through
@@ -31,6 +34,8 @@ nonisolated protocol RunJudge {
 }
 
 nonisolated extension RunJudge {
+    var timings: [String: Double] { [:] }
+
     func page(at time: TimeInterval) -> Int? {
         bar(at: time)?.page
     }
