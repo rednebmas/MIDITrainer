@@ -20,6 +20,7 @@ private struct SpotifyKeysSection: View {
                 KeyboardKeyRow(title: SpotifyKey.restart.title, key: $settingsStore.spotify.restartKey)
                 KeyboardKeyRow(title: SpotifyKey.playPause.title, key: $settingsStore.spotify.playPauseKey)
                 if let last = spotify.last { note(last.summary, isProblem: last.problem != nil) }
+                if let read = spotify.songs.last { note(read.summary, isProblem: false) }
                 Button("Disconnect Spotify", role: .destructive, action: spotify.account.disconnect)
             } else {
                 Button("Connect Spotify") { Task { await spotify.connect(through: signInPage) } }
@@ -32,7 +33,7 @@ private struct SpotifyKeysSection: View {
         }
     }
 
-    private static let connectedFooter = "With a song playing on Spotify on any of your devices, these keys of your MIDI keyboard send it back to its start, and pause or resume it. They work in every part of the app and are never counted as notes."
+    private static let connectedFooter = "With a song playing on Spotify on any of your devices, these keys of your MIDI keyboard send it back to its start, and pause or resume it. They work in every part of the app and are never counted as notes. While your playing is recorded, the song on Spotify and how far into it you are is noted with it."
     private static let signedOutFooter = "Lets keys of your MIDI keyboard send the song playing on Spotify back to its start and pause it, on whichever of your devices is playing. Needs Spotify Premium."
 
     private func note(_ text: String, isProblem: Bool) -> some View {
@@ -56,6 +57,14 @@ private extension SpotifyKey {
         case .restart: "Back to the start"
         case .playPause: "Play / Pause"
         }
+    }
+}
+
+private extension SpotifySongWatch.Reading {
+    var summary: String {
+        guard let song = playback?.song else { return "Noted with your playing: nothing on Spotify" }
+        let at = Duration.seconds(playback?.position ?? 0).formatted(.time(pattern: .minuteSecond))
+        return "Noted with your playing: \(song.title), \(song.artist), \(playback?.isPlaying == true ? "at" : "paused at") \(at)"
     }
 }
 

@@ -39,7 +39,10 @@ struct MIDITrainerApp: App {
         capture = Self.isHostingUnitTests ? nil : MIDICapture(keyboard: midiService, bluetooth: bluetooth, settings: settingsStore, cards: cards)
         playThrough = KeyboardPlayThrough(keyboard: midiService, settings: settingsStore)
         spotify = Self.isHostingUnitTests ? nil : SpotifyRemote.live(keyboard: midiService, settings: settingsStore)
-        if let spotify { capture?.mark(pressesOf: spotify) }
+        if let spotify {
+            capture?.mark(pressesOf: spotify)
+            capture?.mark(songsOf: spotify.songs)
+        }
         #if DEBUG
         demo = CaptureDemo.ifRequested(keyboard: midiService)
         #endif

@@ -3,6 +3,8 @@ import Foundation
 protocol SpotifyPlaying {
     func restart() async throws
     func togglePlayPause() async throws
+    /// What is on, or nil with nothing on Spotify.
+    func playback() async throws -> SpotifyPlayback?
 }
 
 /// Runs the song playing on his Spotify account through Spotify's Web API. A command goes to whichever device
@@ -12,10 +14,6 @@ struct SpotifyPlayer: SpotifyPlaying {
     private static let unauthorized = 401
     private static let nothing = 204
 
-    private struct Playback: Decodable {
-        let is_playing: Bool
-    }
-
     let account: SpotifyAccount
     var send: SpotifyTransport = SpotifyHTTP.live
 
@@ -24,10 +22,13 @@ struct SpotifyPlayer: SpotifyPlaying {
     }
 
     func togglePlayPause() async throws {
+        guard let playback = try await playback() else { throw SpotifyFailure.nothingPlaying }
+        _ = try await ask("PUT", Self.player.appending(path: playback.isPlaying ? "pause" : "play"))
+    }
+
+    func playback() async throws -> SpotifyPlayback? {
         let (data, response) = try await ask("GET", Self.player)
-        guard response.statusCode != Self.nothing else { throw SpotifyFailure.nothingPlaying }
-        let isPlaying = try JSONDecoder().decode(Playback.self, from: data).is_playing
-        _ = try await ask("PUT", Self.player.appending(path: isPlaying ? "pause" : "play"))
+        return response.statusCode == Self.nothing ? nil : try JSONDecoder().decode(SpotifyPlayback.self, from: data)
     }
 
     /// A token Spotify turns down is refreshed once, and the request sent again.
