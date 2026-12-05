@@ -23,6 +23,7 @@ final class SpotifyRemote: ObservableObject {
     @Published private(set) var last: Outcome?
     @Published private(set) var signInProblem: String?
     let account: SpotifyAccount
+    let songs: SpotifySongWatch
 
     private let player: SpotifyPlaying
     private let clock: () -> Double
@@ -36,7 +37,8 @@ final class SpotifyRemote: ObservableObject {
         self.account = account
         self.player = player
         self.clock = clock
-        account.objectWillChange
+        songs = SpotifySongWatch(player: player, isConnected: { account.isConnected }, clock: clock)
+        account.objectWillChange.merge(with: songs.objectWillChange)
             .sink { [weak self] _ in self?.objectWillChange.send() }
             .store(in: &subscriptions)
         presses.receive(on: DispatchQueue.main)
@@ -62,6 +64,7 @@ final class SpotifyRemote: ObservableObject {
             problem = Self.words(for: error)
         }
         last = Outcome(key: key, problem: problem, seconds: clock() - start)
+        if problem == nil { songs.askAtNextKey() }
     }
 
     /// Signs him in on Spotify's own page, shown by `browser`. Closing the page is no problem to report.
