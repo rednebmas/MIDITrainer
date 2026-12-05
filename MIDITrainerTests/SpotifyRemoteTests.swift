@@ -58,6 +58,20 @@ final class SpotifyRemoteTests: XCTestCase {
         XCTAssertEqual(outcome.problem, SpotifyFailure.nothingPlaying.message)
     }
 
+    func testAfterAPressThatWorkedTheNextKeyHePlaysAsksWhatIsOn() async {
+        seconds = Array(repeating: 0, count: 20)
+        await remote.songs.keyboardPlayed()
+        await remote.songs.keyboardPlayed()
+        XCTAssertEqual(player.asked, 1)
+        await remote.press(.restart)
+        await remote.songs.keyboardPlayed()
+        XCTAssertEqual(player.asked, 2)
+        player.failure = .nothingPlaying
+        await remote.press(.playPause)
+        await remote.songs.keyboardPlayed()
+        XCTAssertEqual(player.asked, 2, "a press that changed nothing on Spotify is no reason to ask")
+    }
+
     func testTheKeysAreTakenFromTheNotesOnlyWhileSpotifyIsConnected() {
         settings.spotify.restartKey = 21
         settings.spotify.playPauseKey = 23

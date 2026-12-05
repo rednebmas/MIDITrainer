@@ -111,6 +111,31 @@ final class MIDICaptureAccountTests: XCTestCase {
         ])
     }
 
+    func testTheSongOnSpotifyIsWrittenBesideTheNotesHePlays() async throws {
+        await launch(serverSays: .mayRecord(true))
+        let player = FakeSpotifyPlayer()
+        player.playback = SpotifyFixtures.song
+        let remote = SpotifyFixtures.remote(player: player, clock: [])
+        capture?.mark(songsOf: remote.songs)
+        try await playThreeNotes()
+
+        let file = try XCTUnwrap(try filesBeingWritten().first)
+        let songs = try store.records(in: file).filter { $0.marker == "spotifySong" }
+        XCTAssertEqual(songs.map(\.info), [[
+            "playing": "true", "position": "83.42", "title": "A Song", "artist": "The Band", "id": "track1", "length": "231.39", "seconds": "0.00",
+        ]], "three keys inside fifteen seconds are one asking")
+    }
+
+    func testSpotifyIsNotAskedWhatIsOnForAnAccountThatMayNotRecord() async throws {
+        await launch(serverSays: .mayRecord(false))
+        let player = FakeSpotifyPlayer()
+        let remote = SpotifyFixtures.remote(player: player, clock: [])
+        capture?.mark(songsOf: remote.songs)
+        try await playThreeNotes()
+
+        XCTAssertEqual(player.asked, 0)
+    }
+
     func testLettingGoOfCaptureStopsItsRecording() async throws {
         await launch(serverSays: .mayRecord(true))
         weak var released = capture

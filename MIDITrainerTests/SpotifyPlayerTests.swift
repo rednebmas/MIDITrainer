@@ -41,6 +41,19 @@ final class SpotifyPlayerTests: XCTestCase {
         XCTAssertEqual(wire.lines, ["GET /v1/me/player"])
     }
 
+    func testWhatIsPlayingIsReadFromThePlayer() async throws {
+        wire.answers = [.init(json: SpotifyFixtures.songJSON)]
+        let playback = try await player.playback()
+        XCTAssertEqual(playback, SpotifyFixtures.song)
+        XCTAssertEqual(wire.lines, ["GET /v1/me/player"])
+    }
+
+    func testWithNothingOnSpotifyThereIsNoPlayback() async throws {
+        wire.answers = [.init(status: 204)]
+        let playback = try await player.playback()
+        XCTAssertNil(playback)
+    }
+
     func testATokenSpotifyTurnsDownIsRefreshedAndTheCommandSentAgain() async throws {
         wire.answers = [.init(status: 401), SpotifyFixtures.grant(access: "A2"), .init(status: 204)]
         try await player.restart()

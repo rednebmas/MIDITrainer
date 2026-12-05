@@ -44,9 +44,19 @@ typealias SpotifyPocket = SpotifyTokensInMemory
 final class FakeSpotifyPlayer: SpotifyPlaying {
     var commands: [SpotifyKey] = []
     var failure: SpotifyFailure?
+    var playback: SpotifyPlayback?
+    var whileAnswering: () -> Void = {}
+    private(set) var asked = 0
 
     func restart() async throws { try run(.restart) }
     func togglePlayPause() async throws { try run(.playPause) }
+
+    func playback() async throws -> SpotifyPlayback? {
+        asked += 1
+        whileAnswering()
+        if let failure { throw failure }
+        return playback
+    }
 
     private func run(_ key: SpotifyKey) throws {
         commands.append(key)
@@ -57,6 +67,8 @@ final class FakeSpotifyPlayer: SpotifyPlaying {
 @MainActor
 enum SpotifyFixtures {
     static let now = Date(timeIntervalSince1970: 1_800_000_000)
+    static let song = SpotifyPlayback(isPlaying: true, position: 83.42, song: .init(id: "track1", title: "A Song", artist: "The Band", length: 231.387))
+    static let songJSON = #"{"is_playing":true,"progress_ms":83420,"timestamp":1800000000000,"device":{"name":"A Phone"},"item":{"id":"track1","name":"A Song","duration_ms":231387,"artists":[{"name":"The Band"}]}}"#
 
     static func tokens(access: String = "A1", refresh: String = "R1", expiresIn seconds: TimeInterval = 3600) -> SpotifyTokens {
         SpotifyTokens(access: access, refresh: refresh, expires: now.addingTimeInterval(seconds))
