@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import XCTest
 @testable import MIDITrainer
@@ -37,17 +38,20 @@ final class SpotifyWire {
     }
 }
 
+typealias SpotifyPocket = SpotifyTokensInMemory
+
 @MainActor
-final class SpotifyPocket: SpotifyTokenKeeping {
-    var tokens: SpotifyTokens?
+final class FakeSpotifyPlayer: SpotifyPlaying {
+    var commands: [SpotifyKey] = []
+    var failure: SpotifyFailure?
 
-    init(_ tokens: SpotifyTokens? = nil) {
-        self.tokens = tokens
+    func restart() async throws { try run(.restart) }
+    func togglePlayPause() async throws { try run(.playPause) }
+
+    private func run(_ key: SpotifyKey) throws {
+        commands.append(key)
+        if let failure { throw failure }
     }
-
-    func load() -> SpotifyTokens? { tokens }
-    func save(_ tokens: SpotifyTokens) { self.tokens = tokens }
-    func clear() { tokens = nil }
 }
 
 @MainActor
@@ -60,6 +64,16 @@ enum SpotifyFixtures {
 
     static func account(_ pocket: SpotifyPocket, _ wire: SpotifyWire) -> SpotifyAccount {
         SpotifyAccount(clientID: "client", store: pocket, send: wire.send, now: { now })
+    }
+
+    /// A connected remote no keyboard is wired to, whose clock reads `seconds` in turn.
+    static func remote(player: SpotifyPlaying, clock seconds: [Double]) -> SpotifyRemote {
+        var readings = seconds
+        return SpotifyRemote(
+            account: account(SpotifyPocket(tokens()), SpotifyWire()), player: player,
+            settings: SettingsStore(defaults: UserDefaults(suiteName: "SpotifyFixtures-\(UUID().uuidString)")!),
+            presses: Empty().eraseToAnyPublisher(), claim: { _ in }, clock: { readings.isEmpty ? 0 : readings.removeFirst() }
+        )
     }
 
     static func grant(access: String, refresh: String? = nil) -> SpotifyWire.Answer {

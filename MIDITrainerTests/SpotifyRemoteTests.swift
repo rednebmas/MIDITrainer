@@ -3,20 +3,6 @@ import XCTest
 @testable import MIDITrainer
 
 @MainActor
-private final class FakeSpotifyPlayer: SpotifyPlaying {
-    var commands: [SpotifyKey] = []
-    var failure: SpotifyFailure?
-
-    func restart() async throws { try run(.restart) }
-    func togglePlayPause() async throws { try run(.playPause) }
-
-    private func run(_ key: SpotifyKey) throws {
-        commands.append(key)
-        if let failure { throw failure }
-    }
-}
-
-@MainActor
 final class SpotifyRemoteTests: XCTestCase {
     private let presses = PassthroughSubject<UInt8, Never>()
     private let player = FakeSpotifyPlayer()

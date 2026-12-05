@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 
 /// A setting that is one key of the MIDI keyboard: tap Set, then press the key.
@@ -25,8 +26,11 @@ struct KeyboardKeyRow: View {
 
 extension View {
     /// While `isListening`, hands the next key struck on the MIDI keyboard to `learn` and stops listening.
+    /// It hears every key, one that is a command key and no longer a note included, so that key can be given
+    /// another job. The key is learned on the main queue, after the keyboard has finished with the press: learned
+    /// while the press was still being handed on, a key given a command would run it at once.
     func learnsKey(from keyboard: CoreMIDIAdapter, while isListening: Binding<Bool>, _ learn: @escaping (UInt8) -> Void) -> some View {
-        onReceive(keyboard.noteEvents) { event in
+        onReceive(keyboard.playedNotes.receive(on: DispatchQueue.main)) { event in
             guard isListening.wrappedValue, case .noteOn(let note, _) = event else { return }
             learn(note)
             isListening.wrappedValue = false

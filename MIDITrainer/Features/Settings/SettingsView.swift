@@ -223,6 +223,8 @@ struct SettingsView: View {
 
                 LessonSettingsSection()
 
+                SpotifySettingsSection()
+
                 SyncSettingsSection()
 
                 Section("Tunerval") {

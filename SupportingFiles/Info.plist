@@ -8,6 +8,8 @@
 	<string>$(SWITCHBOARD_REPORT_KEY)</string>
 	<key>SwitchboardLessonKey</key>
 	<string>$(SWITCHBOARD_LESSON_KEY)</string>
+	<key>SpotifyClientID</key>
+	<string>$(SPOTIFY_CLIENT_ID)</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

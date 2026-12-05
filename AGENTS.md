@@ -75,7 +75,7 @@ This repo is a SwiftUI iPad app: a MIDI-based piano trainer. The app plays a 1-b
 - **For Sam's account only, by Sam's decision:** everything he plays on any MIDI keyboard is recorded in every build, foreground and background, with no switch and no indicator, and uploaded to Memory Flash. How it works, the log format and what is still unproven on a device are in `docs/midi-capture.md`. Keep `PRIVACY.md` in step with what is recorded and uploaded.
 - **The server decides who is recorded and the app obeys** (`CapturePermission`). Until Memory Flash has said this account may record, nothing is recorded, stored or uploaded, and no tap exists; a "no" deletes every session file on the device. Never add a way to record without that answer, and never ask the server when no login is stored.
 - **Capture is separate from the features:** it reads raw packets from `CoreMIDITap` and `BluetoothMIDILink.packets`, never `noteEvents`, and no feature reads those taps.
-- **The app keeps running in the background while the keyboard is in use** (when recording or play-through is on), so anything that reacts to MIDI must not act there. `CoreMIDIAdapter` holds note-ons back from `noteEvents` in the background; only play-through uses `playedNotes`, which is never held back.
+- **The app keeps running in the background while the keyboard is in use** (when recording or play-through is on), so anything that reacts to MIDI must not act there. `CoreMIDIAdapter` holds note-ons back from `noteEvents` in the background; only play-through uses `playedNotes`, which is never held back. The Spotify keys are the one exception, by design (see "Spotify keys rules").
 - **Starts in `MIDITrainerApp.init`, not in a view:** iOS can relaunch the app in the background with no window when the Bluetooth keyboard sends data.
 - **See what is on the device right now:** `scripts/pull-capture-live.sh [ipad|iphone]` copies the sessions still on a device, the one being written included, and lists them. It only reads, needs a development build on the device and the Bash sandbox off, and converts with Memory Flash's `scripts/midi-sessions.sh`.
 - **The file is the bookkeeping:** a session in `midi-capture/pending/` has not been confirmed by the server. Delete one only when the server answers with its session id.
@@ -131,6 +131,18 @@ This repo is a SwiftUI iPad app: a MIDI-based piano trainer. The app plays a 1-b
 - **The demo player is not Sam:** `LessonDemo` (debug builds) plays a lesson by itself. Its passes go to a scratch database and its keys never pass through CoreMIDI on a real device, so they reach neither his lesson history nor MIDI capture. Keep it that way.
 - **The lesson link:** `https://mflash-api.riker.tech/lessons/open/<date>` is a page that hands over to `miditrainer://lesson/<date>`, which the app opens (`LessonLink`). The app does not claim that address as a universal link, on purpose: Associated Domains needs an explicit provisioning profile, and the development build on Sam's iPad is signed with the team's wildcard profile under another App ID prefix. A build signed any other way cannot be installed over it without deleting the app and its practice history, and an archive that needs an explicit profile leaves one on this Mac that the next iPad build would pick up. Never add an entitlement that a wildcard profile can't carry, and never sign a Debug build with the App Store Connect key.
 
+## Spotify keys rules
+
+- **What it is:** two keys of his keyboard run the song playing on Spotify. One sends it back to its start, the other pauses and resumes it. Sam asked on 2026-12-05, to start a record again without taking his hands off the Nord while it plays from his iPhone. Commands go through Spotify's Web API to whichever device is playing (`SpotifyPlayer`), so the iPad runs the iPhone's song. Setup, what Spotify's documentation says, the Simulator demo and what is still unproven on a device are in `docs/spotify-keys.md`.
+- **Only a build that carries a client ID shows anything of Spotify.** The client ID is Sam's own Spotify developer app in development mode, which lets only the few accounts he names sign in and needs his Premium. `Secrets.xcconfig` gives it to Debug builds only (`SPOTIFY_CLIENT_ID[config=Debug]`), so a TestFlight or App Store build has none, and with none there is no remote, no Settings section and no command key (`SpotifyRemote.live`). This repo is public: never commit a client ID.
+- **A Spotify key is never a note.** While Spotify is connected the keyboard takes those keys out before any feature hears them, struck or lifted (`CoreMIDIAdapter.claim(commandKeys:)`), so Practice, Lessons, Cards and Sing never judge them. With Spotify disconnected they are notes again. Play-through and the recording still get every key.
+- **They work in the background.** He reads in forScore with MIDI Trainer behind it, so a press reaches the remote there too (`commandPresses`). It is the one thing besides play-through that acts on a key in the background.
+- **One key does one job in the whole app.** A key given a Spotify job is taken from the lesson key or replay hotkey that had it, and the other way round (`KeyJobs`, `SettingsStore.free`). A setting that learns a key hears command keys too, on the main queue, after the keyboard has finished with the press: learned in the middle of it, a key just given a Spotify job ran it at once.
+- **Back to the start only moves the song.** It does not start a paused song; the other key does. This is Claude's choice of 2026-12-05, from "one key does one job"; Sam has not said.
+- **What a press came to is in Settings.** "Last press" names the key and how long Spotify took, or says what went wrong in Spotify's own words when it gave any. Nothing else in the app shows a press.
+- **Each press goes into the recording** as a `spotifyKey` marker (`MIDICapture.mark(pressesOf:)`, `docs/midi-capture.md`), so the piano coach can tell a Spotify key from a note and knows when the record went back to its start.
+- **The login is in the keychain**, on this device only, readable with the screen locked once the device has been unlocked (`KeychainSpotifyTokens`). Keep `PRIVACY.md` in step with what goes to Spotify and what is kept.
+
 ## Bug report rules
 
 - **Where reports go:** a shake, or Report a Bug in Settings, posts text and a screenshot to the Switchboard report server (`switchboard/src/server`, Cloud Run `switchboard-reports` in the brain GCP project), which adds a card to this project's Switchboard backlog.
@@ -157,6 +169,9 @@ This repo is a SwiftUI iPad app: a MIDI-based piano trainer. The app plays a 1-b
 `xcodebuild -project MIDITrainer.xcodeproj -scheme MIDITrainer -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' build` 
 
 Unit tests are slow, so for now just use build to verify correctness.
+
+- **Some of the tests:** `scripts/test-only.sh SpotifyPlayerTests LessonKeysTests` runs those classes in a Simulator and prints the failures and the counts; with no class it runs every test. Sandbox off.
+- **The app in a Simulator:** `scripts/run-in-simulator.sh SPOTIFY_DEMO=21,23` builds this checkout, installs it and launches it with that launch environment. `-NAME=value` is a build setting. Sandbox off.
 
 ## Practice history scripts
 

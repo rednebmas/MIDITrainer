@@ -6,7 +6,7 @@ nonisolated enum LessonKey: Equatable, Sendable {
 }
 
 /// What he has set up for lessons on this device.
-nonisolated struct LessonSettings: Codable, Equatable, Sendable {
+nonisolated struct LessonSettings: Codable, Equatable, Sendable, KeyJobs {
     /// The keyboard's click keys start above C7, which is silent on Sam's Nord.
     static let clickKeys = 97...108
     /// How many beats before the music reaches the next page the page can be set to turn.
@@ -43,19 +43,7 @@ nonisolated struct LessonSettings: Codable, Equatable, Sendable {
         set { streakPasses = newValue }
     }
 
-    private static let keyJobs: [(WritableKeyPath<LessonSettings, Int?>, LessonKey)] = [
+    static let keyJobs: [(WritableKeyPath<LessonSettings, Int?>, LessonKey)] = [
         (\.fasterKey, .faster), (\.slowerKey, .slower), (\.playKey, .play),
     ]
-
-    /// What a key does, or nil for a key that is a note.
-    func action(ofKey key: Int) -> LessonKey? {
-        Self.keyJobs.first { self[keyPath: $0.0] == key }?.1
-    }
-
-    private mutating func release(_ key: Int?, from job: WritableKeyPath<LessonSettings, Int?>) {
-        guard let key else { return }
-        for (other, _) in Self.keyJobs where other != job && self[keyPath: other] == key {
-            self[keyPath: other] = nil
-        }
-    }
 }
