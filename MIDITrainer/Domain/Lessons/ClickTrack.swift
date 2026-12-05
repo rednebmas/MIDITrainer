@@ -14,7 +14,7 @@ nonisolated struct MetronomeClick: Equatable, Sendable {
 }
 
 /// Every click of one run, worked out from the grid and the metronome's settings.
-nonisolated struct ClickTrack: Equatable, Sendable {
+nonisolated struct ClickTrack: TimedTrack, Equatable {
     private static let dropoutBars = 2
     private static let fadeBars = 4
 
@@ -49,12 +49,8 @@ nonisolated struct ClickTrack: Equatable, Sendable {
         test = settings.test == .countIn ? .none : settings.test
     }
 
-    func time(ofClick index: Int) -> TimeInterval {
+    func time(of index: Int) -> TimeInterval {
         start + Double(index) * 60 / tempo / Double(clicksPerBeat)
-    }
-
-    func firstClick(after time: TimeInterval) -> Int {
-        firstClick(fromBeat: beat(at: time))
     }
 
     /// Beats are counted from the start of the count-in, and stay the same when the clicks on each change.
@@ -62,11 +58,11 @@ nonisolated struct ClickTrack: Equatable, Sendable {
         (time - start) * tempo / 60
     }
 
-    func beat(ofClick index: Int) -> Double {
+    func beat(of index: Int) -> Double {
         Double(index) / Double(clicksPerBeat)
     }
 
-    func firstClick(fromBeat beat: Double) -> Int {
+    func first(fromBeat beat: Double) -> Int {
         max(Int((beat * Double(clicksPerBeat)).rounded(.up)), 0)
     }
 
@@ -79,11 +75,11 @@ nonisolated struct ClickTrack: Equatable, Sendable {
     }
 
     /// The click at `index`, counted from the start of the count-in, or nil where it is silent.
-    func click(at index: Int) -> MetronomeClick? {
+    func sound(at index: Int) -> MetronomeClick? {
         let beat = index / clicksPerBeat
         let isOffbeat = index % clicksPerBeat != 0
         guard let (kind, level) = sound(ofBeat: beat), level > 0 else { return nil }
-        return MetronomeClick(time: time(ofClick: index), kind: isOffbeat ? .offbeat : kind, level: level)
+        return MetronomeClick(time: time(of: index), kind: isOffbeat ? .offbeat : kind, level: level)
     }
 
     private func sound(ofBeat beat: Int) -> (MetronomeClick.Kind, Double)? {

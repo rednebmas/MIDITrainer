@@ -3,7 +3,7 @@ import os
 
 /// The click from this device's own speaker, for a piano with no MIDI. It plays on the shared piano engine,
 /// each click handed over ahead of time and placed on its exact moment.
-nonisolated final class SpeakerClickSink: ClickSink, @unchecked Sendable {
+nonisolated final class SpeakerClickSink: TrackSink, @unchecked Sendable {
     private static let format = AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 1)
     private static let seconds = 0.03
 

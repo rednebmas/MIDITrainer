@@ -103,7 +103,7 @@ final class LessonMetronome: ObservableObject, SectionClick {
 
 #if DEBUG
 /// A click nobody hears, for running a lesson on the real iPad without waking the house.
-nonisolated final class SilentClickSink: ClickSink {
+nonisolated final class SilentClickSink: TrackSink {
     let lead = 0.0
     func play(_ click: MetronomeClick) {}
     func silence() {}

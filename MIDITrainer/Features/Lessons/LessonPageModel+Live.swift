@@ -15,7 +15,9 @@ extension LessonPageModel {
             LessonVerifiers.verifier(for: section) { store.script($0, ofLesson: lesson.id) }
         }
         let player = SectionPlayer(
-            notes: notes, metronome: metronome, verifier: verifier, pageTurnLead: { Double(settingsStore.lessons.pageTurnLead) }
+            notes: notes, metronome: metronome,
+            keyboard: LessonKeyboard(midiService: keyboard, settingsStore: settingsStore, owner: name),
+            verifier: verifier, pageTurnLead: { Double(settingsStore.lessons.pageTurnLead) }
         )
         let model = LessonPageModel(
             pages: LessonPages(lesson: lesson) { store.file($0, ofLesson: lesson.id) }, book: liveBook(for: lesson),

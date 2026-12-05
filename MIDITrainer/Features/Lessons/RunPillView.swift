@@ -29,17 +29,21 @@ struct RunPillView: View {
         .lessonGlass(in: Capsule())
     }
 
-    /// How he is playing it: the tempo, the click when it is off, the voicing where there is a choice, and the beats
-    /// covered when he reads ahead.
+    /// How he is playing it: the tempo, the click when it is off, the voicing where there is a choice, the beats
+    /// covered when he reads ahead, and the keyboard when it plays the notes too.
     private var setting: String {
-        (["♩ \(run.tempo)", run.clickOn ? nil : "no click", run.section.voicing, CoveredBeats.label(run.beatsCovered)] as [String?])
-            .compactMap { $0 }.joined(separator: " · ")
+        let parts = [
+            "♩ \(run.tempo)", run.clickOn ? nil : "no click", run.section.voicing, CoveredBeats.label(run.beatsCovered),
+            run.playAlong ? "keyboard playing" : nil
+        ]
+        return parts.compactMap { $0 }.joined(separator: " · ")
     }
 
-    /// With no keyboard connected there is nothing to count, so only the click and the clock run.
+    /// With no keyboard connected there is nothing to count, so only the click and the clock run. Nor is there
+    /// while the keyboard plays the notes too, when no pass fills a dot.
     private var progressText: String? {
         if let selection = run.selection { return selection.repeatLabel }
-        guard model.hasKeyboard else { return nil }
+        guard model.hasKeyboard, !run.playAlong else { return nil }
         let needed = run.section.requirement.cleanPasses
         let done = model.book.progress(of: run.section).done
         return done >= needed ? "pass \(run.pass)" : "pass \(min(done + 1, needed)) of \(needed)"

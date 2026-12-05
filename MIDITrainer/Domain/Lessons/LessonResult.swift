@@ -104,6 +104,9 @@ nonisolated struct LessonPass: Codable, Equatable, Sendable {
     /// The voicing he played, in a section that offers more than one. Nil in a pass kept before there were voicings,
     /// which was played in the voicing the page shows (`LessonBook.passes(of:)`).
     var voicing: String? = nil
+    /// True when the keyboard played the written notes for him to hear and play along with. Left out when
+    /// he played by himself. Such a time through is kept as a `PartialPass`, so it fills no dot on any build.
+    var playAlong: Bool? = nil
 }
 
 nonisolated struct LessonStretch: Codable, Equatable, Sendable {

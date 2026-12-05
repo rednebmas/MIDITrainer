@@ -13,6 +13,16 @@ final class SilentClick: SectionClick {
     func stop() { stops += 1 }
 }
 
+/// A keyboard that plays nothing and keeps what it was asked to play.
+final class SilentKeyboard: SectionKeyboard {
+    var played: [(notes: [LessonNote], loop: LessonLoop)] = []
+    var retimed: [LessonLoop] = []
+    var stops = 0
+    func play(_ notes: [LessonNote], on loop: LessonLoop) { played.append((notes, loop)) }
+    func retime(_ loop: LessonLoop) { retimed.append(loop) }
+    func stop() { stops += 1 }
+}
+
 enum LessonFixtures {
     static func script(_ name: String) -> String {
         let url = Bundle(for: LessonVerifierTests.self).url(forResource: name, withExtension: "js")!
@@ -25,17 +35,19 @@ enum LessonFixtures {
     }
 
     /// A lesson opened afresh, as after he went back to the list or the app was closed. A test that plays to
-    /// the click gives a `click` that makes no sound and a `clock` it moves itself.
+    /// the click gives a `click` that makes no sound and a `clock` it moves itself, and one that has the
+    /// keyboard play along gives a `keyboard` that makes no sound and a `midi` with an output.
     @MainActor
     static func page(
         _ lesson: LessonBundle, history: LessonHistoryRepository, settings: SettingsStore,
         keys: AnyPublisher<LessonKey, Never> = Empty().eraseToAnyPublisher(),
         notes: AnyPublisher<TimedNote, Never> = Empty().eraseToAnyPublisher(),
-        click: SectionClick? = nil, clock: @escaping () -> TimeInterval = HostClock.now
+        click: SectionClick? = nil, keyboard: SectionKeyboard? = nil, midi: MockMIDIService = MockMIDIService(),
+        clock: @escaping () -> TimeInterval = HostClock.now
     ) -> LessonPageModel {
-        let metronome = LessonMetronome(midiService: MockMIDIService(), settingsStore: settings)
+        let metronome = LessonMetronome(midiService: midi, settingsStore: settings)
         let player = SectionPlayer(
-            notes: notes, metronome: click ?? metronome, verifier: { _ in WrittenNotesVerifier() }, clock: clock
+            notes: notes, metronome: click ?? metronome, keyboard: keyboard, verifier: { _ in WrittenNotesVerifier() }, clock: clock
         )
         return LessonPageModel(
             pages: LessonPages(url: URL(fileURLWithPath: "/no-such.pdf")),
