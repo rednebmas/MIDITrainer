@@ -1,6 +1,13 @@
 import Foundation
 
 extension SectionPlayer {
+    /// The notes of a run that shows his timing, and his timing on them.
+    struct TimedNotes: Equatable {
+        let section: LessonSection
+        let notes: [LessonNote]
+        var timing = SectionTiming()
+    }
+
     /// One press of play: the section, how it is being played, and the pass he is on.
     struct Run: Equatable {
         let section: LessonSection
@@ -11,6 +18,8 @@ extension SectionPlayer {
         var beatsCovered: Int? = nil
         /// Whether the keyboard plays the notes of the run for him to hear and play along with.
         var playAlong = false
+        /// Whether his timing on each note is drawn under it.
+        var showsTiming = false
         var pass = 1
 
         /// What is being played: the bars on repeat, or the whole section.

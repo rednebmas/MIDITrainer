@@ -40,11 +40,17 @@ nonisolated struct LessonSection: Codable, Equatable, Identifiable, Sendable {
     let hide: Int?
     /// The voicings he can pick between, the one the page shows first. Nil when the music has one.
     let voicings: [LessonVoicing]?
+    /// The rows under the music where his timing on each note is drawn. None where the page has no room.
+    let ticks: [LessonTickRow]?
+    /// Whether the lesson shows his timing from the start, as for an exercise about when a note lands. He
+    /// switches it himself (`LessonBook.timing`).
+    let timing: Bool?
     /// The voicing after the first that this copy of the section shows, with its notes, marks and beats.
     private(set) var shownVoicing: LessonVoicing? = nil
 
     private enum CodingKeys: String, CodingKey {
         case id, name, step, tempo, requirement, verifier, beatsPerBar, window, anchor, bars, notes, marks, columns, hide, voicings
+        case ticks, timing
     }
 
     /// The section as it is with the voicing named `name`: the page's own for the first, or for a name it lacks.

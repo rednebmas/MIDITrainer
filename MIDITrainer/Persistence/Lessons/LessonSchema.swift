@@ -32,6 +32,7 @@ nonisolated enum LessonSchema {
     static let coveredBeats = ["ALTER TABLE lesson_section_state ADD COLUMN covered INTEGER;"]
     static let voicing = ["ALTER TABLE lesson_section_state ADD COLUMN voicing TEXT;"]
     static let playAlong = ["ALTER TABLE lesson_section_state ADD COLUMN playAlong INTEGER NOT NULL DEFAULT 0;"]
+    static let timing = ["ALTER TABLE lesson_section_state ADD COLUMN timing INTEGER;"]
 
     static let place = [
         """

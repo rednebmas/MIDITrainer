@@ -1,11 +1,22 @@
 import SwiftUI
 
-/// What is playing, at the top of the page: the section, its clock, the tempo, the pass he is on, and stop.
+/// What is playing, at the top of the page: the section, its clock, the tempo, the pass he is on, how the rhythm
+/// of the last time through went where his timing is shown, and stop.
 struct RunPillView: View {
     @ObservedObject var model: LessonPageModel
     let run: SectionPlayer.Run
 
     var body: some View {
+        ViewThatFits(in: .horizontal) {
+            if let verdict = model.timingVerdict {
+                pill(saying: verdict)
+            }
+            pill(saying: nil)
+        }
+    }
+
+    /// The pill, with how the rhythm of the last time through went where there is room for it.
+    private func pill(saying verdict: TimingVerdict?) -> some View {
         HStack(spacing: 12) {
             Text(run.section.name).lineLimit(1)
             TimelineView(.periodic(from: .now, by: 1)) { moment in
@@ -14,6 +25,9 @@ struct RunPillView: View {
             Text(setting)
             if let progress = progressText {
                 Text(progress).foregroundStyle(LessonInk.greenText)
+            }
+            if let verdict {
+                Text(verdict.text).foregroundStyle(verdict.isOnTheClick ? LessonInk.greenText : LessonInk.soft)
             }
             Button(action: model.stop) {
                 GelDisc(symbol: "stop.fill", size: 30, symbolSize: 10, isRaised: false).frame(width: 44, height: 44)

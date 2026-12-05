@@ -51,8 +51,8 @@ nonisolated struct BarSelection: Equatable, Sendable {
     /// and notes off the staff, and nothing of the next line, so the windows of adjacent lines join. Where the
     /// bars run on from one line to the next, what stands at those ends of the lines is lit too. At the two
     /// ends of the bars the window stops, because a repeat sign stands there; bars that open a line still
-    /// take in the line that starts its staff.
-    func spotlight(of section: LessonSection, onPage page: Int) -> [LessonRect] {
+    /// take in the line that starts its staff. `withTicks` takes in the rows under a line where his timing is drawn.
+    func spotlight(of section: LessonSection, onPage page: Int, withTicks: Bool = false) -> [LessonRect] {
         let bars = bars(of: section)
         let runs = rects(of: section, onPage: page)
         let atTheSign = bars.first.map(section.opensItsLine) == true ? section.startLineReach : 0
@@ -60,7 +60,8 @@ nonisolated struct BarSelection: Equatable, Sendable {
             let before = index > 0 || bars.first?.page != page ? section.lineEndReach : atTheSign
             let after = index < runs.count - 1 || bars.last?.page != page ? section.lineEndReach : 0
             let top = section.musicTop(ofLine: run, onPage: page)
-            let height = section.musicBottom(ofLine: run, onPage: page) - top
+            let ticks = withTicks ? section.ticksBottom(ofLine: run, onPage: page) : nil
+            let height = max(section.musicBottom(ofLine: run, onPage: page), ticks ?? 0) - top
             return LessonRect(x: run.x - before, y: top, width: before + run.width + after, height: height)
         }
     }

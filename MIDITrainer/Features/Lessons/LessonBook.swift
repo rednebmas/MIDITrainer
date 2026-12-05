@@ -91,6 +91,12 @@ final class LessonBook: ObservableObject {
         states[section.id]?.playAlong ?? false
     }
 
+    /// Whether his timing is drawn under a section's notes: as he switched it, or as the lesson starts it.
+    /// Never where the page has no room for it.
+    func timing(of section: LessonSection) -> Bool {
+        section.offersTiming && (states[section.id]?.timing ?? section.timing ?? false)
+    }
+
     func progress(of section: LessonSection) -> SectionProgress {
         SectionProgress(
             passes: passes(of: section), tempo: tempo(of: section), covered: covered(of: section), voicing: voicing(of: section),
@@ -100,12 +106,12 @@ final class LessonBook: ObservableObject {
 
     func set(
         tempo: Int? = nil, clickOn: Bool? = nil, covered: Int? = nil, voicing: String? = nil, playAlong: Bool? = nil,
-        for section: LessonSection
+        timing: Bool? = nil, for section: LessonSection
     ) {
         let state = LessonHistoryRepository.SectionState(
             tempo: tempo ?? self.tempo(of: section), clickOn: clickOn ?? self.clickOn(of: section),
             covered: covered ?? states[section.id]?.covered, voicing: voicing ?? states[section.id]?.voicing,
-            playAlong: playAlong ?? self.playAlong(of: section)
+            playAlong: playAlong ?? self.playAlong(of: section), timing: timing ?? states[section.id]?.timing
         )
         states[section.id] = state
         try? history.setState(state, lessonId: lesson.id, sectionId: section.id)

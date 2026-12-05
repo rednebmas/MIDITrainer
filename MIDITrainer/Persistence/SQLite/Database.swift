@@ -297,7 +297,8 @@ extension Database {
             Migration(version: 22, statements: LessonSchema.place),
             Migration(version: 23, statements: LessonSchema.voicing),
             Migration(version: 24, statements: LessonSchema.ink),
-            Migration(version: 25, statements: LessonSchema.playAlong)
+            Migration(version: 25, statements: LessonSchema.playAlong),
+            Migration(version: 26, statements: LessonSchema.timing)
         ]
     }()
 }

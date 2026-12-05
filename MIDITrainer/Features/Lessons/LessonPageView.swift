@@ -97,17 +97,26 @@ struct LessonPageView: View {
     /// On a page too tall for the screen, the page moves only when the line about to be played is cut off.
     private func follow(_ bar: LessonBar?, _ layout: LessonPageLayout) {
         guard let bar, bar.page == model.page, layout.scrolls else { return }
-        if let top = window(layout).top(following: layout.rect(bar.rect), of: music(on: bar.page, layout)) { glide(to: top) }
+        if let top = window(layout).top(following: line(of: bar, layout), of: music(on: bar.page, layout)) { glide(to: top) }
     }
 
     /// A new page shows the line being played, or its top, or its end when he came back to it.
     private func arrive(from old: Int, _ layout: LessonPageLayout) {
         guard layout.scrolls else { return }
         if let bar = model.player.musicBar, bar.page == model.page {
-            glide(to: LessonWindow.top(showing: layout.rect(bar.rect), of: music(on: bar.page, layout), height: layout.container.height))
+            glide(to: LessonWindow.top(showing: line(of: bar, layout), of: music(on: bar.page, layout), height: layout.container.height))
         } else {
             move(to: model.page < old ? max(layout.pageSize.height - window(layout).height, 0) : 0)
         }
+    }
+
+    /// The line a bar is on, as the page follows it: down to the ticks under it where his timing is drawn,
+    /// so that they are never left below the foot of the screen.
+    private func line(of bar: LessonBar, _ layout: LessonPageLayout) -> CGRect {
+        let staves = layout.rect(bar.rect)
+        guard let run = model.player.run, run.showsTiming,
+              let bottom = run.section.ticksBottom(ofLine: bar.rect, onPage: bar.page) else { return staves }
+        return staves.union(CGRect(x: staves.minX, y: bottom * layout.pageSize.height, width: staves.width, height: 0))
     }
 
     private func music(on page: Int, _ layout: LessonPageLayout) -> [CGRect] {
@@ -157,17 +166,12 @@ struct LessonChromeView: View {
                     .frame(maxHeight: .infinity, alignment: .top)
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
-            if let offer = model.offer, !model.showsControls, !model.showsMetronome, !model.showsTime {
-                EasierOfferToast(model: model, offer: offer)
-                    .padding(.bottom, 26)
-                    .padding(.horizontal, 16)
-                    .frame(maxHeight: .infinity, alignment: .bottom)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-            } else if model.card == nil, !model.showsControls, !model.showsMetronome, !model.showsTime {
-                StreakToast(model: model)
-                    .padding(.bottom, 18)
-                    .padding(.horizontal, 16)
-                    .frame(maxHeight: .infinity, alignment: .bottom)
+            if !model.showsControls, !model.showsMetronome, !model.showsTime {
+                GeometryReader { proxy in
+                    let insets = proxy.safeAreaInsets
+                    let screen = CGSize(width: proxy.size.width, height: proxy.size.height + insets.top + insets.bottom)
+                    toasts(atTheTop: model.ticksAreAtTheFoot(of: screen)).frame(width: proxy.size.width, height: proxy.size.height)
+                }
             }
             if model.showsControls {
                 LessonControlsView(model: model, close: close).transition(.opacity)
@@ -195,6 +199,26 @@ struct LessonChromeView: View {
         .animation(.easeOut(duration: 0.2), value: model.showsControls)
         .animation(.easeOut(duration: 0.25), value: model.showsMetronome)
         .animation(.easeOut(duration: 0.25), value: model.showsTime)
+    }
+
+    /// The toasts stand at the foot of the screen, and under the pills at the top while his timing is drawn
+    /// at the foot, so that neither is over the ticks he is reading.
+    @ViewBuilder
+    private func toasts(atTheTop: Bool) -> some View {
+        let edge: Edge = atTheTop ? .top : .bottom
+        let place = Alignment(horizontal: .center, vertical: atTheTop ? .top : .bottom)
+        if let offer = model.offer {
+            EasierOfferToast(model: model, offer: offer)
+                .padding(edge == .top ? .top : .bottom, atTheTop ? 82 : 26)
+                .padding(.horizontal, 16)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: place)
+                .transition(.move(edge: edge).combined(with: .opacity))
+        } else if model.card == nil {
+            StreakToast(model: model)
+                .padding(edge == .top ? .top : .bottom, atTheTop ? 82 : 18)
+                .padding(.horizontal, 16)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: place)
+        }
     }
 
     /// The pills at the top share one row, so the Pencil's is in the middle of what the one at the right
