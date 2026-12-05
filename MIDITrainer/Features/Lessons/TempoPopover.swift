@@ -1,10 +1,11 @@
 import SwiftUI
 
 /// The small panel under a section's tempo: what it takes to pass, the tempo, the voicing where the music offers
-/// more than one, how many beats are covered where he reads ahead, and whether the click runs.
+/// more than one, how many beats are covered where he reads ahead, whether the click runs, and whether the
+/// keyboard plays the notes for him to hear.
 struct TempoPopover: View {
     private static let width = 292.0
-    private static let height = 232.0
+    private static let height = 232.0 + TempoSwitchRow.height + spacing
     private static let coveredRowHeight = 54.0
     private static let voicingRowHeight = 36.0
     private static let spacing = 12.0
@@ -40,16 +41,10 @@ struct TempoPopover: View {
             if let covered = model.book.covered(of: section) {
                 coveredRow(covered)
             }
-            HStack {
-                Text("Click while I play").font(.system(size: 15, weight: .semibold))
-                Spacer()
-                Button(clickOn ? "On" : "Off") { model.toggleClick(of: section) }
-                    .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(clickOn ? Color.white : LessonInk.ink)
-                    .frame(width: 64, height: 36)
-                    .background(clickOn ? LessonInk.green : LessonInk.switchedOff, in: Capsule())
-                    .accessibilityLabel("Click while I play, \(clickOn ? "on" : "off")")
-            }
+            TempoSwitchRow(title: "Click while I play", isOn: clickOn) { model.toggleClick(of: section) }
+            TempoSwitchRow(
+                title: "Hear it on my keyboard", caption: model.playAlongCaption(of: section), isOn: model.book.playAlong(of: section)
+            ) { model.togglePlayAlong(of: section) }
             HStack(spacing: 8) {
                 Button(action: model.openMetronome) { Text("Metronome").frame(maxWidth: .infinity, minHeight: 44) }
                     .buttonStyle(WellButtonStyle())

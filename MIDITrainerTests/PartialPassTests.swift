@@ -19,8 +19,11 @@ final class PartialPassTests: XCTestCase {
     private let section = LessonFixtures.bundle("2026-11-29").section("score-4")!
     private let bars = BarSelection(sectionId: "score-4", from: 9, to: 16)
 
-    private func pass(clean: Bool = true) -> LessonPass {
-        LessonPass(tempo: 70, clickOn: true, share: clean ? 1 : 0.41, clean: clean, offMs: 31, leadMs: -12, missedBars: [], metronome: nil)
+    private func pass(clean: Bool = true, playAlong: Bool? = nil) -> LessonPass {
+        LessonPass(
+            tempo: 70, clickOn: true, share: clean ? 1 : 0.41, clean: clean, offMs: 31, leadMs: -12, missedBars: [], metronome: nil,
+            playAlong: playAlong
+        )
     }
 
     private func result<Body: Encodable>(_ body: Body) -> LessonResult {
@@ -63,10 +66,20 @@ final class PartialPassTests: XCTestCase {
         XCTAssertEqual(Set(onBars.keys), ["pass", "bars", "leftAtBar"])
     }
 
+    /// He did not play it by himself, so it counts for nothing on any build, whole section and clean as it is.
+    func testAPassTheKeyboardPlayedAlongWithIsKeptAsPartialAndSaysSo() throws {
+        let body = try json(PartialPass(pass(playAlong: true), bars: nil, leftAtBar: nil))
+        XCTAssertEqual(Set(body.keys), ["pass"])
+        let kept = try XCTUnwrap(body["pass"] as? [String: Any])
+        XCTAssertEqual(kept["playAlong"] as? Bool, true)
+        XCTAssertEqual(kept["clean"] as? Bool, true)
+        XCTAssertNil(PartialPass(pass(playAlong: false), bars: nil, leftAtBar: nil))
+    }
+
     func testABuildFromBeforePartialPassesFindsNoPassInOne() throws {
         let partials = [
             PartialPass(pass(), bars: bars, leftAtBar: nil), PartialPass(pass(clean: false), bars: bars, leftAtBar: 12),
-            PartialPass(pass(clean: false), bars: nil, leftAtBar: 5)
+            PartialPass(pass(clean: false), bars: nil, leftAtBar: 5), PartialPass(pass(playAlong: true), bars: nil, leftAtBar: nil)
         ]
         for partial in try partials.map({ try XCTUnwrap($0) }) {
             let stored = result(partial)

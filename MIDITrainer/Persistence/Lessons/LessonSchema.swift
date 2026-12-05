@@ -6,8 +6,8 @@ import Foundation
 /// `lesson_result` holds one row per pass, per partial pass (bars on repeat, or a time through he left) and
 /// per stretch of time, named by an id made up on the device that recorded it. A stretch still running is `isOpen` and is not uploaded until it ends.
 /// `lesson_section_state` holds the tempo and click choice he last left each section on, on this device, and
-/// how many beats he has covered there, and the voicing he picked; `covered` is NULL until he changes the number
-/// the lesson starts on, and `voicing` until he picks one.
+/// how many beats he has covered there, the voicing he picked, and whether the keyboard plays its notes for him
+/// to hear; `covered` is NULL until he changes the number the lesson starts on, and `voicing` until he picks one.
 /// `lesson_place` holds where he left each lesson on this device: the page, how far down it he had scrolled,
 /// and the bars he had on repeat, which are NULL when he had none.
 /// `lesson_ink` holds what he wrote with the Pencil on each page, as PencilKit's drawing in base64, and travels to
@@ -31,6 +31,7 @@ nonisolated enum LessonSchema {
 
     static let coveredBeats = ["ALTER TABLE lesson_section_state ADD COLUMN covered INTEGER;"]
     static let voicing = ["ALTER TABLE lesson_section_state ADD COLUMN voicing TEXT;"]
+    static let playAlong = ["ALTER TABLE lesson_section_state ADD COLUMN playAlong INTEGER NOT NULL DEFAULT 0;"]
 
     static let place = [
         """
