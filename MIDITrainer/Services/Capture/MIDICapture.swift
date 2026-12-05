@@ -13,6 +13,7 @@ final class MIDICapture {
     private let audio: BackgroundAudioKeeper
     private let network = NWPathMonitor()
     private var recording: CaptureRecording?
+    private var songs: SpotifySongWatch?
     private var isPlayingThrough = false
     private var inBackground: Bool
     private var linkName = ""
@@ -50,6 +51,20 @@ final class MIDICapture {
             .store(in: &subscriptions)
     }
 
+    /// While he plays, what is on Spotify is asked and written beside the notes, so the piano coach knows which
+    /// song he played along to and where in it. Spotify is asked only by a key that is being recorded.
+    func mark(songsOf watch: SpotifySongWatch) {
+        songs = watch
+        watch.$last.compactMap { $0 }
+            .sink { [weak self] in self?.recording?.marker("spotifySong", info: $0.captureInfo) }
+            .store(in: &subscriptions)
+    }
+
+    private func keyRecorded() {
+        audio.keyboardPlayed()
+        Task { [songs] in await songs?.keyboardPlayed() }
+    }
+
     private func obey(_ verdict: CapturePermission.Verdict) {
         switch verdict {
         case .allowed:
@@ -67,7 +82,7 @@ final class MIDICapture {
         guard recording == nil else { return }
         recording = CaptureRecording(
             store: store, inBackground: inBackground, link: linkName,
-            onPlayed: { [weak self] in self?.audio.keyboardPlayed() },
+            onPlayed: { [weak self] in self?.keyRecorded() },
             onFinished: { [weak self] _ in DispatchQueue.main.async { self?.upload() } }
         )
         updateReasonToStayAwake()

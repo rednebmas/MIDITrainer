@@ -56,6 +56,7 @@ A marker line has `marker` and sometimes `info` (an object of strings):
 | `midiSetupChanged` | |
 | `backgroundAudioStarted`, `backgroundAudioStopped` | |
 | `spotifyKey` (a key of the keyboard ran Spotify; written when Spotify had answered) | `key` (`restart`: the song was sent back to its start, or `playPause`), `seconds` (how long before the marker the key was struck), `problem` (only when the press failed) |
+| `spotifySong` (what Spotify said was on; written when it had answered) | `playing` (`true` or `false`), `seconds` (how long Spotify took to answer; the position is the song's at some moment in that time), and when it gave them `position` (seconds into the song), `title`, `artist` (every artist, comma separated), `id` (Spotify's track ID; a file of his own has none), `length` (seconds). With nothing on Spotify only `playing` and `seconds`; a podcast or an advert has a `position` and no song |
 
 ```
 {"host":4200,"info":{"app":"2.1 (10)","appState":"foreground","device":"Sam's iPad","format":"1","link":"MD-BT01","session":"5B0C1A2E-0000-4000-8000-000000000001","ticksDenom":"3","ticksNumer":"125"},"marker":"sessionStarted","wall":"2026-11-29T20:00:00.000Z"}

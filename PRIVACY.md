@@ -99,10 +99,11 @@ Development builds can follow where you look on a lesson page, to try out whethe
 
 ## Spotify (Development Builds Only)
 
-Development builds can let two keys of a MIDI keyboard run the song playing on a Spotify account: one sends it back to its start, the other pauses and resumes it. The App Store and TestFlight versions have none of this and never contact Spotify. In a development build, nothing is sent to Spotify until you tap Connect Spotify in Settings and sign in on Spotify's own page. After that:
+Development builds can let two keys of a MIDI keyboard run the song playing on a Spotify account: one sends it back to its start, the other pauses and resumes it. On the developer's own account they also note which song was playing while he played. The App Store and TestFlight versions have none of this and never contact Spotify. In a development build, nothing is sent to Spotify until you tap Connect Spotify in Settings and sign in on Spotify's own page. After that:
 - The app keeps Spotify's login tokens in the device's keychain, never your Spotify password. Disconnect Spotify removes them.
-- Pressing one of the two keys sends Spotify that command for your account, and the play/pause key first asks Spotify whether a song is playing. The app does not read what you listen to, and stores nothing Spotify answers.
-- On the developer's own account, the keyboard recording described above also notes each press of those keys and whether it worked.
+- Pressing one of the two keys sends Spotify that command for your account, and the play/pause key first asks Spotify whether a song is playing.
+- For an account whose keyboard playing is not recorded, the app does not read what you listen to, and stores nothing Spotify answers.
+- On the developer's own account, the keyboard recording described above also notes each press of those keys and whether it worked. While he is playing the keyboard, the app asks Spotify what is on, at most every 15 seconds, and writes the answer into that recording: the song's title, artist, Spotify ID and length, how far into it playback is, and whether it is playing or paused. It is uploaded to Memory Flash with the recording. With nobody playing the keyboard, Spotify is not asked.
 
 ## Third-Party Services
 
