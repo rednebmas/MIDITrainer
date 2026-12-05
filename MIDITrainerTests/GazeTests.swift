@@ -58,7 +58,12 @@ final class GazeTests: XCTestCase {
         let point = GazeScreen.crossing(from: SIMD3(0, 0, 0.5), toward: SIMD3(0.05, -0.02, 0.25))
         XCTAssertEqual(point!.x, 0.1, accuracy: 1e-9)
         XCTAssertEqual(point!.y, -0.04, accuracy: 1e-9)
-        XCTAssertNil(GazeScreen.crossing(from: SIMD3(0, 0, 0.5), toward: SIMD3(0, 0, 0.6)), "looking away from the screen")
+        let mirrored = GazeScreen.crossing(from: SIMD3(0, 0, -0.5), toward: SIMD3(0.05, -0.02, -0.25))
+        XCTAssertEqual(mirrored!.x, 0.1, accuracy: 1e-9, "a camera space with z the other way meets the screen at the same place")
+        XCTAssertEqual(mirrored!.y, -0.04, accuracy: 1e-9)
+        let backwards = GazeScreen.crossing(from: SIMD3(0, 0, 0.5), toward: SIMD3(-0.05, 0.02, 0.75))
+        XCTAssertEqual(backwards!.x, 0.1, accuracy: 1e-9, "and so does a gaze given pointing the other way along the same line")
+        XCTAssertNil(GazeScreen.crossing(from: SIMD3(0, 0, 0.5), toward: SIMD3(0.1, 0, 0.5)), "a line along the screen never meets it")
     }
 
     func testAPointBelowTheCameraIsDownTheScreenInPortraitAndAcrossItInLandscape() {

@@ -13,10 +13,14 @@ udid="$(udid_for "$device")" || exit $?
 copy="$PRACTICE_DB_DIR/gaze-log-$device.jsonl"
 
 mkdir -p "$PRACTICE_DB_DIR"
-log="$(xcrun devicectl device copy from --device "$udid" --timeout 60 \
-    --domain-type appDataContainer --domain-identifier "$BUNDLE_ID" \
-    --source "Library/Application Support/gaze-log.jsonl" --destination "$copy.new" 2>&1)" || {
+# The app writes the log ten times a second while the eyes are on, and a copy caught mid-write fails: try again.
+for attempt in 1 2 3 4 5; do
+    log="$(xcrun devicectl device copy from --device "$udid" --timeout 60 \
+        --domain-type appDataContainer --domain-identifier "$BUNDLE_ID" \
+        --source "Library/Application Support/gaze-log.jsonl" --destination "$copy.new" 2>&1)" && break
     rm -f "$copy.new"
+done
+[ -f "$copy.new" ] || {
     echo "✗ can't read the gaze log on the $device (unreachable, not a development build, or Eyes never turned on): $(echo "$log" | grep -m1 '^ERROR' || echo "$log" | tail -1)" >&2
     exit 1
 }

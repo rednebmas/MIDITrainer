@@ -3,7 +3,16 @@ import SwiftUI
 #if DEBUG
 /// A soft light where his eyes are, with a bigger glow trailing it, and the dots of a calibration.
 struct GazeOverlay: View {
+    @ObservedObject var model: LessonPageModel
+
+    var body: some View {
+        GazeLayer(gaze: model.gaze, showsStatus: !model.showsControls)
+    }
+}
+
+private struct GazeLayer: View {
     @ObservedObject var gaze: LessonGaze
+    let showsStatus: Bool
 
     var body: some View {
         GeometryReader { proxy in
@@ -13,22 +22,47 @@ struct GazeOverlay: View {
                     GazeCalibrationView(gaze: gaze, step: step, origin: origin, size: proxy.size)
                 } else {
                     lights(origin)
+                    status
                 }
             }
         }
         .ignoresSafeArea()
         .allowsHitTesting(gaze.step != nil)
         .animation(.easeOut(duration: 0.4), value: gaze.point == nil)
+        .animation(.easeOut(duration: 0.3), value: statusWords)
     }
 
     @ViewBuilder
     private func lights(_ origin: CGPoint) -> some View {
         if let halo = gaze.halo {
-            GazeGlow(diameter: 300, strength: 0.28).position(x: halo.x - origin.x, y: halo.y - origin.y)
+            GazeGlow(diameter: 420, strength: 0.4).position(x: halo.x - origin.x, y: halo.y - origin.y)
         }
         if let point = gaze.point {
-            GazeGlow(diameter: 90, strength: 0.55).position(x: point.x - origin.x, y: point.y - origin.y)
+            GazeGlow(diameter: 150, strength: 0.85).position(x: point.x - origin.x, y: point.y - origin.y)
         }
+    }
+
+    /// Never a blank screen with the eyes on: it says when it cannot see them.
+    @ViewBuilder
+    private var status: some View {
+        if let words = statusWords {
+            Label(words, systemImage: "eye.trianglebadge.exclamationmark")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(LessonInk.ink)
+                .padding(.horizontal, 16)
+                .frame(height: 40)
+                .lessonGlass(in: Capsule())
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .padding(.top, 30)
+                .padding(.leading, 20)
+                .transition(.opacity)
+        }
+    }
+
+    private var statusWords: String? {
+        guard showsStatus else { return nil }
+        if gaze.calibrationFailed { return "Calibration didn't see your eyes. Calibrate again" }
+        return LessonGaze.isAvailable && gaze.isOn && !gaze.seesEyes ? "Looking for your eyes…" : nil
     }
 }
 
@@ -61,6 +95,9 @@ private struct GazeCalibrationView: View {
             LessonInk.paper.opacity(0.9)
             VStack(spacing: 14) {
                 Text("Sit as you play and look at the dot").font(LessonInk.rounded(20, .semibold))
+                Text(gaze.seesEyes ? "Eyes found" : "Can't see your eyes yet")
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(gaze.seesEyes ? LessonInk.greenText : LessonInk.soft)
                 Button("Cancel", action: gaze.cancelCalibration).buttonStyle(.bordered)
             }
             .foregroundStyle(LessonInk.ink)

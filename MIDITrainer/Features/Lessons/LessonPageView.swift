@@ -22,7 +22,7 @@ struct LessonPageView: View {
             .ignoresSafeArea(.keyboard)
             LessonChromeView(model: model, close: close)
             #if DEBUG
-            GazeOverlay(gaze: model.gaze)
+            GazeOverlay(model: model)
             #endif
         }
         .statusBarHidden()

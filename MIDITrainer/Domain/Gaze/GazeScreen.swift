@@ -21,13 +21,13 @@ nonisolated struct GazeScreen: Equatable {
     /// How far the camera is beyond the edge of the screen.
     var cameraInset = 30.0
 
-    /// Where a ray from `origin` through `toward`, both in the camera's space, crosses the screen's plane:
-    /// meters along x and y. Nil when it points away from the screen.
+    /// Where the line from `origin` through `toward`, both in the camera's space, crosses the screen's plane:
+    /// meters along x and y. It is the line, not the ray, so which way ARKit points z does not matter. Nil only
+    /// when the line runs along the screen.
     static func crossing(from origin: SIMD3<Double>, toward: SIMD3<Double>) -> CGPoint? {
         let direction = toward - origin
-        guard direction.z < -1e-6 else { return nil }
-        let reach = -origin.z / direction.z
-        let point = origin + reach * direction
+        guard abs(direction.z) > 1e-6 else { return nil }
+        let point = origin + (-origin.z / direction.z) * direction
         return CGPoint(x: point.x, y: point.y)
     }
 

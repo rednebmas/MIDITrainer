@@ -16,6 +16,10 @@ final class LessonGaze: ObservableObject {
     /// A larger, slower light that trails the point.
     @Published private(set) var halo: CGPoint?
     @Published private(set) var step: GazeCalibrationRun.Step?
+    /// Whether the camera sees where his eyes point right now.
+    @Published private(set) var seesEyes = false
+    /// The last calibration saw too little of his eyes to fit.
+    @Published private(set) var calibrationFailed = false
     /// How far, in points, the calibration left the dots from where it put his eyes.
     @Published private(set) var calibrationError: Double?
     /// Where the page is on the screen.
@@ -58,6 +62,7 @@ final class LessonGaze: ObservableObject {
         self.source = nil
         calibration = nil
         step = nil
+        seesEyes = false
         point = nil
         halo = nil
         GazeLog.shared.event("off")
@@ -66,6 +71,7 @@ final class LessonGaze: ObservableObject {
     func calibrate() {
         guard source != nil, let screen = GazeScene.current else { return }
         model?.showsControls = false
+        calibrationFailed = false
         calibration = (GazeCalibrationRun(screen: screen.size), CACurrentMediaTime())
         step = calibration?.run.step(at: 0)
     }
@@ -77,6 +83,7 @@ final class LessonGaze: ObservableObject {
 
     private func saw(_ raw: CGPoint?) {
         let now = CACurrentMediaTime()
+        if seesEyes != (raw != nil) { seesEyes = raw != nil }
         if calibration != nil { return calibrating(raw, at: now) }
         guard let raw else { return lost(at: now) }
         let seen = (saved ?? .identity).apply(raw)
@@ -105,7 +112,10 @@ final class LessonGaze: ObservableObject {
     private func finish(_ run: GazeCalibrationRun) {
         calibration = nil
         let pairs = run.pairs
-        guard let fitted = GazeCalibration.fit(pairs) else { return GazeLog.shared.event("calibration failed") }
+        guard let fitted = GazeCalibration.fit(pairs) else {
+            calibrationFailed = true
+            return GazeLog.shared.event("calibration failed: eyes seen at \(pairs.count) of 5 dots")
+        }
         saved = fitted
         calibrationError = fitted.error(over: pairs)
         filter.reset()

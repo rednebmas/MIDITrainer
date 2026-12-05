@@ -4,9 +4,10 @@ import UIKit
 
 /// Eyes for the Simulator, which has no face camera: launch with `GAZE_DEMO=1`. While a section plays they
 /// rest on the bar after the one the music is on, as a reader's eyes run ahead; otherwise they read the page's
-/// bars one after another, and during a calibration they look at its dots. Each guess is off by as much as the camera's are.
+/// bars one after another, and during a calibration they look at its dots. Each guess is off by as much as the camera's are. `GAZE_DEMO=blind` never sees eyes.
 final class GazeDemo: GazeSource {
     static var isRequested: Bool { ProcessInfo.processInfo.environment["GAZE_DEMO"] != nil }
+    private static var isBlind: Bool { ProcessInfo.processInfo.environment["GAZE_DEMO"] == "blind" }
 
     private static let rate = 30.0
     private static let secondsPerBar = 1.5
@@ -37,7 +38,7 @@ final class GazeDemo: GazeSource {
     }
 
     private func look() {
-        guard let point = model?.gaze.step?.target ?? onPage() else { return onGaze?(nil) ?? () }
+        guard !Self.isBlind, let point = model?.gaze.step?.target ?? onPage() else { return onGaze?(nil) ?? () }
         let wobble = { [self] in Double.random(in: -Self.wobble...Self.wobble, using: &generator) }
         onGaze?(CGPoint(x: point.x + wobble(), y: point.y + wobble()))
     }
