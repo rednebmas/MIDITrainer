@@ -17,6 +17,7 @@ final class SettingsStore: ObservableObject {
             } else {
                 defaults.set(replayHotkeyNotes.map(Int.init).sorted(), forKey: replayHotkeyNotesKey)
             }
+            free(Set(replayHotkeyNotes.map(Int.init)), from: \.spotify)
         }
     }
     @Published var schedulerMode: SchedulerMode {
@@ -134,7 +135,18 @@ final class SettingsStore: ObservableObject {
         didSet { defaults.set(try? JSONEncoder().encode(tunerval), forKey: tunervalKey) }
     }
     @Published var lessons: LessonSettings {
-        didSet { defaults.set(try? JSONEncoder().encode(lessons), forKey: lessonsKey) }
+        didSet {
+            defaults.set(try? JSONEncoder().encode(lessons), forKey: lessonsKey)
+            free(lessons.keys, from: \.spotify)
+        }
+    }
+    @Published var spotify: SpotifyKeys {
+        didSet {
+            defaults.set(try? JSONEncoder().encode(spotify), forKey: spotifyKey)
+            free(spotify.keys, from: \.lessons)
+            let hotkeys = replayHotkeyNotes.filter { !spotify.keys.contains(Int($0)) }
+            if hotkeys != replayHotkeyNotes { replayHotkeyNotes = hotkeys }
+        }
     }
     /// True when the app is opened after a multi-day break, suggesting a key change
     /// before the session starts (mid-session key changes tank the score).
@@ -179,6 +191,7 @@ final class SettingsStore: ObservableObject {
     private let deviceSettingsKey = "com.sambender.miditrainer.deviceSettings"
     private let tunervalKey = "com.sambender.miditrainer.tunerval"
     private let lessonsKey = "com.sambender.miditrainer.lessons"
+    private let spotifyKey = "com.sambender.miditrainer.spotifyKeys"
 
     private static let keyChangePromptGapDays = 2
 
@@ -236,6 +249,8 @@ final class SettingsStore: ObservableObject {
             .flatMap { try? JSONDecoder().decode(TunervalSettings.self, from: $0) } ?? TunervalSettings()
         self.lessons = defaults.data(forKey: lessonsKey)
             .flatMap { try? JSONDecoder().decode(LessonSettings.self, from: $0) } ?? LessonSettings()
+        self.spotify = defaults.data(forKey: spotifyKey)
+            .flatMap { try? JSONDecoder().decode(SpotifyKeys.self, from: $0) } ?? SpotifyKeys()
 
         if let data = defaults.data(forKey: deviceSettingsKey),
            let decoded = try? JSONDecoder().decode([String: DeviceSettings].self, from: data) {
@@ -264,6 +279,12 @@ final class SettingsStore: ObservableObject {
         if defaults.object(forKey: singingRangeLowKey) as? Int == 45, defaults.object(forKey: singingRangeHighKey) as? Int == 57 {
             defaults.set(60, forKey: singingRangeHighKey)
         }
+    }
+
+    /// One key does one job in the whole app: a key just given a job is taken from any other job that had it.
+    private func free<Jobs: KeyJobs & Equatable>(_ taken: Set<Int>, from jobs: ReferenceWritableKeyPath<SettingsStore, Jobs>) {
+        let freed = self[keyPath: jobs].yielding(taken)
+        if freed != self[keyPath: jobs] { self[keyPath: jobs] = freed }
     }
 
     var singingRange: ClosedRange<Int> {

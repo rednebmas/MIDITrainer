@@ -91,6 +91,26 @@ final class MIDICaptureAccountTests: XCTestCase {
         XCTAssertEqual(Set(notes.map(\.source)), ["Account Test Keyboard"])
     }
 
+    func testAPressOfASpotifyKeyIsWrittenBesideTheNotesWithWhatCameOfIt() async throws {
+        await launch(serverSays: .mayRecord(true))
+        let player = FakeSpotifyPlayer()
+        let remote = SpotifyFixtures.remote(player: player, clock: [0, 0.25, 1, 1.5])
+        capture?.mark(pressesOf: remote)
+        try await playThreeNotes()
+
+        await remote.press(.restart)
+        player.failure = .nothingPlaying
+        await remote.press(.playPause)
+        try await Task.sleep(for: .milliseconds(200))
+
+        let file = try XCTUnwrap(try filesBeingWritten().first)
+        let presses = try store.records(in: file).filter { $0.marker == "spotifyKey" }
+        XCTAssertEqual(presses.map(\.info), [
+            ["key": "restart", "seconds": "0.25"],
+            ["key": "playPause", "seconds": "0.50", "problem": "Nothing is playing on Spotify."],
+        ])
+    }
+
     func testLettingGoOfCaptureStopsItsRecording() async throws {
         await launch(serverSays: .mayRecord(true))
         weak var released = capture

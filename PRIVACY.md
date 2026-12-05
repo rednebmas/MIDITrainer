@@ -97,6 +97,13 @@ The Sing tab requests microphone access to show your pitch as you sing. Micropho
 
 Development builds can follow where you look on a lesson page, to try out whether the app can tell which bar you mean to play. It is off until you turn on "Eyes" in a lesson's controls, and the camera runs only while a lesson is open with it on. The front camera's picture is analyzed live on your device and is neither recorded nor transmitted. Only the resulting points on the screen, with the lesson, page and bar they fall on, are written to a log on your device that is never uploaded. App Store and TestFlight builds do not contain this feature.
 
+## Spotify (Development Builds Only)
+
+Development builds can let two keys of a MIDI keyboard run the song playing on a Spotify account: one sends it back to its start, the other pauses and resumes it. The App Store and TestFlight versions have none of this and never contact Spotify. In a development build, nothing is sent to Spotify until you tap Connect Spotify in Settings and sign in on Spotify's own page. After that:
+- The app keeps Spotify's login tokens in the device's keychain, never your Spotify password. Disconnect Spotify removes them.
+- Pressing one of the two keys sends Spotify that command for your account, and the play/pause key first asks Spotify whether a song is playing. The app does not read what you listen to, and stores nothing Spotify answers.
+- On the developer's own account, the keyboard recording described above also notes each press of those keys and whether it worked.
+
 ## Third-Party Services
 
 MIDITrainer does not integrate with any analytics platforms or advertising networks. Bug reports you choose to send are stored on Google Cloud and MongoDB Atlas. If you use the Cards tab or the Lessons tab, or turn on syncing, that data is stored by Memory Flash. A message you send from a lesson's "Ask Claude" box is stored on Google Cloud and MongoDB Atlas, like a bug report.

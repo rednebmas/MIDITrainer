@@ -42,6 +42,14 @@ final class MIDICapture {
         network.cancel()
     }
 
+    /// Each press of a Spotify key is written beside the notes with what came of it, so the piano coach can tell
+    /// when the record went back to its start. Like the notes, it is kept only for an account that records.
+    func mark(pressesOf spotify: SpotifyRemote) {
+        spotify.$last.compactMap { $0 }
+            .sink { [weak self] in self?.recording?.marker("spotifyKey", info: $0.captureInfo) }
+            .store(in: &subscriptions)
+    }
+
     private func obey(_ verdict: CapturePermission.Verdict) {
         switch verdict {
         case .allowed:

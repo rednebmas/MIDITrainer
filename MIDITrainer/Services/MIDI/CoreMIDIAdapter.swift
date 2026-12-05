@@ -1,6 +1,7 @@
 import Combine
 import CoreMIDI
 import Foundation
+import os
 import UIKit
 
 private func midiNotifyCallback(notification: UnsafePointer<MIDINotification>, refCon: UnsafeMutableRawPointer?) {
@@ -28,7 +29,11 @@ final class CoreMIDIAdapter: ObservableObject, MIDIService, TimedNoteSource {
     var playedNotes: AnyPublisher<MIDINoteEvent, Never> { playedSubject.eraseToAnyPublisher() }
     /// The note-ons of `noteEvents`, each with when its key was struck.
     var timedNotes: AnyPublisher<TimedNote, Never> { timedSubject.eraseToAnyPublisher() }
+    /// Each press of a command key, in the foreground and the background alike.
+    var commandPresses: AnyPublisher<UInt8, Never> { commandSubject.eraseToAnyPublisher() }
 
+    private let commandSubject = PassthroughSubject<UInt8, Never>()
+    private let commandKeys = OSAllocatedUnfairLock(initialState: Set<UInt8>())
     private let noteSubject = PassthroughSubject<MIDINoteEvent, Never>()
     private let playedSubject = PassthroughSubject<MIDINoteEvent, Never>()
     private let timedSubject = PassthroughSubject<TimedNote, Never>()
@@ -425,8 +430,18 @@ final class CoreMIDIAdapter: ObservableObject, MIDIService, TimedNoteSource {
     /// must not answer a question here. Releases still flow, so held keys stay accurate.
     var forwardsNoteOns = true
 
+    /// A command key runs something outside the app, so it is never a note: no feature hears it struck or
+    /// lifted, and each press goes to `commandPresses`, in the background too.
+    func claim(commandKeys keys: Set<UInt8>) {
+        commandKeys.withLock { $0 = keys }
+    }
+
     private func forward(_ event: MIDINoteEvent, at time: TimeInterval) {
         playedSubject.send(event)
+        if commandKeys.withLock({ $0.contains(event.noteNumber) }) {
+            if case .noteOn = event { commandSubject.send(event.noteNumber) }
+            return
+        }
         if case .noteOn = event, !forwardsNoteOns { return }
         send(event, at: time)
     }

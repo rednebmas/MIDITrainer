@@ -20,6 +20,7 @@ struct MIDITrainerApp: App {
     @Environment(\.scenePhase) private var scenePhase
     private let capture: MIDICapture?
     private let playThrough: KeyboardPlayThrough
+    private let spotify: SpotifyRemote?
     #if DEBUG
     private let demo: CaptureDemo?
     #endif
@@ -37,6 +38,8 @@ struct MIDITrainerApp: App {
         bluetooth.follow(deviceNamed: settingsStore.lastSelectedOutputName)
         capture = Self.isHostingUnitTests ? nil : MIDICapture(keyboard: midiService, bluetooth: bluetooth, settings: settingsStore, cards: cards)
         playThrough = KeyboardPlayThrough(keyboard: midiService, settings: settingsStore)
+        spotify = Self.isHostingUnitTests ? nil : SpotifyRemote.live(keyboard: midiService, settings: settingsStore)
+        if let spotify { capture?.mark(pressesOf: spotify) }
         #if DEBUG
         demo = CaptureDemo.ifRequested(keyboard: midiService)
         #endif
@@ -58,6 +61,7 @@ struct MIDITrainerApp: App {
                 .environmentObject(practiceSync)
                 .environmentObject(learningDeck)
                 .environmentObject(lessons)
+                .environment(\.spotify, spotify)
                 .onAppear {
                     bugReports.start()
                     midiService.attach(bluetoothMIDI)
