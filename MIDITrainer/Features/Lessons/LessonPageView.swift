@@ -235,6 +235,7 @@ struct LessonChromeView: View {
                 RunPillView(model: model, run: run)
                     .padding(.top, 30)
                     .padding(.trailing, 12)
+                    .layoutPriority(1)
             } else if let selection = model.selection, let section = model.selectedSection, model.player.run == nil {
                 RepeatPillView(model: model, selection: selection, section: section)
                     .padding(.top, model.showsControls ? 76 : 30)
