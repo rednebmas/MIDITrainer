@@ -172,13 +172,42 @@ Memory Flash also serves an `apple-app-site-association` file for that address, 
 
 ## Checking it with nobody at the piano
 
+### One take from the command line
+
+`scripts/lesson-take.sh` plays a section in a Simulator and prints what the app kept of it. Play a lesson's sections through this way before the lesson goes out, above all a section with a verifier of its own:
+
+```
+SIMULATOR="iPad Pro 13-inch (M5)" scripts/lesson-take.sh ~/code/brain/piano/build/bundles/2026-12-06 score-6 \
+    --keys ~/.miditrainer/takes/2026-12-06/score-6-chord-tones.txt --tempo 88 \
+    --shot ~/.miditrainer/screenshots/<task>/score-6-chord-tones.png
+```
+
+It prints a line for each time through, such as `score-6: ♩88, share 0.875, clean, short in bar 2`, and exits 1 when no whole time through was kept. Sandbox off.
+
+- The first two arguments are the bundle folder and the section's id in its `lesson.json`. It builds this checkout, copies the bundle into the Simulator's copy of the app, and plays with the click muted.
+- `--keys` is a file of what to strike in one time through, written by hand: `beat:key`, the beat counted from the start of the section as a note's `beat` is in `lesson.json` and the key a MIDI number. Spaces, commas or new lines go between them, and `#` starts a comment. Two keys on one beat are a chord. Without `--keys` it plays the notes as written, which is all a section checked by `written-notes` needs.
+
+  ```
+  0:40 1:68      # bar 1: the root on the One, a chord tone on the mark
+  4:35 5.5:66    # bar 2
+  ```
+
+- `--tempo` plays it at another tempo than the section's own, and `--takes 2` plays two times through and prints both.
+- `--shot` saves the page after the last time through, when the run has ended and the notes that counted in it are still green.
+- `SIMULATOR` names the device (default iPad Pro 11-inch (M5), which `scripts/test-only.sh` uses too). It is left running: `xcrun simctl shutdown <udid>` when you are done, with the UDID the last line prints.
+
+The script sets the launch environment below, which can also be given by hand.
+
+### The demo player
+
 Debug builds have a demo player (`LessonDemo`), set by environment variables at launch:
 
 - `LESSON_DEMO=clean` plays every note of whatever section is playing, in time. `sloppy` leaves out bar 2, so passes fall short. `left` plays the left hand alone, the lowest staff only, and `left-sloppy` does that leaving out bar 2. `late` comes in two bars after the count-in ends. `listen` plays nothing, for hearing what the app plays on the keyboard by itself. `again` plays the first bar, leaves that run and starts again from the top: to the click it sits a bar out and plays the start where the third bar is, and with the click off it goes straight back to the first note. Give it music whose third bar does not open as its first does, such as bars 3 to 10 of the 11-30 lesson's left hand: where it does, the judge rightly takes the start for the third bar and nothing starts again.
-- `LESSON_DEMO_PLAY=<section id>` presses play when the lesson opens. With it, `LESSON_DEMO_BARS=5-8` puts those bars on repeat first, `LESSON_DEMO_CLICK=off` turns the section's click off, and `LESSON_DEMO_STOP=20` presses stop that many seconds later.
+- `LESSON_DEMO_PLAY=<section id>` presses play when the lesson opens. With it, `LESSON_DEMO_BARS=5-8` puts those bars on repeat first, `LESSON_DEMO_CLICK=off` turns the section's click off, `LESSON_DEMO_TEMPO=72` sets the section's tempo, and `LESSON_DEMO_STOP=20` presses stop that many seconds later.
 - `LESSON_DEMO_MUTE=1` keeps the click and the streak chime silent.
 - `LESSON_DEMO_HEAR=1` gives the Simulator's keyboard a MIDI in and makes it the keyboard the app sends to, so "Hear it on my keyboard" and the click over MIDI have somewhere to go. It writes every message it is sent to `tmp/demo-keyboard-heard.log` in the app's data container, a line each: when it arrived on the host clock, in seconds, and its bytes in hex. The audio log's "click started" and "keyboard playing along started" lines give the first One on the same clock, so each note can be checked against its beat. It sends nothing back.
-- `LESSON_DEMO_STRIKES=0:40,1:68,4.5:35` has the demo strike those keys in place of the written notes, every time through: key 40 on beat 0, 68 on beat 1 and 35 on beat 4.5, each beat counted from the start of the section as a note's `beat` is in the bundle (`LessonDemoStrikes`). It is for a section whose verifier takes other keys than the page shows, such as slash marks he fills with notes of his own, where `clean` can only play the pitch the mark is written on. The style goes on deciding when the demo comes in and which bar it leaves out.
+- `LESSON_DEMO_STRIKES=0:40,1:68,4.5:35` has the demo strike those keys in place of the written notes, every time through: key 40 on beat 0, 68 on beat 1 and 35 on beat 4.5, each beat counted from the start of the section as a note's `beat` is in the bundle (`LessonDemoStrikes`). Commas, spaces and new lines all separate them. It is for a section whose verifier takes other keys than the page shows, such as slash marks he fills with notes of his own, where `clean` can only play the pitch the mark is written on. The style goes on deciding when the demo comes in and which bar it leaves out.
+- `LESSON_DEMO_TAKES=1` ends the run once that many times through have been played to their end, and leaves lit the notes that counted in the last, so a screenshot taken any time after shows what the take turned green (`LessonDemoTakes`). A time through left partway is not counted.
 - `LESSON_DEMO_KEYS=21,21,23` presses those keys a second apart once the lesson has opened, for checking the lesson keys. They do something only when Settings gives them a job. When one changes the tempo of the section playing, the demo plays on from the beat the music is on, at the new tempo.
 - `LESSON_DEMO_PINCH=2.5@0.3,0.2` pinches the page 2.5 times as big about the point 0.3 across and 0.2 down it, three seconds after the lesson opens (`LessonDemoPinch`). More pinches, separated by `;`, follow three seconds apart, and `0.5@0.3,0.2+2` keeps the fingers down two seconds more, to see the page as it is while pinched. `2.5@0.3,0.2>-400,150` carries the page 400 points to the left and 150 down as it stretches. It needs no `LESSON_DEMO`, so the page can be one with ink on it: a demo run keeps no ink.
 - `LESSON_DEMO_KEEP=1` keeps and uploads the demo's passes. Without it they go to a scratch database, so nothing the demo plays reaches Sam's history. Use it only against a local Memory Flash with a test account.

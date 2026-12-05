@@ -5,9 +5,8 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-NAME="${SIMULATOR:-iPad Pro 11-inch (M5)}"
-UDID="$(xcrun simctl list devices available | grep -F "$NAME (" | head -1 | grep -oE '[0-9A-F-]{36}')"
-[ -n "$UDID" ] || { echo "No simulator named $NAME" >&2; exit 2; }
+source scripts/simulator.sh
+UDID="$(simulator_udid)" || exit 2
 
 ONLY=()
 for class in "$@"; do ONLY+=("-only-testing:MIDITrainerTests/$class"); done

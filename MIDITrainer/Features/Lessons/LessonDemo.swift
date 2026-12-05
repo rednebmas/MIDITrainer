@@ -13,7 +13,8 @@ import Foundation
 /// `LESSON_DEMO_KEYS=21,21,23` presses those keys a second apart once the lesson has opened, for checking the
 /// lesson keys. `LESSON_DEMO_PINCH` zooms the page (see `LessonDemoPinch`), with this player or without it.
 /// `LESSON_DEMO_HEAR=1` has the Simulator's keyboard take what the app sends and keep it (`DemoKeyboard.heard`).
-/// `LESSON_DEMO_STRIKES` gives it keys to play in place of the written notes (see `LessonDemoStrikes`).
+/// `LESSON_DEMO_STRIKES` gives it keys to play in place of the written notes (see `LessonDemoStrikes`), and
+/// `LESSON_DEMO_TAKES` ends the run after so many times through (see `LessonDemoTakes`).
 ///
 /// What the demo plays is not Sam's playing, so none of it may reach his records: its passes go to a scratch
 /// database that is never uploaded, and on a real device its keys are handed straight to the app instead of
@@ -64,6 +65,7 @@ final class LessonDemo {
     private weak var model: LessonPageModel?
     private var playing: Task<Void, Never>?
     private var subscription: AnyCancellable?
+    private var takes: AnyCancellable?
     /// The run it is playing, whatever its tempo.
     private var runName: String?
 
@@ -72,6 +74,7 @@ final class LessonDemo {
         LessonDemoPinch(environment)?.make(on: model)
         guard let style = environment["LESSON_DEMO"].flatMap(Style.init(rawValue:)) else { return nil }
         let demo = LessonDemo(style: style, strikes: LessonDemoStrikes(environment), model: model, keyboard: keyboard)
+        demo.takes = LessonDemoTakes(environment)?.watch(model)
         LessonDemoPress(environment, lesson: model.lesson)?.make(on: model)
         demo.press(keys: (environment["LESSON_DEMO_KEYS"] ?? "").split(separator: ",").compactMap { UInt8($0) })
         return demo

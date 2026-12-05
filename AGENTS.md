@@ -173,6 +173,7 @@ Unit tests are slow, so for now just use build to verify correctness.
 
 - **Some of the tests:** `scripts/test-only.sh SpotifyPlayerTests LessonKeysTests` runs those classes in a Simulator and prints the failures and the counts; with no class it runs every test. Sandbox off.
 - **The app in a Simulator:** `scripts/run-in-simulator.sh SPOTIFY_DEMO=21,23` builds this checkout, installs it and launches it with that launch environment. `-NAME=value` is a build setting. Sandbox off.
+- **A lesson section played in a Simulator:** `scripts/lesson-take.sh <bundle folder> <section id> --keys <file>` has the demo keyboard play one take, with keys written by hand where the verifier takes other keys than the page shows, and prints the share, whether it was clean and the bars that fell short (`docs/lessons.md`, "One take from the command line"). Sandbox off.
 
 ## Practice history scripts
 
