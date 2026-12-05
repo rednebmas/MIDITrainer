@@ -66,6 +66,7 @@ final class LessonPageModel: ObservableObject {
     var subscriptions: Set<AnyCancellable> = []
     #if DEBUG
     var demo: LessonDemo?
+    lazy var gaze = LessonGaze(model: self)
     #endif
 
     init(
@@ -159,6 +160,9 @@ final class LessonPageModel: ObservableObject {
         isOpen = true
         book.openLesson()
         pencil.exchange()
+        #if DEBUG
+        gaze.resume()
+        #endif
     }
 
     /// The app went to the background: nothing plays, and the lesson is no longer open.
@@ -167,6 +171,9 @@ final class LessonPageModel: ObservableObject {
         stop()
         book.closeLesson()
         pencil.exchange()
+        #if DEBUG
+        gaze.suspend()
+        #endif
     }
 
     func leave() {
@@ -176,6 +183,9 @@ final class LessonPageModel: ObservableObject {
         metronome.stop()
         book.stopEverything()
         pencil.exchange()
+        #if DEBUG
+        gaze.suspend()
+        #endif
     }
 
     private func heard(_ key: TimedNote) {

@@ -21,6 +21,9 @@ struct LessonPageView: View {
             .ignoresSafeArea(.container, edges: .vertical)
             .ignoresSafeArea(.keyboard)
             LessonChromeView(model: model, close: close)
+            #if DEBUG
+            GazeOverlay(gaze: model.gaze)
+            #endif
         }
         .statusBarHidden()
         .persistentSystemOverlays(.hidden)

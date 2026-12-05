@@ -17,6 +17,9 @@ struct LessonControlsView: View {
                 timePill.fixedSize()
             }
             Spacer(minLength: 0)
+            #if DEBUG
+            GazePill(gaze: model.gaze)
+            #endif
             PageStripView(model: model)
             if let chat = model.chat {
                 LessonAskView(model: model, chat: chat)

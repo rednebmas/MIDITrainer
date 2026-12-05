@@ -93,6 +93,10 @@ If you use a Bluetooth MIDI device, the app will request Bluetooth permission. T
 
 The Sing tab requests microphone access to show your pitch as you sing. Microphone audio is analyzed live on your device and is neither recorded nor transmitted. Only the resulting pitch numbers (how close you were to the target note and how steady it was) are stored, locally on your device. The microphone is on only while a Sing drill is running.
 
+## Camera (Development Builds Only)
+
+Development builds can follow where you look on a lesson page, to try out whether the app can tell which bar you mean to play. It is off until you turn on "Eyes" in a lesson's controls, and the camera runs only while a lesson is open with it on. The front camera's picture is analyzed live on your device and is neither recorded nor transmitted. Only the resulting points on the screen, with the lesson, page and bar they fall on, are written to a log on your device that is never uploaded. App Store and TestFlight builds do not contain this feature.
+
 ## Third-Party Services
 
 MIDITrainer does not integrate with any analytics platforms or advertising networks. Bug reports you choose to send are stored on Google Cloud and MongoDB Atlas. If you use the Cards tab or the Lessons tab, or turn on syncing, that data is stored by Memory Flash. A message you send from a lesson's "Ask Claude" box is stored on Google Cloud and MongoDB Atlas, like a bug report.

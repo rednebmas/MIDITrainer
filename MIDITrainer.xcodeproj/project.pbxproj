@@ -339,6 +339,7 @@
 				INFOPLIST_FILE = SupportingFiles/Info.plist;
 				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "This app requires access to Bluetooth to connect to MIDI devices.";
 				INFOPLIST_KEY_NSBluetoothPeripheralUsageDescription = "This app requires access to Bluetooth to connect to MIDI devices.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "In development builds, MIDI Trainer can follow where you look on a lesson page. The camera is used only while that is turned on, and nothing it sees is kept or sent anywhere.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "MIDI Trainer listens while you sing to show your pitch live. Audio is analyzed on the device and is never recorded or sent anywhere.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -376,6 +377,7 @@
 				INFOPLIST_FILE = SupportingFiles/Info.plist;
 				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "This app requires access to Bluetooth to connect to MIDI devices.";
 				INFOPLIST_KEY_NSBluetoothPeripheralUsageDescription = "This app requires access to Bluetooth to connect to MIDI devices.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "In development builds, MIDI Trainer can follow where you look on a lesson page. The camera is used only while that is turned on, and nothing it sees is kept or sent anywhere.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "MIDI Trainer listens while you sing to show your pitch live. Audio is analyzed on the device and is never recorded or sent anywhere.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;

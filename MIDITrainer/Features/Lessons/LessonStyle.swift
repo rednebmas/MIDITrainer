@@ -33,6 +33,8 @@ enum LessonInk {
     static let badge = Color(dynamic("1c1c1e", "f2f2f7", lightAlpha: 0.82, darkAlpha: 0.88))
     /// The card over a beat he has to have read already.
     static let cover = dynamic("dfe8f6", "232c3a")
+    /// The soft light that follows his eyes (debug builds).
+    static let gaze = Color(dynamic("8b5cf6", "b69cff"))
     /// A color he writes in with the Pencil. PencilKit is given the light value and makes its own dark one,
     /// so the dark value here is the one PencilKit makes. It turns a light color dark, so each is picked to
     /// show as a thin line on white and, as PencilKit turns it, on black.

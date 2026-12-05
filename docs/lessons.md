@@ -130,6 +130,17 @@ The clips in `MIDITrainer/Resources/LessonChimes/`, one for each chord the run c
 
 `LessonEasierOfferTests` plays these to a silent click on a clock the test moves (`LessonFixtures.page(click:clock:)`), at any tempo. `LESSON_DEMO=sloppy` with `LESSON_DEMO_BARS` shows the toast in the app after two times through (silence beat 1 in the metronome panel first to see the One offered), `LESSON_DEMO=left-sloppy` shows it for the left hand alone, and `LESSON_DEMO=left` shows that the left hand played clean brings no offer, and the streak's toast after three.
 
+## Eyes (debug builds)
+
+An experiment, to find out whether the camera can tell which bar he means to play, above all when he goes back to start again. Debug builds only (`#if DEBUG`): App Store and TestFlight builds have none of it.
+
+- "Eyes on" in the lesson's controls (`GazePill`) turns it on and is remembered (`gaze.on`). The camera runs only while a lesson page is open with it on (`LessonPageModel.arrive`, `pause`, `leave`).
+- `GazeTracker` runs ARKit face tracking on the TrueDepth camera and casts the ray from between his eyes to ARKit's `lookAtPoint` onto the screen's plane (`GazeScreen`). Its first guess assumes the camera is past the edge that is the top in portrait, as on Sam's iPad Pro.
+- `Calibrate` shows five dots (`GazeCalibrationRun`) and fits an affine map from the camera's guesses to them (`GazeCalibration`), one for each way the screen is turned. The first time it is turned on in a way with none, it calibrates by itself. The pill shows how far off the fit left the dots.
+- `GazeFilter` (the 1€ filter) steadies the point, and `GazeOverlay` draws a soft violet light there with a bigger, slower glow trailing it. Its color is `LessonInk.gaze`.
+- Every tenth of a second `GazeLog` writes a line to `Application Support/gaze-log.jsonl` on the device (`GazeReading`): where on the screen and the page he is looking, the bar under his eyes and the nearest bar of the section playing, and the bar the music is on. Nothing is uploaded. `scripts/gaze/pull.sh [ipad|iphone]` copies it off and prints how many bars ahead of the music his eyes were and where they jumped back three bars or more (`scripts/gaze/summary.py`).
+- `GAZE_DEMO=1` gives the Simulator, which has no face camera, eyes that read a bar ahead of the music, look at the calibration's dots, and are off by up to 30 points.
+
 ## Ask Claude
 
 The box in the controls posts to the Switchboard report server with the lesson key (`SWITCHBOARD_LESSON_KEY` in `~/.config/miditrainer/Secrets.xcconfig`), which files the message on the brain project's backlog. The text starts with `/piano`, then the lesson, the page, any bars on repeat and the last pass, then what he typed. Without the key the box is hidden.

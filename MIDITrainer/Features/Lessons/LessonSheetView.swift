@@ -27,6 +27,7 @@ struct LessonSheetView: View {
             .animation(.easeInOut(duration: 0.3), value: model.selection)
         }
         .frame(width: layout.pageSize.width, height: layout.pageSize.height)
+        .gazeSheet(model)
         .animation(.easeOut(duration: 0.15), value: model.popover?.id)
     }
 
