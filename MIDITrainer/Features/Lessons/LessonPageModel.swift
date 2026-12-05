@@ -127,9 +127,7 @@ final class LessonPageModel: ObservableObject {
         closeCard()
         focus = section
         popover = nil
-        tries = []
-        cleanPasses = CleanStreak()
-        streak = nil
+        countFromHere()
         keepsTempo = false
         let bars = selection?.sectionId == section.id ? selection : nil
         player.start(
@@ -194,12 +192,29 @@ final class LessonPageModel: ObservableObject {
         book.played(at: struck, on: runningSection?.id ?? LessonPlayTime.freePlay)
     }
 
-    /// A section whose setting changed while it plays starts again, and the panel he changed it in stays open.
+    /// A section whose setting, other than its tempo, changed while it plays starts again, and the panel he
+    /// changed it in stays open.
     func restartIfPlaying(_ section: LessonSection) {
         guard runningSection?.id == section.id else { return }
         let panel = popover
         play(section)
         popover = panel
+    }
+
+    /// A section whose tempo changed while it plays goes on from the beat it is on: nothing starts again,
+    /// and the click only comes closer together or further apart. What is counted at one tempo is counted
+    /// from here: the clean passes in a row, and the times he fell short.
+    func retimeIfPlaying(_ section: LessonSection) {
+        guard runningSection?.id == section.id else { return }
+        player.retime(to: book.tempo(of: section))
+        countFromHere()
+        offer = nil
+    }
+
+    private func countFromHere() {
+        tries = []
+        cleanPasses = CleanStreak()
+        streak = nil
     }
 
     // MARK: Passing

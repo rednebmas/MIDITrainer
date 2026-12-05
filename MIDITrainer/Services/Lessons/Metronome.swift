@@ -22,14 +22,20 @@ nonisolated final class Metronome: @unchecked Sendable {
     private var timer: DispatchSourceTimer?
     private var playing: (track: ClickTrack, sink: ClickSink)?
     private var next = 0
+    /// The beat after the last click handed to the sink. Nothing before it is handed over again.
+    private var handed = 0.0
 
-    /// `keepingTime` swaps the track of a click that is already running (a beat silenced, another sound)
-    /// and carries on from the next click still to come.
+    /// `keepingTime` swaps the track of a click that is already running (a beat silenced, another sound,
+    /// another tempo) for one on the same beats, and carries on from the next click still to come. While
+    /// the sound comes from the same kind of sink, a click already handed over still sounds and is not
+    /// played twice. Another kind of sink starts with the first click it still has time for.
     func start(_ track: ClickTrack, through sink: ClickSink, keepingTime: Bool = false) {
         queue.async {
-            self.halt()
+            let carriesOn = keepingTime && self.playing.map { type(of: $0.sink) == type(of: sink) } == true
+            if carriesOn { self.timer?.cancel() } else { self.halt() }
             self.playing = (track, sink)
-            self.next = keepingTime ? track.firstClick(after: HostClock.now() + sink.lead) : 0
+            let toCome = max(track.firstClick(after: HostClock.now()), track.firstClick(fromBeat: self.handed))
+            self.next = keepingTime ? toCome : 0
             self.scheduleNext()
         }
     }
@@ -43,6 +49,7 @@ nonisolated final class Metronome: @unchecked Sendable {
         timer = nil
         playing?.sink.silence()
         playing = nil
+        handed = 0
     }
 
     /// Waits for the next click that sounds. A long silent stretch (a test, or silenced beats) is crossed in steps.
@@ -53,7 +60,10 @@ nonisolated final class Metronome: @unchecked Sendable {
         let click = track.click(at: index)
         next = index + (click == nil ? 0 : 1)
         wait(until: track.time(ofClick: index) - sink.lead) { [weak self] late in
-            if let click, late < Self.tooLate { sink.play(click) }
+            if let click, late < Self.tooLate {
+                sink.play(click)
+                self?.handed = track.beat(ofClick: index + 1)
+            }
             self?.scheduleNext()
         }
     }

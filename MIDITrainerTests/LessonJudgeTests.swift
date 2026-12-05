@@ -561,6 +561,69 @@ final class LessonJudgeTests: XCTestCase {
         XCTAssertEqual(second.green, ["e", "d", "g", "b", "fs"])
     }
 
+    func testAnotherTempoMidwayLeavesTheMusicOnItsBeatAndTheTimeThroughIsOneHeLeft() {
+        var judge = timed()
+        _ = judge.strike(60, at: 104)
+        let left = judge.retime(to: 120, at: 106)
+        XCTAssertEqual(left.map(\.leftAtBar), [1], "it was not held to one tempo, so it is no pass")
+        XCTAssertEqual(left.first?.take.tempo, 60, "and is kept at the tempo he played it at")
+        XCTAssertEqual(judge.beat(at: 106) ?? -1, 2, accuracy: 1e-9)
+        XCTAssertEqual(judge.green, ["a"], "what he had right stays green")
+        XCTAssertEqual(judge.strike(62, at: 107), [], "bar 2 comes after two of the faster beats, and still turns green")
+        XCTAssertEqual(judge.green, ["a", "b"])
+        XCTAssertEqual(judge.advance(to: 109.2), [], "the loop comes round at 109, and the rest of that time through is no pass either")
+        XCTAssertEqual(judge.passNumber(at: 109.2), 2)
+        XCTAssertEqual(judge.finish(at: 109.2), [], "nor is it left a second time")
+    }
+
+    func testTheTimeThroughAfterAnotherTempoIsAPassAtThatTempo() {
+        var judge = timed()
+        _ = judge.strike(60, at: 104)
+        _ = judge.retime(to: 120, at: 106)
+        _ = judge.advance(to: 109.2)
+        _ = judge.strike(60, at: 109.08)
+        XCTAssertEqual(judge.green, ["a"], "the window is as long as it was, though it is more of a faster beat")
+        let passed = judge.strike(62, at: 111.02)
+        XCTAssertEqual(passed.map(\.verdict.share), [1])
+        XCTAssertEqual(passed.map(\.leftAtBar), [nil])
+        XCTAssertEqual(passed.first?.take.tempo, 120)
+    }
+
+    func testAnotherTempoBeforeHeHasPlayedInATimeThroughLeavesItAPass() {
+        var judge = timed()
+        XCTAssertEqual(judge.retime(to: 120, at: 102), [], "in the count-in there is nothing to leave")
+        XCTAssertNil(judge.beat(at: 102))
+        _ = judge.strike(60, at: 103)
+        XCTAssertEqual(judge.strike(62, at: 105).map(\.verdict.share), [1], "the two beats of count-in left were faster ones")
+    }
+
+    func testAPassThatHadEndedBeforeTheTempoChangedIsNotLeft() {
+        var judge = timed()
+        _ = judge.strike(60, at: 104)
+        XCTAssertEqual(judge.strike(62, at: 108).count, 1)
+        XCTAssertEqual(judge.retime(to: 120, at: 110), [])
+        XCTAssertEqual(judge.green, ["a", "b"])
+    }
+
+    func testAfterAnotherTempoTheStartPlayedAgainIsStillFollowed() {
+        var judge = timed(threeBars(third: 65))
+        _ = judge.strike(60, at: 104)
+        _ = judge.retime(to: 120, at: 106)
+        _ = judge.advance(to: 108.9)
+        XCTAssertEqual(judge.strike(60, at: 109), [], "bar 2 went by unplayed, and bar 3 is where the faster loop puts it")
+        XCTAssertEqual(judge.green, ["a"])
+        XCTAssertEqual(judge.beat(at: 109) ?? -1, 0, accuracy: 1e-9, "the bar he struck the start in is the first")
+    }
+
+    func testWithTheClickOffAnotherTempoLeavesTheTimeThroughHeIsIn() {
+        var judge = ordered()
+        _ = judge.strike(60, at: 0)
+        XCTAssertEqual(judge.retime(to: 120, at: 1), [], "nothing held him to the tempo")
+        let passed = judge.strike(62, at: 2)
+        XCTAssertEqual(passed.map(\.leftAtBar), [nil])
+        XCTAssertEqual(passed.first?.take.tempo, 120)
+    }
+
     func testThePageTurnsABeatBeforeTheMusicReachesIt() {
         var judge = timed()
         _ = judge.strike(60, at: 104)

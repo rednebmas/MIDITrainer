@@ -92,6 +92,45 @@ final class LessonTimingTests: XCTestCase {
         XCTAssertEqual(track.click(at: 2)?.time, 12)
     }
 
+    func testAnotherTempoLeavesTheLoopOnTheBeatItIsOn() {
+        let slower = loop.retimed(to: 60, at: 103.25)
+        XCTAssertEqual(loop.loopBeat(at: 103.25), 3.5)
+        XCTAssertEqual(slower.loopBeat(at: 103.25), 3.5, accuracy: 1e-9)
+        XCTAssertEqual(slower.time(ofLoopBeat: 4), 103.75, accuracy: 1e-9, "the half beat left takes twice as long")
+        XCTAssertEqual(slower.tempo, 60)
+        XCTAssertEqual(loop.retimed(to: 60, at: 100.5).loopBeat(at: 100.5), -2, accuracy: 1e-9, "in the count-in too")
+    }
+
+    func testKeysStayOnTheBeatsTheyWereStruckOnWhenTheTempoChanges() {
+        var hits = LessonHits()
+        hits.strike(midi: 60, at: loop.time(ofLoopBeat: 1.02))
+        let slower = loop.retimed(to: 60, at: loop.time(ofLoopBeat: 2))
+        hits.move(from: loop, to: slower)
+        XCTAssertEqual(hits.played(inPass: 0, of: slower, window: 0.1).first?.beat ?? -1, 1.02, accuracy: 1e-9)
+    }
+
+    func testAnotherTempoLeavesTheClickOnTheBeatItIsOn() {
+        let old = ClickTrack(freeRunningFrom: 10, tempo: 80, beatsPerBar: 4, settings: MetronomeSettings())
+        let laidAgain = ClickTrack(freeRunningFrom: 10, tempo: 60, beatsPerBar: 4, settings: MetronomeSettings())
+        let slower = laidAgain.keepingPlace(of: old, at: 40.5)
+        XCTAssertEqual(old.firstClick(after: 40.5), 41)
+        XCTAssertEqual(laidAgain.firstClick(after: 40.5), 31, "laid from where it started, the click would jump to another beat of the bar")
+        XCTAssertEqual(slower.firstClick(after: 40.5), 41)
+        XCTAssertEqual(old.time(ofClick: 41), 40.75)
+        XCTAssertEqual(slower.time(ofClick: 41), 40.5 + 1.0 / 3, accuracy: 1e-9, "a third of a beat was left, and it is a slower beat")
+        XCTAssertEqual(slower.time(ofClick: 42) - slower.time(ofClick: 41), 1, accuracy: 1e-9)
+        XCTAssertEqual(old.keepingPlace(of: old, at: 40.5).start, 10, accuracy: 1e-9, "with the same tempo nothing moves")
+    }
+
+    func testTheNextClickIsCountedInBeatsWhenTheClicksPerBeatChange() {
+        var eighths = MetronomeSettings()
+        eighths.clicksPerBeat = 2
+        let quarters = ClickTrack(loop: loop, settings: MetronomeSettings())
+        let halves = ClickTrack(loop: loop, settings: eighths)
+        XCTAssertEqual(halves.firstClick(fromBeat: quarters.beat(ofClick: 5)), 10)
+        XCTAssertEqual(quarters.firstClick(fromBeat: halves.beat(ofClick: 7)), 4, "the offbeat after beat 3 is followed by beat 4")
+    }
+
     func testClickDistanceIsTheTypicalGapOfTheNotesThatCounted() {
         let notes = [Fixtures.note("a", 60, 0, 1), Fixtures.note("b", 62, 1, 1), Fixtures.note("c", 64, 2, 1)]
         let take = Fixtures.take(notes, [(60, 0.02), (62, 0.97), (64, 2.05), (65, 3)])

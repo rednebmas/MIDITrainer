@@ -18,7 +18,7 @@ nonisolated struct ClickTrack: Equatable, Sendable {
     private static let dropoutBars = 2
     private static let fadeBars = 4
 
-    let start: TimeInterval
+    private(set) var start: TimeInterval
     let tempo: Double
     /// Beats of count-in before the music's first One, clicked in full whatever beats are silenced after it.
     let countInBeats: Int
@@ -54,7 +54,28 @@ nonisolated struct ClickTrack: Equatable, Sendable {
     }
 
     func firstClick(after time: TimeInterval) -> Int {
-        max(Int(((time - start) * tempo * Double(clicksPerBeat) / 60).rounded(.up)), 0)
+        firstClick(fromBeat: beat(at: time))
+    }
+
+    /// Beats are counted from the start of the count-in, and stay the same when the clicks on each change.
+    func beat(at time: TimeInterval) -> Double {
+        (time - start) * tempo / 60
+    }
+
+    func beat(ofClick index: Int) -> Double {
+        Double(index) / Double(clicksPerBeat)
+    }
+
+    func firstClick(fromBeat beat: Double) -> Int {
+        max(Int((beat * Double(clicksPerBeat)).rounded(.up)), 0)
+    }
+
+    /// These clicks, left on the beat `old` is on at `time`. Another tempo then only brings the clicks after
+    /// it closer together or puts them further apart, and never moves the click to another beat of the bar.
+    func keepingPlace(of old: ClickTrack, at time: TimeInterval) -> ClickTrack {
+        var track = self
+        track.start = time - old.beat(at: time) * 60 / tempo
+        return track
     }
 
     /// The click at `index`, counted from the start of the count-in, or nil where it is silent.

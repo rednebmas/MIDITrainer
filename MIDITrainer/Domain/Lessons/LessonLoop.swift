@@ -33,6 +33,13 @@ nonisolated struct LessonLoop: Equatable, Sendable {
         delayed(byBeats: Double(bars) * beatsPerBar)
     }
 
+    /// The same grid at another tempo, left on the beat it is on at `time`: only the beats after it come
+    /// closer together or further apart.
+    func retimed(to tempo: Double, at time: TimeInterval) -> LessonLoop {
+        let sinceStart = (loopBeat(at: time) + countInBeats) * 60 / tempo
+        return LessonLoop(tempo: tempo, beatsPerBar: beatsPerBar, firstBeat: firstBeat, length: length, startingAt: time - sinceStart)
+    }
+
     func loopBeat(at time: TimeInterval) -> Double {
         (time - firstOne) / secondsPerBeat
     }

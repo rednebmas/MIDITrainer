@@ -12,7 +12,8 @@ final class LessonMetronome: ObservableObject, SectionClick {
     private let settingsStore: SettingsStore
     private let owner: String
     private lazy var speaker = SpeakerClickSink(owner: owner)
-    private var playing: ((MetronomeSettings) -> ClickTrack)?
+    /// The click that is sounding, and how to lay it again when a setting changes.
+    private(set) var playing: (track: ClickTrack, laid: (MetronomeSettings) -> ClickTrack)?
     private var subscriptions: Set<AnyCancellable> = []
 
     init(midiService: MIDIService, settingsStore: SettingsStore, owner: String = "lesson page") {
@@ -38,6 +39,10 @@ final class LessonMetronome: ObservableObject, SectionClick {
     func play(_ loop: LessonLoop) {
         isFreeRunning = false
         start { ClickTrack(loop: loop, settings: $0) }
+    }
+
+    func retime(_ loop: LessonLoop) {
+        carryOn { ClickTrack(loop: loop, settings: $0) }
     }
 
     /// Starts or stops the click by itself. `grid` is asked again whenever the click is retuned.
@@ -71,18 +76,23 @@ final class LessonMetronome: ObservableObject, SectionClick {
         )
     }
 
-    private func start(_ track: @escaping (MetronomeSettings) -> ClickTrack) {
-        playing = track
-        sound(track(settings), keepingTime: false)
+    private func start(_ laid: @escaping (MetronomeSettings) -> ClickTrack) {
+        sound(laid(settings), laid: laid, keepingTime: false)
     }
 
-    /// A beat silenced or a sound changed while the click runs takes effect without losing the beat.
+    /// A beat silenced, a sound changed or another tempo while the click runs takes effect on the beat the
+    /// click is on: a new tempo only brings the clicks after it closer together or puts them further apart.
     private func settingsChanged() {
-        guard let playing else { return }
-        sound(playing(settings), keepingTime: true)
+        if let playing { carryOn(playing.laid) }
     }
 
-    private func sound(_ track: ClickTrack, keepingTime: Bool) {
+    private func carryOn(_ laid: @escaping (MetronomeSettings) -> ClickTrack) {
+        guard let playing else { return }
+        sound(laid(settings).keepingPlace(of: playing.track, at: HostClock.now()), laid: laid, keepingTime: true)
+    }
+
+    private func sound(_ track: ClickTrack, laid: @escaping (MetronomeSettings) -> ClickTrack, keepingTime: Bool) {
+        playing = (track, laid)
         let sink = self.sink
         let how = isFreeRunning ? "by itself" : "for a section"
         AudioLog.shared.note("click \(keepingTime ? "changed" : "started") \(how) for \(owner) through \(type(of: sink)): \(track)")

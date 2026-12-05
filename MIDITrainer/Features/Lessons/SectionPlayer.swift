@@ -6,6 +6,8 @@ protocol SectionClick: AnyObject {
     /// How long before a run's first click the click must be started.
     var lead: TimeInterval { get }
     func play(_ loop: LessonLoop)
+    /// The run goes on at the tempo of `loop`: the click carries on from the beat it is on.
+    func retime(_ loop: LessonLoop)
     func stop()
 }
 
@@ -79,9 +81,19 @@ final class SectionPlayer: ObservableObject {
         musicPage = nil
         covered = []
         green = []
-        for pass in ended {
-            finished.send(Finished(run: run, pass: pass))
-        }
+        report(ended, of: run)
+    }
+
+    /// Another tempo while the section plays: the click and the music go on from the beat they are on, and
+    /// only the beats after it are closer together or further apart. A time through he was partway into is
+    /// reported as one he left, at the tempo he played it at.
+    func retime(to tempo: Int) {
+        guard let old = run, old.tempo != tempo else { return }
+        let ended = judge?.retime(to: Double(tempo), at: clock()) ?? []
+        run?.tempo = tempo
+        if let loop { metronome.retime(loop) }
+        report(ended, of: old)
+        follow()
     }
 
     /// Lights notes with nothing playing: the pass that met the requirement, for as long as it is celebrated.
@@ -90,8 +102,8 @@ final class SectionPlayer: ObservableObject {
     }
 
     func tick() {
-        guard run != nil, let ended = judge?.advance(to: clock()) else { return }
-        report(ended)
+        guard let run, let ended = judge?.advance(to: clock()) else { return }
+        report(ended, of: run)
         follow()
     }
 
@@ -114,8 +126,8 @@ final class SectionPlayer: ObservableObject {
     }
 
     private func strike(_ note: TimedNote) {
-        guard run != nil, let ended = judge?.strike(Int(note.note), at: note.time - Self.inputDelay) else { return }
-        report(ended)
+        guard let run, let ended = judge?.strike(Int(note.note), at: note.time - Self.inputDelay) else { return }
+        report(ended, of: run)
         follow()
     }
 
@@ -133,8 +145,7 @@ final class SectionPlayer: ObservableObject {
         if self.covered != covered { self.covered = covered }
     }
 
-    private func report(_ ended: [JudgedPass]) {
-        guard let run else { return }
+    private func report(_ ended: [JudgedPass], of run: Run) {
         for pass in ended {
             finished.send(Finished(run: run, pass: pass))
         }

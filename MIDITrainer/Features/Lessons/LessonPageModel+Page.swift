@@ -19,7 +19,7 @@ extension LessonPageModel {
             return
         }
         book.set(tempo: value, for: section)
-        restartIfPlaying(section)
+        retimeIfPlaying(section)
         metronome.retune()
     }
 

@@ -59,6 +59,8 @@ final class LessonDemo {
     private weak var model: LessonPageModel?
     private var playing: Task<Void, Never>?
     private var subscription: AnyCancellable?
+    /// The run it is playing, whatever its tempo.
+    private var runName: String?
 
     static func ifRequested(for model: LessonPageModel, keyboard: CoreMIDIAdapter) -> LessonDemo? {
         let environment = ProcessInfo.processInfo.environment
@@ -100,11 +102,14 @@ final class LessonDemo {
     }
 
     private func runChanged() {
+        let name = model?.player.run.map { "\($0.section.id) \($0.clickOn) \(String(describing: $0.selection))" }
+        let goesOn = name != nil && name == runName
+        runName = name
+        if goesOn { return tempoChanged() }
         playing?.cancel()
         guard let player = model?.player, let run = player.run else { return }
         connect()
-        let written = run.notes.filter(\.isTarget)
-        let notes = written.filter { isPlayed($0, lowestStaff: written.map(\.staff).max()) }
+        let notes = notes(of: run)
         let firstBar = style == .again ? notes.filter { $0.bar == run.bars.first?.number } : []
         playing = Task { [weak self] in
             if let loop = player.loop {
@@ -114,6 +119,22 @@ final class LessonDemo {
                 await self?.playInOrder(notes)
             }
         }
+    }
+
+    /// The run goes on at another tempo. To the click it plays on from the beat the music is on, and with
+    /// the click off it has no tempo to follow.
+    private func tempoChanged() {
+        guard let player = model?.player, let run = player.run, let loop = player.loop else { return }
+        playing?.cancel()
+        let notes = notes(of: run)
+        playing = Task { [weak self] in
+            await self?.play(notes, on: loop, passes: 0..., fromBeat: loop.loopBeat(at: HostClock.now()))
+        }
+    }
+
+    private func notes(of run: SectionPlayer.Run) -> [LessonNote] {
+        let written = run.notes.filter(\.isTarget)
+        return written.filter { isPlayed($0, lowestStaff: written.map(\.staff).max()) }
     }
 
     private func isPlayed(_ note: LessonNote, lowestStaff: Int?) -> Bool {
@@ -133,10 +154,14 @@ final class LessonDemo {
         await play(notes, on: loop.delayed(byBars: wait), passes: 0...)
     }
 
-    private func play(_ notes: [LessonNote], on loop: LessonLoop, passes: some Sequence<Int>) async {
+    private func play(
+        _ notes: [LessonNote], on loop: LessonLoop, passes: some Sequence<Int>, fromBeat: Double = -.infinity
+    ) async {
         for pass in passes {
             for (index, note) in notes.enumerated() {
-                let beat = Double(pass) * loop.length + note.beat - loop.firstBeat - (note.grace ? Self.graceLeadBeats : 0)
+                let written = Double(pass) * loop.length + note.beat - loop.firstBeat
+                guard written >= fromBeat else { continue }
+                let beat = written - (note.grace ? Self.graceLeadBeats : 0)
                 let time = loop.time(ofLoopBeat: beat) + Double(index % 5 - 2) * 0.008
                 try? await Task.sleep(for: .seconds(max(time - HostClock.now() - Self.sendAhead, 0)))
                 guard !Task.isCancelled else { return }

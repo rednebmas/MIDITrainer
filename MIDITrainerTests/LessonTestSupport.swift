@@ -6,8 +6,10 @@ import XCTest
 final class SilentClick: SectionClick {
     let lead = 0.5
     var loops: [LessonLoop] = []
+    var retimed: [LessonLoop] = []
     var stops = 0
     func play(_ loop: LessonLoop) { loops.append(loop) }
+    func retime(_ loop: LessonLoop) { retimed.append(loop) }
     func stop() { stops += 1 }
 }
 

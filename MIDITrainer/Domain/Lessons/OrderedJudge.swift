@@ -2,7 +2,7 @@ import Foundation
 
 /// Judges a run with the click off: the right notes in order turn green and timing is not judged.
 nonisolated struct OrderedJudge: RunJudge {
-    private let base: LessonTake
+    private var base: LessonTake
     private let verifier: LessonVerifier
     private var tracker: OrderedPassTracker
     private var passes = 0
@@ -25,6 +25,12 @@ nonisolated struct OrderedJudge: RunJudge {
 
     mutating func finish(at time: TimeInterval) -> [JudgedPass] {
         tracker.stopped(green: green(of:)).map(judged) ?? []
+    }
+
+    /// Nothing holds him to the tempo, so the time through he is in goes on.
+    mutating func retime(to tempo: Double, at time: TimeInterval) -> [JudgedPass] {
+        base.tempo = tempo
+        return []
     }
 
     func passNumber(at time: TimeInterval) -> Int { passes + 1 }

@@ -17,6 +17,9 @@ nonisolated protocol RunJudge {
     /// The run is being stopped: a pass whose last notes are already down still counts, and a time through
     /// he is partway into is one he left.
     mutating func finish(at time: TimeInterval) -> [JudgedPass]
+    /// The tempo changes while he plays, and the music stays on the beat it is on. To the click, a time
+    /// through he had already played in was not held to one tempo, so it is one he left.
+    mutating func retime(to tempo: Double, at time: TimeInterval) -> [JudgedPass]
     func passNumber(at time: TimeInterval) -> Int
     /// The bar the music has reached, so the app can scroll the page to its line.
     func bar(at time: TimeInterval) -> LessonBar?

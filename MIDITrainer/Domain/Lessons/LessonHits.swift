@@ -44,6 +44,11 @@ nonisolated struct LessonHits: Equatable, Sendable {
         !keys.contains { $0.time >= start && $0.time < end }
     }
 
+    /// The loop goes on at another tempo: every key stays on the beat it was struck on.
+    mutating func move(from old: LessonLoop, to new: LessonLoop) {
+        keys = keys.map { Key(midi: $0.midi, time: new.time(ofLoopBeat: old.loopBeat(at: $0.time))) }
+    }
+
     mutating func forget(before pass: Int, of loop: LessonLoop) {
         let cutoff = loop.time(ofLoopBeat: Double(pass) * loop.length - loop.beatsPerBar)
         keys.removeAll { $0.time < cutoff }

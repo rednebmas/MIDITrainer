@@ -6,7 +6,8 @@ import Foundation
 /// played nothing, the loop waits a bar at a time. Once he is in it never waits, but he can start it again:
 /// after a bar in which he missed a note, the first notes of the hands he is playing make the bar he strikes
 /// them in the first.
-/// A time through he leaves that way, or by stopping, is no pass: it is returned with the bar he left it at.
+/// A time through he leaves that way, by stopping, or by changing the tempo partway through it, is no pass: it
+/// is returned with the bar he left it at.
 nonisolated struct TimedJudge: RunJudge {
     /// The page scrolls to a new line this many beats before the music reaches it, so he can read ahead.
     private static let lineLeadBeats = 1.0
@@ -19,7 +20,7 @@ nonisolated struct TimedJudge: RunJudge {
     private(set) var loop: LessonLoop
     /// The page turns this many beats before the music reaches the next one.
     private let pageLeadBeats: Double
-    private let base: LessonTake
+    private var base: LessonTake
     /// The section's first notes, which are struck together. A grace note among them is left out: he may.
     private let opening: [LessonNote]
     private let verifier: LessonVerifier
@@ -70,6 +71,21 @@ nonisolated struct TimedJudge: RunJudge {
         let reached = loop.firstBeat + loop.loopBeat(at: time) - Double(judged) * loop.length
         ended += reached >= lastStrike + reach ? judgeNext() : left(at: bar(at: time, ahead: 0))
         return ended
+    }
+
+    /// The loop and every key he has struck stay on the beat they are on, and the beats after it come at the
+    /// new tempo. A time through he had played in is handed back as one he left, at the tempo he played it
+    /// at, and the rest of it is no pass. One he has yet to play in will be played at the new tempo alone.
+    mutating func retime(to tempo: Double, at time: TimeInterval) -> [JudgedPass] {
+        let ended = advance(to: time)
+        let left = left(at: bar(at: time, ahead: 0))
+        if !left.isEmpty { reported = judged }
+        let retimed = loop.retimed(to: tempo, at: time)
+        hits.move(from: loop, to: retimed)
+        loop = retimed
+        base.tempo = tempo
+        refresh(at: time)
+        return ended + left
     }
 
     func passNumber(at time: TimeInterval) -> Int {
