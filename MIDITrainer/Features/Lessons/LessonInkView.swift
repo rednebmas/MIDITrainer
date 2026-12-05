@@ -112,6 +112,20 @@ final class LessonInkView: PKCanvasView {
         func canvasViewDrawingDidChange(_ canvasView: PKCanvasView) { view?.drawingChanged() }
     }
 
+    /// PencilKit's own taps and presses inside the canvas answer a finger too: a tap on a page with ink brought up
+    /// its Select All and Insert Space menu. Each touch is checked before they can see it, since PencilKit adds them as it goes.
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        if drawingPolicy == .pencilOnly { subviews.forEach(Self.leaveToPencil) }
+        return super.hitTest(point, with: event)
+    }
+
+    private static let pencil = NSNumber(value: UITouch.TouchType.pencil.rawValue)
+
+    private static func leaveToPencil(_ view: UIView) {
+        view.gestureRecognizers?.forEach { $0.allowedTouchTypes = $0.allowedTouchTypes.filter { $0 == pencil } }
+        view.subviews.forEach(leaveToPencil)
+    }
+
     /// UIKit asks the view a touch lands on whether the page's own gestures may begin. They are the page's to answer.
     override func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
         guard recognizer.view !== self else { return super.gestureRecognizerShouldBegin(recognizer) }
