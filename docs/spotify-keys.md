@@ -50,7 +50,9 @@ Checked before it reached the iPad: the unit tests, and by hand in the iPad Simu
 
 Sam signed in and set both keys on the iPad at 10:36 AM: "This works better than I expect, honestly." The recording of that minute holds 7 presses with the app in front, none failed. Spotify answered back to the start in 0.18 and 0.25 s, and play/pause, which reads the state before it sends, in 0.31 to 0.47 s. That is the time to Spotify's answer; when the iPhone's sound follows it was not measured.
 
+The song marker, the same morning: with nothing on Spotify, nine askings over two minutes of his playing, 15 to 16 seconds apart, each answered in 0.07 to 0.29 s and written as `playing` false. With a song on his iPhone and no key played, nothing was asked. His first key over the song wrote a reading with its title, artist, ID, length and position, and three more followed 15 seconds apart, answered in 0.15 to 0.34 s. Timed at the middle of each answer, the four put the song's 0:00 within 0.10 s of one another. That is how steady Spotify's position is against the iPad's clock; how far the sound from the iPhone is from it was not measured.
+
 Not yet seen:
 
-- A press with the iPad locked or another app in front.
+- A press with the iPad locked or another app in front, and a song reading there.
 - What Spotify answers when the song has been paused long enough for the iPhone to stop being the active device.
