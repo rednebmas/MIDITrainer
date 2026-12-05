@@ -6,10 +6,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/devices.sh
+source scripts/simulator.sh
 
-NAME="${SIMULATOR:-iPad Pro 11-inch (M5)}"
-UDID="$(xcrun simctl list devices available | grep -F "$NAME (" | head -1 | grep -oE '[0-9A-F-]{36}')"
-[ -n "$UDID" ] || { echo "No simulator named $NAME" >&2; exit 2; }
+UDID="$(simulator_udid)" || exit 2
 
 SETTINGS=()
 for argument in "$@"; do
@@ -19,12 +18,8 @@ for argument in "$@"; do
     esac
 done
 
-mkdir -p build/sim
-xcodebuild build -project MIDITrainer.xcodeproj -scheme MIDITrainer -configuration Debug -sdk iphonesimulator \
-    -destination "id=$UDID" -derivedDataPath build/sim ${SETTINGS[@]+"${SETTINGS[@]}"} > build/sim/build.log 2>&1 \
-    || { grep -E "error:" build/sim/build.log || tail -20 build/sim/build.log; exit 1; }
-
+build_for_simulator "$UDID" ${SETTINGS[@]+"${SETTINGS[@]}"} || exit 1
 xcrun simctl bootstatus "$UDID" -b > /dev/null
-xcrun simctl install "$UDID" build/sim/Build/Products/Debug-iphonesimulator/MIDITrainer.app
+xcrun simctl install "$UDID" "$SIMULATOR_APP"
 xcrun simctl launch --terminate-running-process "$UDID" "$BUNDLE_ID" > /dev/null
-echo "✓ MIDITrainer $(git rev-parse --short HEAD) running in $NAME ($UDID)"
+echo "✓ MIDITrainer $(git rev-parse --short HEAD) running in $SIMULATOR_NAME ($UDID)"

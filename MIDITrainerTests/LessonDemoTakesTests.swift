@@ -82,13 +82,10 @@ final class LessonDemoTakesTests: XCTestCase {
         model.player.tick()
         XCTAssertNotNil(model.player.run, "the first of two")
 
-        strike(written.filter { $0.bar < 2 }, on: loop.delayed(byBeats: 12))
-        await waitFor { self.model.player.green.count == 3 }
-        now = loop.time(ofLoopBeat: 24.5)
-        model.player.tick()
+        strike(written, on: loop.delayed(byBeats: 12))
+        await waitFor { self.model.player.run == nil }
 
-        XCTAssertNil(model.player.run)
-        XCTAssertEqual(model.book.passes(of: section).count, 2)
+        XCTAssertEqual(model.book.passes(of: section).map(\.clean), [false, true], "one clean pass is not what ends it")
     }
 
     func testNoneAskedForIsNothingToWatch() {
