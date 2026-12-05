@@ -86,6 +86,11 @@ final class LessonBook: ObservableObject {
         return section.coverable(states[section.id]?.covered ?? start)
     }
 
+    /// Whether the keyboard plays a section's notes for him to hear: off until he switches it on.
+    func playAlong(of section: LessonSection) -> Bool {
+        states[section.id]?.playAlong ?? false
+    }
+
     func progress(of section: LessonSection) -> SectionProgress {
         SectionProgress(
             passes: passes(of: section), tempo: tempo(of: section), covered: covered(of: section), voicing: voicing(of: section),
@@ -93,10 +98,14 @@ final class LessonBook: ObservableObject {
         )
     }
 
-    func set(tempo: Int? = nil, clickOn: Bool? = nil, covered: Int? = nil, voicing: String? = nil, for section: LessonSection) {
+    func set(
+        tempo: Int? = nil, clickOn: Bool? = nil, covered: Int? = nil, voicing: String? = nil, playAlong: Bool? = nil,
+        for section: LessonSection
+    ) {
         let state = LessonHistoryRepository.SectionState(
             tempo: tempo ?? self.tempo(of: section), clickOn: clickOn ?? self.clickOn(of: section),
-            covered: covered ?? states[section.id]?.covered, voicing: voicing ?? states[section.id]?.voicing
+            covered: covered ?? states[section.id]?.covered, voicing: voicing ?? states[section.id]?.voicing,
+            playAlong: playAlong ?? self.playAlong(of: section)
         )
         states[section.id] = state
         try? history.setState(state, lessonId: lesson.id, sectionId: section.id)

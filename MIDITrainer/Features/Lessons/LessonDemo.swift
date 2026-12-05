@@ -5,12 +5,14 @@ import Foundation
 /// Plays a lesson's sections by itself, for checking the Lessons tab where nobody can play: the Simulator, or
 /// the iPad with no one at the piano. Launch with `LESSON_DEMO=clean` (every note in time), `sloppy` (it
 /// misses a bar, so passes fall short), `left` (the left hand alone: only the lowest staff), `left-sloppy` (the
-/// left hand alone, missing a bar), `late` (it comes in two bars after the count-in ends) or `again` (it plays the first bar, leaves that run and starts again
-/// from the top).
+/// left hand alone, missing a bar), `late` (it comes in two bars after the count-in ends), `again` (it plays
+/// the first bar, leaves that run and starts again from the top) or `listen` (it plays nothing, for hearing
+/// what the app plays on the keyboard by itself).
 /// `LESSON_DEMO_PLAY=<section id>` presses play once the lesson opens (see `LessonDemoPress` for what can go
 /// with it), `LESSON_DEMO_MUTE=1` keeps the click and the streak chime silent while everything else runs, and
 /// `LESSON_DEMO_KEYS=21,21,23` presses those keys a second apart once the lesson has opened, for checking the
 /// lesson keys. `LESSON_DEMO_PINCH` zooms the page (see `LessonDemoPinch`), with this player or without it.
+/// `LESSON_DEMO_HEAR=1` has the Simulator's keyboard take what the app sends and keep it (`DemoKeyboard.heard`).
 ///
 /// What the demo plays is not Sam's playing, so none of it may reach his records: its passes go to a scratch
 /// database that is never uploaded, and on a real device its keys are handed straight to the app instead of
@@ -24,11 +26,13 @@ final class LessonDemo {
         case leftSloppy = "left-sloppy"
         case late
         case again
+        case listen
     }
 
     static var mutesClick: Bool { ProcessInfo.processInfo.environment["LESSON_DEMO_MUTE"] != nil }
     static var isRequested: Bool { ProcessInfo.processInfo.environment["LESSON_DEMO"] != nil }
     static var keepsResults: Bool { ProcessInfo.processInfo.environment["LESSON_DEMO_KEEP"] != nil }
+    private static var hearsTheApp: Bool { ProcessInfo.processInfo.environment["LESSON_DEMO_HEAR"] != nil }
 
     /// Where a demo's passes are kept: a database of its own, thrown away with the temporary folder.
     static func scratchHistory() -> LessonHistoryRepository? {
@@ -43,7 +47,6 @@ final class LessonDemo {
     #else
     private static let sendAhead = 0.0
     #endif
-    private static let graceLeadBeats = 0.15
     private static let missedBar = 2
     private static let lateBars = 2
     /// To the click, `again` sits a bar out after the first and starts again where the third bar is. That is
@@ -81,6 +84,7 @@ final class LessonDemo {
             .removeDuplicates()
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.runChanged() }
+        if Self.hearsTheApp { connect() }
     }
 
     private func press(keys: [UInt8]) {
@@ -98,6 +102,7 @@ final class LessonDemo {
     private func connect() {
         #if targetEnvironment(simulator)
         demoKeyboard.connect(to: keyboard)
+        if Self.hearsTheApp { demoKeyboard.hear(from: keyboard) }
         #endif
     }
 
@@ -142,6 +147,7 @@ final class LessonDemo {
         case .sloppy: note.bar != Self.missedBar
         case .left: note.staff == lowestStaff
         case .leftSloppy: note.staff == lowestStaff && note.bar != Self.missedBar
+        case .listen: false
         default: true
         }
     }
@@ -157,12 +163,12 @@ final class LessonDemo {
     private func play(
         _ notes: [LessonNote], on loop: LessonLoop, passes: some Sequence<Int>, fromBeat: Double = -.infinity
     ) async {
+        guard !notes.isEmpty else { return }
         for pass in passes {
             for (index, note) in notes.enumerated() {
-                let written = Double(pass) * loop.length + note.beat - loop.firstBeat
-                guard written >= fromBeat else { continue }
-                let beat = written - (note.grace ? Self.graceLeadBeats : 0)
-                let time = loop.time(ofLoopBeat: beat) + Double(index % 5 - 2) * 0.008
+                let before = Double(pass) * loop.length - loop.firstBeat
+                guard before + note.beat >= fromBeat else { continue }
+                let time = loop.time(ofLoopBeat: before + note.strikeBeat) + Double(index % 5 - 2) * 0.008
                 try? await Task.sleep(for: .seconds(max(time - HostClock.now() - Self.sendAhead, 0)))
                 guard !Task.isCancelled else { return }
                 strike(UInt8(clamping: note.midi), at: time)

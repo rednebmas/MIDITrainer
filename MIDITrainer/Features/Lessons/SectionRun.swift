@@ -9,6 +9,8 @@ extension SectionPlayer {
         let selection: BarSelection?
         /// How many beats are covered, as he has it set; nil in a section that does not have him read ahead.
         var beatsCovered: Int? = nil
+        /// Whether the keyboard plays the notes of the run for him to hear and play along with.
+        var playAlong = false
         var pass = 1
 
         /// What is being played: the bars on repeat, or the whole section.

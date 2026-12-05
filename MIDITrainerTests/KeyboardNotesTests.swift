@@ -3,6 +3,7 @@ import XCTest
 
 /// Keys the app strikes on the keyboard over MIDI, on the channel and at the volume Sam has set: channel 16
 /// and six tenths of full.
+@MainActor
 final class KeyboardNotesTests: XCTestCase {
     private let midi = MockMIDIService()
     private lazy var notes = KeyboardNotes(midiService: midi, channel: 15, volume: 0.6)

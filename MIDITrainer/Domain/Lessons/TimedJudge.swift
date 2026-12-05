@@ -8,6 +8,8 @@ import Foundation
 /// them in the first.
 /// A time through he leaves that way, by stopping, or by changing the tempo partway through it, is no pass: it
 /// is returned with the bar he left it at.
+/// While the keyboard plays the notes for him to hear, the music has come in without him and the loop waits
+/// for nobody (`waits`).
 nonisolated struct TimedJudge: RunJudge {
     /// The page scrolls to a new line this many beats before the music reaches it, so he can read ahead.
     private static let lineLeadBeats = 1.0
@@ -28,15 +30,18 @@ nonisolated struct TimedJudge: RunJudge {
     private var judged = 0
     /// The time through already reported because its last notes were down before the loop came round.
     private var reported: Int?
-    private var isWaiting = true
+    private let waits: Bool
+    private var isWaiting: Bool
     private var shownPass = 1
     /// The staves he got a note right on in the time through before the one he is on.
     private var stavesBefore: Set<Int> = []
     private(set) var green: Set<String> = []
 
-    init(loop: LessonLoop, take: LessonTake, verifier: LessonVerifier, pageLeadBeats: Double = 1) {
+    init(loop: LessonLoop, take: LessonTake, verifier: LessonVerifier, pageLeadBeats: Double = 1, waits: Bool = true) {
         self.loop = loop
         self.pageLeadBeats = pageLeadBeats
+        self.waits = waits
+        isWaiting = waits
         base = take
         let firstBeat = take.targets.map(\.beat).min()
         let first = take.targets.filter { $0.beat == firstBeat }
@@ -270,7 +275,7 @@ nonisolated struct TimedJudge: RunJudge {
         judged += 1
         hits.forget(before: judged, of: loop)
         guard hasPlayed(in: take, verdict) else {
-            isWaiting = !hits.hasBegun(pass: judged, of: loop, window: base.window)
+            isWaiting = waits && !hits.hasBegun(pass: judged, of: loop, window: base.window)
             return []
         }
         return wasReported ? [] : [JudgedPass(take: take, verdict: verdict)]

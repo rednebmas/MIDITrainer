@@ -1,3 +1,4 @@
+import Combine
 import XCTest
 @testable import MIDITrainer
 
@@ -25,9 +26,9 @@ final class LessonKeyboardTests: XCTestCase {
         LessonLoop(tempo: tempo, beatsPerBar: 2, length: 4, startingAt: HostClock.now() + 0.1)
     }
 
-    private func note(_ midi: Int, _ beat: Double, beats: Double = 1) -> LessonNote {
+    private func note(_ midi: Int, _ beat: Double, beats: Double = 1, grace: Bool = false) -> LessonNote {
         LessonNote(
-            id: "\(midi)@\(beat)", midi: midi, bar: 1, beat: beat, beats: beats, grace: false, tied: false, staff: 0,
+            id: "\(midi)@\(beat)", midi: midi, bar: 1, beat: beat, beats: beats, grace: grace, tied: false, staff: 0,
             played: true, page: 1, rect: LessonRect(x: 0, y: 0, width: 0, height: 0)
         )
     }
@@ -44,6 +45,15 @@ final class LessonKeyboardTests: XCTestCase {
         XCTAssertEqual(Set(midi.sent.dropFirst(2)), ["off 48 ch15", "off 64 ch15"], "both were sounding")
         try await Task.sleep(for: .seconds(0.7))
         XCTAssertEqual(midi.sent.count, 4, "nothing more is struck, and nothing is let go twice")
+    }
+
+    /// The slip notes of the 11-29 lesson open on a grace note. At 120 the first One is 1.1 s after the start.
+    func testAGraceNoteIntoTheFirstOneIsAllItPlaysInTheCountIn() async throws {
+        keyboard.play([note(62, 0, beats: 0.5, grace: true), note(64, 0, beats: 4)], on: loop(tempo: 120))
+        try await Task.sleep(for: .seconds(0.8))
+        XCTAssertEqual(midi.sent, [])
+        try await Task.sleep(for: .seconds(0.6))
+        XCTAssertEqual(midi.sent, ["on 62 76 ch15", "off 62 ch15", "on 64 76 ch15"], "the slip note, let go for the note it leads into")
     }
 
     /// At 240 a time through is a second, the first One 0.6 s after the start.
@@ -66,6 +76,19 @@ final class LessonKeyboardTests: XCTestCase {
         try await Task.sleep(for: .seconds(max(slow.time(ofLoopBeat: 3.5) - HostClock.now(), 0)))
         keyboard.stop()
         XCTAssertEqual(struck, ["on 60 76 ch15", "on 62 76 ch15", "on 64 76 ch15", "on 65 76 ch15"])
+    }
+
+    /// He plays the start again and the music goes back to the top: the keyboard lets go and plays from there.
+    /// At 240 the first One is 0.6 s after the start, and the new top is where the second note was to come.
+    func testPlayingFromTheTopAgainLetsGoOfWhatSoundsAndStartsThere() async throws {
+        let first = loop(tempo: 240)
+        let notes = [note(48, 0, beats: 4), note(64, 2)]
+        keyboard.play(notes, on: first)
+        try await Task.sleep(for: .seconds(0.85))
+        XCTAssertEqual(midi.sent, ["on 48 76 ch15"])
+        keyboard.play(notes, on: first.delayed(byBeats: 2))
+        try await Task.sleep(for: .seconds(0.45))
+        XCTAssertEqual(midi.sent, ["on 48 76 ch15", "off 48 ch15", "on 48 76 ch15"], "the first note again, not the second")
     }
 
     func testAKeyboardThatGoesOutOfReachIsLetGoOfAndAgainWhenItIsBack() async throws {

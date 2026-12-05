@@ -126,6 +126,11 @@ nonisolated struct LessonNote: Codable, Equatable, Identifiable, Sendable {
     let page: Int
     let rect: LessonRect
 
+    /// A grace note is struck this many beats before the beat it leads into, when the app plays it.
+    static let graceLeadBeats = 0.15
+
     /// A note he has to strike: his own to play, and not the continuation of a tie.
     var isTarget: Bool { played && !tied }
+    /// The beat the app strikes it on: its own, or just ahead of it for a grace note.
+    var strikeBeat: Double { beat - (grace ? Self.graceLeadBeats : 0) }
 }

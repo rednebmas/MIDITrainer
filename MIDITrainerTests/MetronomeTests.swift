@@ -3,7 +3,7 @@ import XCTest
 
 /// The metronome on its own queue and the real clock, into a sink that keeps what it is handed.
 final class MetronomeTests: XCTestCase {
-    private final class Recorder: ClickSink, @unchecked Sendable {
+    private final class Recorder: TrackSink, @unchecked Sendable {
         let lead = 0.05
         private let lock = NSLock()
         private var kept: [MetronomeClick] = []
